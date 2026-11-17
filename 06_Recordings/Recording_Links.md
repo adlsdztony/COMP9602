@@ -1,11 +1,13 @@
 # 课堂录像链接
 
-来源：课程首页的 Lecture recording via Zoom 栏目。保存日期：2026-11-08。两个重复的录像列表已合并，保留 18 条唯一链接。
+来源：课程首页的 Lecture recording via Zoom 栏目。更新日期：2026-11-17。重复的录像列表已合并，保留 20 条唯一链接。
 
 **以下是网页链接，不是已下载的视频文件。** 访问可能需要 HKU SSO。课程公告提醒录像可能被移除。
 
 | 课程页面显示的时间（2026） | 录像 |
 | --- | --- |
+| 11-12 09:57:30 | [打开](https://hku.zoom.us/rec/share/Dd0c4ouR5-O-_mcb5JErp1D9B-_872k-omiSYATIhtkb0dklV7G6uIGrHFTTEpND.B6vObzCSFjldU1Bc) |
+| 11-10 09:57:45 | [打开](https://hku.zoom.us/rec/share/A0lLp3OOZemIPhONZYngYj9SMozlFi_v2LNjl3H-Bpwxa-FpaFI7g1QekQ5xZ5Ms.IkTNnS7Cy3emnmNg) |
 | 11-05 09:59:17 | [打开](https://hku.zoom.us/rec/share/M_LEBLteBTh4_NrRaAl9pz0I84dVI2kg4PxQLaxohPSe_-Pkl5bBgSzIuVfdwIKv.MN5Io7Cf3ZxsqWZD) |
 | 11-03 09:57:28 | [打开](https://hku.zoom.us/rec/share/caPHOMvKCH9I48jxTtJ41uSgKiQwDTkGESk-SKUtOsJfur07sX2-fFGW4EUBOxG3.7Lj_1c_ijktlLoHq) |
 | 10-27 09:57:50 | [打开](https://hku.zoom.us/rec/share/OnBVRFuux_mKCCjs94eyXgBK6YVH6NanQCDc1jPKWpXg-g7daxrfca1-4poWuLcm.LSHdc5CMzM6iCrTA) |
@@ -27,7 +29,7 @@
 
 ## 本次整理状态
 
-根据用户后续要求，保存 64 kbps 音频，不保留视频文件。已获取以上全部 18 段录像对应的 Zoom 自动转录字幕，并生成 TXT 文字稿，文件见 `Transcripts/`，按日期的阅读入口见 [字幕与文字稿索引](README.md)。原始 VTT 保留起止时间戳，TXT 保留每段起始时间、说话人与正文。自动转录未人工校订。
+根据用户后续要求，保存 64 kbps 音频，不保留视频文件。已获取以上全部 20 段录像对应的 Zoom 自动转录字幕，并生成 TXT 文字稿，文件见 `Transcripts/`，按日期的阅读入口见 [字幕与文字稿索引](README.md)。原始 VTT 保留起止时间戳，TXT 保留每段起始时间、说话人与正文。自动转录未人工校订。
 
 
-全部 18 段课堂音频已保存，见 [音频索引](Audio_64kbps/README.md)。
+全部 20 段课堂音频已保存，见 [音频索引](Audio_64kbps/README.md)。

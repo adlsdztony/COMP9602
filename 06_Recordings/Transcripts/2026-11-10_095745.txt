@@ -1,0 +1,1292 @@
+COMP9602 Optimization — 2026-11-10_095745
+Zoom 自动转录原文（未人工校订）
+来源：https://hku.zoom.us/rec/share/A0lLp3OOZemIPhONZYngYj9SMozlFi_v2LNjl3H-Bpwxa-FpaFI7g1QekQ5xZ5Ms.IkTNnS7Cy3emnmNg
+保存日期：2026-11-17
+
+[00:02:53.490] Chuan Wu: All right, good morning, everyone. Welcome to today's class of optimization. Let's get started.
+
+[00:03:00.490] Chuan Wu: We are now working on algorithms. So especially, we start from complex problems with, differentiable objective and constraint functions, and then we introduce a sequence of algorithms, including different versions of the Newton's algorithm and the imperial point algorithm.
+
+[00:03:18.450] Chuan Wu: And moving on, when we look at the optimization problems, especially convex program.
+
+[00:03:23.420] Chuan Wu: Possibly with a non-differentiable objective function or constraint function, we have introduced the category of methods, sub-gradient methods, to deal with
+
+[00:03:32.730] Chuan Wu: And today, we are going to move on, we are going to look at another category of methods, which are called localization methods.
+
+[00:03:39.980] Chuan Wu: And the localization methods, may not require a differentiability of the, functions in the program, so therefore its applicability is, more than the, interior point methods and the Newton's methods.
+
+[00:03:54.570] Chuan Wu: But on the other hand, we were seeing that, it does have some, low… slightly lower efficiency as compared to the more efficient imperial point classes.
+
+[00:04:04.380] Chuan Wu: Okay, and then the category of localization methods includes many methods based on fundamentals developed principles in design, and the localization methods in the literature are also called Parkinson methods.
+
+[00:04:18.120] Chuan Wu: And the core principle, or the core idea of such a cutting plan methods, is that we want to localizing the optimum point in the feasibility set, or in some set, including the feasibility set, and that set would become smaller and smaller when the algorithm goes on.
+
+[00:04:37.540] Chuan Wu: Okay, and eventually we localize the optimal point into a very, very small region, and then we just assume that any point in this region is our optimal point. So this is so-called, localization.
+
+[00:04:51.250] Chuan Wu: And the cutting plan is related to that. We are going to construct some hyperplan to separate the desired point, that means the optimal point, from the rest of the points. And in different versions of the localization methods, there are different ways to implement how we localize the desired optimal points.
+
+[00:05:11.030] Chuan Wu: Okay.
+
+[00:05:11.860] Chuan Wu: As said, it's a category, or a class of algorithms, so there are different implementation, different versions implementing the high-level idea, including ellipsoid method, center of gravity method, analytical center method, check-by-step center methods, and later you will find out the deeper, mostly in how we… at which point in the current
+
+[00:05:36.240] Chuan Wu: Set we identify, as we assess the point to draw the cutting plate, and how they, how they describe the next step, search set, which improves the desired optimal point.
+
+[00:05:52.130] Chuan Wu: Okay, fun.
+
+[00:05:54.090] Chuan Wu: And, as briefly mentioned just now, the localization methods can be applied to differentiable, non-defangible convex programs, and, as compared to interior point methods, it could be less efficient in the sense that the number of iterations it takes for the algorithm to converge or identify a good enough point could be much longer than the number… larger than the number of
+
+[00:06:18.980] Chuan Wu: iterations inferior point method may require on the same problem.
+
+[00:06:23.270] Chuan Wu: On the other hand, consider we have also introduced another category of methods which are meant to deal with the non-distribution complex, which are subgregate methods. So as compared to subgregate methods.
+
+[00:06:37.030] Chuan Wu: The category of localization methods can be more efficient, in the sense that it may take less iterations for the algorithm to converge.
+
+[00:06:45.980] Chuan Wu: But the downside of the counts, the localization methods does require more computation or more space for storing intermediate quantitatives as compared to subgradient methods. So remember, subgradient methods are actually very simple and clear.
+
+[00:07:03.400] Chuan Wu: Right? As we introduced in the past few lectures.
+
+[00:07:06.860] Chuan Wu: And therefore, the computational memory requirements for security measures are kind of minimal as compared to most of the algorithms we introduced.
+
+[00:07:15.210] Chuan Wu: Okay.
+
+[00:07:16.110] Chuan Wu: So that is a high-level introduction of this category of localization methods. Let's move on to see more detail. And, the first concept we want to introduce or brush up your memory, is related to Oracle.
+
+[00:07:31.620] Chuan Wu: So what is Oracle? So Oracle is defined to be a device that can answer questions for us. So basically, you throw a question to the Oracle, and then the Oracle would return you an answer, and you don't need to care about how the Oracle actually finds out the answer.
+
+[00:07:49.950] Chuan Wu: Okay, so that is an oracle. I believe this terminology, or this notion, had been introduced before in your previous class.
+
+[00:07:57.980] Chuan Wu: previous course you might have taken in your undergrad study. Like, if you have ever taken the, computer algorithm course or the formal master's course, then this would be a basic concept there, okay?
+
+[00:08:13.050] Chuan Wu: All right, and here, what we are making use of is a so-called cutting plant oracle, or separation oracle. So basically, for this oracle, as a device or mechanism, you throw a query. Okay, so you throw a query including possibly a point X.
+
+[00:08:30.680] Chuan Wu: And then this article, what does it return? It would return you different, answers. It possibly asserts, tells you that this point X is belonging to a large set X.
+
+[00:08:44.500] Chuan Wu: Okay, big X set, or it could return you a separating hyperplan between your query point X and that large set, big X.
+
+[00:08:55.210] Chuan Wu: Okay, and then the separate plane, separating hyperplane is, defined here.
+
+[00:09:08.900] Chuan Wu: Okay, so this is a set X, okay, and then you have a small point, you have a point at small X, and you have a set big X there, and it returns a separating hyperplan between the two.
+
+[00:09:23.770] Chuan Wu: Okay, so that is a separating hyperplan, so it's described using the formula A in the product with Z small equal to B, for any point Z instead of big X.
+
+[00:09:34.890] Chuan Wu: And, but on the other hand, our small point… our point of small x lies on the other side of the separating hyperplane, and such that A inner product of X is larger equal to B.
+
+[00:09:49.420] Chuan Wu: Okay.
+
+[00:09:50.480] Chuan Wu: All right, and the hyperplan here is defined by two parameters, A and B, okay? So A and B together inside the hyperplan, and we call the hyperplan a cutting plan, or just simply a cut, okay?
+
+[00:10:07.220] Chuan Wu: So because this cut is, eliminating the, half space, so this side of the half space from our search for a point in Z intercept, big X.
+
+[00:10:22.020] Chuan Wu: Okay. And the idea is,
+
+[00:10:25.710] Chuan Wu: Here, suppose the set of big X is a set containing our eventual desirable point, so meaning optimal point to solve our optimization problem at hand.
+
+[00:10:37.530] Chuan Wu: Okay, and, you are doing the search for that point. And see, at this time, you got a point denoted by small X.
+
+[00:10:46.610] Chuan Wu: And when you query the oracle using small X, and often together with big XZ, the oracle will tell you whether the small X point belongs to big XZ.
+
+[00:10:59.250] Chuan Wu: are not.
+
+[00:11:00.480] Chuan Wu: Well, it doesn't belong to the BX set. The Oracle can reclaim you a separating hyperplan, and the separating hyperplan
+
+[00:11:09.390] Chuan Wu: It's decided by the two parameters.
+
+[00:11:17.090] Chuan Wu: A and B, A is a normal vector, okay? B is a constant.
+
+[00:11:21.610] Chuan Wu: Okay, and the small X point lies on one side of the plan, and the big X step lies on the other side.
+
+[00:11:30.070] Chuan Wu: Okay, and then using the return result from this cutting plant oracle, what can we get?
+
+[00:11:37.310] Chuan Wu: We can safely remove this half of the space from our search space.
+
+[00:11:45.860] Chuan Wu: Because we know any point in there won't belong to a big set of big X.
+
+[00:11:54.170] Chuan Wu: Okay, so, and then our search space is, removed, is, reduced.
+
+[00:12:00.740] Chuan Wu: Right, so that is the core idea of this, cutting plant oracle.
+
+[00:12:08.640] Chuan Wu: Okay, and then some further definition regarding whether the capping plan renders a neutral cut or a deep cut. Okay, so same here, if our point small x, denoted by small x, is on the half space, okay, or on the boundary half space, or on exactly on the half space,
+
+[00:12:28.430] Chuan Wu: Meaning, it satisfies A transpose X exactly equaling B, then this cut is called a neutral cut.
+
+[00:12:37.930] Chuan Wu: Okay, on the other hand, if our point S lies in the interior of the half space that is to be cut off, okay, that is to be cut off, denoted by A transpose
+
+[00:12:55.130] Chuan Wu: A transpose X, not just, okay, that side of the half space. If X belongs to that side of the half space,
+
+[00:13:04.440] Chuan Wu: On the other side of the… on the other half space, other than the half space where it set up big axelized in.
+
+[00:13:19.250] Chuan Wu: Then, the cutting plant is called a deep cut. So what is a deep cut?
+
+[00:13:25.320] Chuan Wu: Okay, consider here. So, say if we come up with a hyperplan that passes blackface through X,
+
+[00:13:33.360] Chuan Wu: And what we cut off is the other side.
+
+[00:13:36.370] Chuan Wu: Okay, and if we come up with the hyperplan denoted in, denoted by this, blue line, then the space we cut off is bigger.
+
+[00:13:47.450] Chuan Wu: Okay, a speaker.
+
+[00:13:49.020] Chuan Wu: Then, the red, half space, right?
+
+[00:13:52.200] Chuan Wu: And therefore, the, blue hyperplan belongs, deep cut, okay, deeper cut, cut off more of the, the useful search space.
+
+[00:14:02.560] Chuan Wu: So that's a hello idea.
+
+[00:14:06.550] Chuan Wu: Okay, and now let's check out how we can use localization methods to solve an unconstrained convex program. So here we are minimizing F0X, okay? F0X is a convex function, and we suppose that X star is an optimal solution, optimal point, minimizing F0X.
+
+[00:14:26.060] Chuan Wu: And we also consider deep X to be the set of optimal points.
+
+[00:14:30.580] Chuan Wu: Okay, so big X set is the, set of, optimal points.
+
+[00:14:35.060] Chuan Wu: And what we want to find is any point in a set big X. That could be an optimal… that would be an optimal solution to the original problem.
+
+[00:14:44.850] Chuan Wu: Okay.
+
+[00:14:45.780] Chuan Wu: And, what we are doing here is, we, can…
+
+[00:14:50.040] Chuan Wu: when we… when we are doing search in some search space, and in this last situation, we just suppose the search space is incur… the entire space, okay, entire system. And of course, it could be smaller. We will see examples of how we limit the search space.
+
+[00:15:07.430] Chuan Wu: Okay, so suppose our current search point is X.
+
+[00:15:13.240] Chuan Wu: And then, we found out a gradient, a sub-gradient of, objective function.
+
+[00:15:20.340] Chuan Wu: Okay, here we do not assume FDX is differentiable, but even it's not differentiable, it's always sub-differentiable. For convex function, it's always sub-differentiable. And recall, this notation represents the sub-differential set of objective function FDX.
+
+[00:15:37.370] Chuan Wu: And for any G within a sub-differential set, it's a subgradient of the objective function at the point X.
+
+[00:15:44.230] Chuan Wu: Okay Alright, and then, we know that,
+
+[00:15:51.360] Chuan Wu: X star, so when we have found out the, subradiant G, we know that X star, any optimal point should belong to the half space defined in that way.
+
+[00:16:07.420] Chuan Wu: Okay, can't link the location there.
+
+[00:16:27.560] Chuan Wu: Pixel T… in their product.
+
+[00:16:43.200] Chuan Wu: Okay, so we consider a hyperplan. Okay, so that hyperplan formula is exactly G transpose B equaling G transpose X, G inner product to X. So X is a given point, is our current search point to decide.
+
+[00:16:59.180] Chuan Wu: Okay, whether X is in big set X or no. Okay.
+
+[00:17:03.610] Chuan Wu: All right, so when X is, given, we can decide a hyperplan… packing plan. So that hyperplan passes exactly through X, and its formula is G linear product D equaling G linear product X. So X is given, and Z is variable.
+
+[00:17:20.050] Chuan Wu: Okay, and then what we know is, because G is the,
+
+[00:17:26.410] Chuan Wu: sub-gradient of the objective function, okay, so G is a subgradient objective function, so in terms of a common X function of pure X, G is a gradient of the function. It's a unique gradient of the function.
+
+[00:17:38.820] Chuan Wu: Right? Okay. Gladly speaking, G is pointing to the direction where the objective function is, increasing.
+
+[00:17:46.510] Chuan Wu: Okay, think about the gradient of the differentiable function at 0x case, right? So, roughly speaking. So, therefore, the,
+
+[00:17:55.710] Chuan Wu: the level curves, okay, the level curves are function S.
+
+[00:18:00.870] Chuan Wu: objective function, F0, in this concrete example.
+
+[00:18:05.440] Chuan Wu: would be looking like this. Okay, so when the… so these are the level curves, meaning every point on one of the curves results in the same objective function value, right? So G, roughly speaking, is pointing to the direction where objective function value is increasing.
+
+[00:18:21.550] Chuan Wu: And the direction where object function value is reducing in the other side, in the other direction, the reverse direction.
+
+[00:18:29.830] Chuan Wu: Okay, so the smaller, curve represents the smaller objective function M. The points in the smaller, level curve
+
+[00:18:39.360] Chuan Wu: Represents… corresponds to smaller objective functionalities.
+
+[00:18:43.700] Chuan Wu: Right? Okay.
+
+[00:18:45.430] Chuan Wu: So therefore, what we have actually come up with is, X star. So any point in the optimal set, so the optimal set should be somewhere here. The big X set should be somewhere there.
+
+[00:19:02.870] Chuan Wu: Okay, so make our set X smaller, because anyway, X is, containing optimal points, and, in many cases, optimal point could be just the one point, so our set X is a small set. Okay, small set there.
+
+[00:19:20.940] Chuan Wu: And level curves. Level curves are here, level curves are there.
+
+[00:19:25.790] Chuan Wu: Okay, I love more curves.
+
+[00:19:30.050] Chuan Wu: Okay, and, the point is, so X star, so X star is a point in the set big X. X star should belong to the half space
+
+[00:19:39.330] Chuan Wu: this side, pointed by the negative G direction.
+
+[00:19:43.630] Chuan Wu: Okay, so that's a key point, X star should belong to the, this half space.
+
+[00:19:49.730] Chuan Wu: That is by E, G transpose V, small equal to G transpose X. Remember, X is U.
+
+[00:19:56.360] Chuan Wu: Okay.
+
+[00:19:57.550] Chuan Wu: All right,
+
+[00:20:06.290] Chuan Wu: And then, using that notion, we are able to come up with a high-level idea of, localization methods.
+
+[00:20:13.300] Chuan Wu: So which, set up at every search point X, set up a cutting plan, cut off half of the search space, and then use the rest of the half space of the other remaining half space to do further search for the optimal point.
+
+[00:20:29.860] Chuan Wu: Okay, so the high-level idea of such, localization methods goes as follows. In every iteration, at the current search point XK, okay, in iteration K, at the current search point XK, we come up with a sub-gradient of the objective function at XK. And then, we know our X star, one of the
+
+[00:20:54.830] Chuan Wu: optimal points should belong to the half space desided by the formula here.
+
+[00:21:01.130] Chuan Wu: And then we use the cutting plan, okay, that bypassed our current search point, XK, to cut down the volume of the feedable points. Okay, suppose the initial volume of feedable points in the entire space, then this half cutting plan would cut out half of the,
+
+[00:21:20.540] Chuan Wu: half of the space, and then we consider the rest of the space, which would be containing our optimal points. So this is the rest of the space. Okay.
+
+[00:21:34.180] Chuan Wu: One half space, and we try to choose our next search point within this reduced size search space, and usually we try to find out the, the point which is at the center of the new space.
+
+[00:21:50.110] Chuan Wu: Okay, so to consider, in one iteration, we kind of half, and in the next iteration is our search point.
+
+[00:22:00.680] Chuan Wu: say if our search point is here, okay, XK plus 1, this is XK, and our XK plus 1, if X is greater, is there, we identify another hyperplan.
+
+[00:22:13.280] Chuan Wu: We cut the space off, so say the upper part is what we, is what we cut off, and we only return the rest. Okay, eventually, from… with the iterations go up, eventually our third space would become a polyhedral.
+
+[00:22:30.480] Chuan Wu: Okay, polyhedron, because the third space is in the section of multiple subspaces.
+
+[00:22:37.370] Chuan Wu: Okay, that's a definition of polyhedron as well.
+
+[00:22:39.980] Chuan Wu: Right, okay. And then in every step, we try to find out the XK plus 1 at the current polyhedron, and then to make the cutting off of the search space more efficient, usually we try to find out the k plus 1 that lies in around the center of the current space, the current polyhedron.
+
+[00:23:01.040] Chuan Wu: Okay.
+
+[00:23:02.150] Chuan Wu: All right, so this is actually a very high-level sketch of the, localization methods, Solving unconstrained optimization.
+
+[00:23:13.700] Chuan Wu: So we will see a much more compatized version of similar algorithms today.
+
+[00:23:19.210] Chuan Wu: This is a high-level sketch.
+
+[00:23:23.540] Chuan Wu: Okay, moving on, next we see high-level localization algorithm idea to solve constraint, connect program. So here we have objective function F0X to be minimized, and then we have a number of M inequality constraints.
+
+[00:23:39.120] Chuan Wu: And, similarly here, we assume all the functions involved are complex, but not necessarily individual at every point.
+
+[00:23:47.640] Chuan Wu: Okay, so therefore, whenever we want to use a gradient, what we are using is exactly subgradient.
+
+[00:23:54.850] Chuan Wu: Okay.
+
+[00:23:55.960] Chuan Wu: All right, and then the idea of localization methods defined, such constraint of addition goes as follows.
+
+[00:24:03.730] Chuan Wu: So if our current research point X is feasible, okay, meaning it satisfies all the inequality constraints, then what we find out at the point X is an objective cut.
+
+[00:24:17.200] Chuan Wu: Okay, objective cut is defined in this way. So here, G0 is a sub-gradient of the objective function, and then the formula of the space is similar as what we last created on the board.
+
+[00:24:31.610] Chuan Wu: Okay, so the idea here, doing the objective cut is the same as the localization methods idea we just introduced for solving uncontrolled validation, because here we just assume X is feasible.
+
+[00:24:46.210] Chuan Wu: So therefore, what we only need to deal with is objective function. We try to find the next iterate, which leads to smaller objective function value.
+
+[00:24:57.170] Chuan Wu: So therefore, the search space we are talking of would be considering, in terms of the objective function, which side of the half space gives us better points.
+
+[00:25:08.590] Chuan Wu: Right.
+
+[00:25:10.080] Chuan Wu: Okay.
+
+[00:25:11.070] Chuan Wu: And this cut is a neutral cut. It's typically a neutral cut, in the sense that our search point at K lies exactly on the, on the half space.
+
+[00:25:23.660] Chuan Wu: On the cup, but… Lies exactly on the hyperpla, the CAP plate.
+
+[00:25:29.590] Chuan Wu: Okay, so it's a neutral cut.
+
+[00:25:32.870] Chuan Wu: On the other hand, if at one step the XK current iterate is not feasible, meaning it violates at least one important constraint, assuming it violates the J,
+
+[00:25:46.670] Chuan Wu: in coordinating constraint, such that FJX is larger than zero, then what we find… try to find out is, inability.
+
+[00:25:55.790] Chuan Wu: Okay, so check out how we define the feasibility cut. This part is the same as what we defined in the objective, objective cut, except that our GJ here is a subgradient of the violated constraint function function.
+
+[00:26:13.730] Chuan Wu: Okay, so our GJ inner product of Z minus X to this part corresponds to the objective part, and what's extra is here? So we are adding additional FJX.
+
+[00:26:26.950] Chuan Wu: So after a given X, FGX is actually a given value. So remember here, the variable is D. The variable to decide all the points on the half space, or on the cut, is the variable D. X is given.
+
+[00:26:41.110] Chuan Wu: So when X is given, FJX is also scaled, and more exactly that.
+
+[00:26:47.190] Chuan Wu: familiarize here.
+
+[00:26:49.190] Chuan Wu: So we have G, J, In a productive need.
+
+[00:27:00.800] Chuan Wu: I am this.
+
+[00:27:02.370] Chuan Wu: G, J, interproductive X.
+
+[00:27:06.580] Chuan Wu: Blessed.
+
+[00:27:07.720] Chuan Wu: F, J, X.
+
+[00:27:09.590] Chuan Wu: Small or equal to 0.
+
+[00:27:13.550] Chuan Wu: Okay.
+
+[00:27:14.920] Chuan Wu: So FJX is,
+
+[00:27:20.330] Chuan Wu: positive value, because we assume X violate FJ, X smaller equal to zero, that constraint, so FJX is larger than 0.
+
+[00:27:29.110] Chuan Wu: So when FGX is larger than 0, when we are given the point, X here.
+
+[00:27:53.150] Chuan Wu: Okay, so when we are given the point X there.
+
+[00:27:56.500] Chuan Wu: If we find out a hyperplan.
+
+[00:28:12.910] Chuan Wu: Okay, so if you have… find out the hyperplan, whose formula is here? Of course, when I talk about hyperplan, the formula is, in the formula of the hyperplan, we change the inequality sign to equality sign, right? Okay.
+
+[00:28:30.620] Chuan Wu: So this hammer plan would be moved more towards the direction of 7 big X, our optimal point of the dollar point.
+
+[00:28:39.250] Chuan Wu: From the coin bags.
+
+[00:28:43.120] Chuan Wu: Because of this positive.
+
+[00:28:45.930] Chuan Wu: FIFJX part added.
+
+[00:28:52.720] Chuan Wu: Okay, I'll do that again.
+
+[00:28:55.190] Chuan Wu: So if we are finding out a neutral cut, so that neutral cut formula would be GJ in a black leaf, exactly even GJ in a black X.
+
+[00:29:09.660] Chuan Wu: And if we are adding a bit more.
+
+[00:29:16.560] Chuan Wu: On the left-hand side, GJ in production Z.
+
+[00:29:22.260] Chuan Wu: Yes.
+
+[00:29:23.700] Chuan Wu: FJ.
+
+[00:29:25.450] Chuan Wu: acts, including G&J, in their production acts.
+
+[00:29:29.570] Chuan Wu: Or… That… that pipeline will be more,
+
+[00:29:36.270] Chuan Wu: We'll be moving away from X, towards the direction of the Optimal point ZX, big X.
+
+[00:29:44.600] Chuan Wu: Right.
+
+[00:29:55.960] Chuan Wu: Okay.
+
+[00:29:57.300] Chuan Wu: All right.
+
+[00:29:58.430] Chuan Wu: So therefore, the, feasibility cut we are finding using the formula here is a deep cut. Okay, deeper cut, meaning a cut of more, cut away, more of the search space, and retaining a smaller portion of the search space in the next search.
+
+[00:30:17.870] Chuan Wu: Okay.
+
+[00:30:18.830] Chuan Wu: And the idea here… okay, so the idea here, so either finding a feasibility cut or finding an objective cut is similar to a subgradient algorithm we have introduced the last time. So last time, we were saying when we apply a sub-gradient method.
+
+[00:30:38.450] Chuan Wu: Constraint optimization, so the prime… the,
+
+[00:30:44.080] Chuan Wu: It's a gradient algorithm working on the primal problem, and we can tell in one iteration whether a current access is feasible or not.
+
+[00:30:53.330] Chuan Wu: So if X is feasible, our subgradient we are finding in that subgradient algorithm is the subgradient of objective function for the purpose of reducing objective function in this step.
+
+[00:31:04.860] Chuan Wu: And if the object… if the current iterate XK is not feasible, so the subgradient that we are using in the subgradient methods is the subgradient of that violated constraint function function.
+
+[00:31:18.710] Chuan Wu: In the sense of cutting off the… further reducing the value of that violated constraint function to satisfy feasibility.
+
+[00:31:26.910] Chuan Wu: And here is a similar idea. So if our current iterator of searchpoint X is, visible, then the search stage we are trying to cut off, it's using objective cut. We're trying to return the portion of the search space where the objective function value is smaller.
+
+[00:31:43.810] Chuan Wu: And if currently the rate X is not feasible, what we try to find out, what we try to, identify is a portion of the search space where the, where the, left constraint function's value is smaller.
+
+[00:31:59.500] Chuan Wu: for the purpose of identifying the next XK plus 1, which possibly satisfies that violated constraint.
+
+[00:32:08.120] Chuan Wu: Okay.
+
+[00:32:10.230] Chuan Wu: All right.
+
+[00:32:15.330] Chuan Wu: Okay.
+
+[00:32:16.500] Chuan Wu: And then,
+
+[00:32:21.890] Chuan Wu: Okay, and then summarizing from the, previous two,
+
+[00:32:26.980] Chuan Wu: localization algorithms that are mirrors working on either constrained or unconstrained complex program. Here, we have a basic version of the cutting plan, or localization algorithm. So still, this is kind of conceptual, or
+
+[00:32:43.710] Chuan Wu: Sketch of such a localization algorithm, for the sense that,
+
+[00:32:49.420] Chuan Wu: idea, but it doesn't really tell the exact step of carrying out. In fact, the function or formula to carry out every step.
+
+[00:33:00.460] Chuan Wu: Okay, so let's check, and we will introduce a more concrete version of a localization algorithm, but let's check out this so-called conceptual localization algorithm batch first.
+
+[00:33:10.530] Chuan Wu: Okay, so say we are given an initial search space, and we just define the initial search space to be a polyhedral. Okay, because even the initial search space is, is the entire space, every step we are using
+
+[00:33:24.420] Chuan Wu: I have our plans to have spaces to cut the space off, such that eventually our third stage would be a polyhedral. So now let's hear result loss of general relativity, which is assume our initial search space is a polyhedral.
+
+[00:33:38.400] Chuan Wu: So our perhedron is P0. So P0 is defined to be the section of a number of half phases,
+
+[00:33:45.660] Chuan Wu: And then, this polyhedron is known to contain the set big X. So, big X is the set of optimal points. So, therefore, when we assume is P0 is a large polyhedron containing the optimal point.
+
+[00:33:59.940] Chuan Wu: And then we, in every iteration, we choose a point, a current search, point, or current iterate, XK plus 1, in the current search space polyhedron pK.
+
+[00:34:13.639] Chuan Wu: And then we query the category oracle at XK plus 1.
+
+[00:34:18.400] Chuan Wu: Okay, suppose the article tells us that the point XK plus 1 belongs to the optimal point ZV to X, then the algorithm can terminate.
+
+[00:34:30.429] Chuan Wu: Otherwise, the oracle tells us a cutting plan that separates this small XK plus 1 point from the big X set. Okay, I suppose the cutting plan is decided by the parameters AK plus 1 and BK plus 1.
+
+[00:34:48.310] Chuan Wu: As we discussed earlier, we know our big… the set of big X should belong to the half spaces described this way. That means 8K plus 1 in the product Z smaller equal to BK plus 1.
+
+[00:35:02.450] Chuan Wu: And, we decide the next steps search space, the polyhedron PK plus 1, to be the intersection between the current search space polyhedron PK, and the half space decided this way, decided by AK plus 1 and the BK plus 1.
+
+[00:35:22.530] Chuan Wu: Okay, and if our new search space is an empty set, then we just quit. So that means the problem is not feasible.
+
+[00:35:31.820] Chuan Wu: And if our current search space, our new search space, PK plus 1, is not empty, then we continue with our iteration.
+
+[00:35:42.150] Chuan Wu: Okay, so this is the idea of the localization methods.
+
+[00:35:45.850] Chuan Wu: It can be used to… actually, this, this conceptual localization algorithm can be used to… can be concretized to correspond to the two versions of the algorithm to solve unconstrained complex problems or constrained complex problem, respectively.
+
+[00:36:04.770] Chuan Wu: Okay, so think about, our current accommodation as, unconstrained, only, objective function FDX to, F0X to minimize, then here. So the, then the oracle would, the cutting plan, the oracle returns S would be the objective cut.
+
+[00:36:24.300] Chuan Wu: Okay, corresponds to the objective cut.
+
+[00:36:27.200] Chuan Wu: And on the other hand, if our…
+
+[00:36:30.070] Chuan Wu: If the authorization we are solving is of the constraint form, as we introduced here, then basically here, the cutting plan oracle would be telling us different cuts according to the situation, the current search point XK plus 1.
+
+[00:36:47.300] Chuan Wu: So if XK plus 1 is feasible, then the cutting plan, the oracle written as, would be the objective cut.
+
+[00:36:55.100] Chuan Wu: And if the current point XK plus 1 is not feasible, violating at least one of the constraints, then the cutting plan, the oracle, would return as would be the feasibility cut, corresponding to subgradient using the subredient of that violated constraint function.
+
+[00:37:13.880] Chuan Wu: Okay, essentially, this, the details of, implementing the, cutting plan would be… is hidden under the cutting plan oracle here.
+
+[00:37:25.820] Chuan Wu: Okay.
+
+[00:37:27.480] Chuan Wu: Alright, that also explains why we say this is just a conceptual localization algorithm, because how the, cutting flat oracle is implementing, the, ideals
+
+[00:37:38.420] Chuan Wu: concrete ideas, there's not the… And it's hidden under the technical player.
+
+[00:37:46.850] Chuan Wu: Okay, alright.
+
+[00:37:51.290] Chuan Wu: End illustration here, so… Say, our current… Search space?
+
+[00:37:58.580] Chuan Wu: the polyhedron PK, and we try to find out, XK plus 1 point within the search space PK. Okay, so if we find out XK plus 1 here, and the direction that AK plus 1 is pointing is upwards.
+
+[00:38:18.350] Chuan Wu: Then, what we know is our next search space, a PK plus 1, it lies on the other side.
+
+[00:38:25.320] Chuan Wu: On the, of the, on the other side of the half…
+
+[00:38:29.790] Chuan Wu: hyperplan. And the, the part of the hyperplan, pointed to by the direction of AK plus 1 would be cut off. Okay, then our PK plus 1 is here.
+
+[00:38:44.560] Chuan Wu: Okay, and other than what cut the, Oracle returns.
+
+[00:38:51.630] Chuan Wu: there is, another, major decision to make that the, conceptual localization algorithm sketch here doesn't cover. So, which is how we choose a point XK plus 1 in set, PK.
+
+[00:39:07.220] Chuan Wu: Okay,
+
+[00:39:09.280] Chuan Wu: Usually, so basically the idea is we want to pick the point XK plus 1 in the search space PK, such that, by using a cut or near XK plus 1, the, search space we cut off, the volume of the search space we cut off is, as large as possible.
+
+[00:39:31.230] Chuan Wu: Equivalently, we want the remaining search space to be as small as possible.
+
+[00:39:36.220] Chuan Wu: Okay, and, for this purpose, the usually, the common idea is we try to find out a point XK plus 1, which is more or less around the center of the current search space, current polyhedral.
+
+[00:39:52.620] Chuan Wu: Okay, why? So the reason is, so say if we pick XK plus 1 here, and luckily our AK plus 1 normal vector of the cutting plan points upwards, then we are good. The half, the part of the polyhedron we are left with is smaller.
+
+[00:40:12.720] Chuan Wu: But when you pick XK plus 1, you don't really know which direction AK plus 1 is pointing, right? It's possible for the XK plus 1 you picked here. The AK plus 1 normal vector of the cut plane is pointing downwards.
+
+[00:40:30.160] Chuan Wu: And then, in that case, what you are left with is a bigger portion of the polyhedral space.
+
+[00:40:36.130] Chuan Wu: Right? So it's very likely. And then, to play safe, the not common idea is we try to find out XK plus 1, which is about in the center of the currency space.
+
+[00:40:48.420] Chuan Wu: Such that, no matter which direction the AK plus 1 normal vector of the cutting plan is pointing, roughly you cut off half of the search space.
+
+[00:40:59.100] Chuan Wu: Okay, roughly, you always cut off half of the search space. So that's a cool idea.
+
+[00:41:03.980] Chuan Wu: So therefore, if we want this, therefore, we want that this XK plus 1 to be near the center of the polyphedron, also space PK.
+
+[00:41:15.320] Chuan Wu: And which center to choose, okay? According to the different shape of the polyhedron, or even when the search space is not polyhedron, we might have different choices of the center of the search space, and there are different versions or different definitions of center of the space that we can make use of.
+
+[00:41:34.180] Chuan Wu: And then, corresponding to what center we are making use of, we can have a different version of the localization methods.
+
+[00:41:41.390] Chuan Wu: Okay, so say if the center we are making use of is the center of the set PK, or the center of the current set CK-1, is the center of the gravity of the set, then the corresponding localization methods, which we concretize the
+
+[00:42:02.130] Chuan Wu: We concretize the XK in every step to be the center of the current… center of gravity of a current space.
+
+[00:42:09.060] Chuan Wu: Then we call this localization method a center of gravity method, or CG algorithm. So center of gravity is roughly computed this way. So center of gravity of a consecutive set, CK-1, is calculated this way.
+
+[00:42:23.920] Chuan Wu: Okay, and on the other hand, if we choose XK to be the analytical center of the current set, then the resulting localization methods is called an analytical centering cutting plan method.
+
+[00:42:38.460] Chuan Wu: And how do we identify the analytical center of a given set CK-1? Okay, so here we are using CK-1 to denote the, the current search space.
+
+[00:42:52.320] Chuan Wu: It could be a polyhedron, or could be of other shapes.
+
+[00:42:55.920] Chuan Wu: Okay, and then how we identify the analytical center? We actually have solved the analytical center optimization problem before, when we introduced the interior point methods. The analytical center is defined this way. Okay, so the analytical center is defined this way if our set is a polyhedron decided by the boundary hyperplanes.
+
+[00:43:18.500] Chuan Wu: Related to BI and AI.
+
+[00:43:21.240] Chuan Wu: Okay, so if you don't remember this, be sure you check out our slides on interior point methods. And a third, if we choose the center to be the center of the largest bore inside the current ZCK-1, then that center is called a Chebyshev center.
+
+[00:43:40.740] Chuan Wu: And when we use XK as the Chebyshev center of the current search space, then this is called a Chebyshev center cutting plan method.
+
+[00:43:51.050] Chuan Wu: So we actually have introduced a formulated optimization problem to identify the Chebyshev Center in one of our early lectures.
+
+[00:44:00.450] Chuan Wu: Okay, and over there, we try to find the center of the largest spore inside a given polyhedral.
+
+[00:44:07.040] Chuan Wu: Okay, you… you can try to find out the, revise the earlier, lecture slides to add in… to… to figure out how we find the Chapyshev Center there.
+
+[00:44:17.470] Chuan Wu: Okay, and there are other, centers, like the center of the maximal volume ellipsoid content in the current search space. So this differs from Chapysheft center in the sense that over here, we try to find out a largest size ellipsoid to be content entirely in our set CK-1, and then the center of that maximal volume ellipsoid
+
+[00:44:41.140] Chuan Wu: is used as a next step, XK.
+
+[00:44:44.720] Chuan Wu: And in that sense, our localization methods would be called center of the maximum volume ellipsoid.
+
+[00:44:50.690] Chuan Wu: Nessert.
+
+[00:44:52.200] Chuan Wu: Okay, all right. So basically, there are variations of the localization methods, which all belong to the localization cutting plan method, MLA, according to your given way of implementing the localizing next iterate XP.
+
+[00:45:08.940] Chuan Wu: Okay.
+
+[00:45:10.220] Chuan Wu: All right, so, and, having introduced the different versions, different conceptual localization methods and different versions according to different company presentations, and here, let's check out, one representative localization methods, which we are actually very familiar with.
+
+[00:45:30.410] Chuan Wu: Okay, so this is the bisection method, and here we are minimizing unconstrained objective function F, and F is a scalar function mapping from a scalar variable value to a scalar function value.
+
+[00:45:44.910] Chuan Wu: Okay, and then, our search space is an interval. So it's an interval along the…
+
+[00:45:59.770] Chuan Wu: Yeah, so our subspace would be an interval along the axis, along the single X axis.
+
+[00:46:06.530] Chuan Wu: And on the… our query point, our next inter rate, search point, XK plus 1, is chosen to be the center of the interval. So for a linear interval.
+
+[00:46:21.550] Chuan Wu: Okay, so for a linear interval along the axis, along one axis, it's easy to identify the center.
+
+[00:46:28.910] Chuan Wu: So no matter whatever center you call it, Chebyshev center, center of maximal ellipsoid, or center of gravity, or whatsoever, in this special case of X belongs to R, one-dimensional, the center is actually just the middle point of the interval.
+
+[00:46:47.100] Chuan Wu: Okay, so the middle part of the interval, defined here. Okay, and then on the concrete version of the localization method is here.
+
+[00:46:58.160] Chuan Wu: So initially, we are given an initial interval with lower bound L and upper bound U, known to contain an optimal point.
+
+[00:47:07.800] Chuan Wu: And then, in every iteration of the algorithm, our query point, our search point, our next iterate, X, is defined to be the middle point of the current interval.
+
+[00:47:20.210] Chuan Wu: And then we query the oracle. Okay, so if the oracle decides that our X star optimal point is no larger than X, what we do is we move the upper bound of the search interval to X.
+
+[00:47:35.440] Chuan Wu: And if the oracle decides that our optimal point is largely equal to X, then we move the lower bound of third space to X.
+
+[00:47:45.470] Chuan Wu: And this repeats until the interval becomes very small. So R is a small tolerance.
+
+[00:47:53.030] Chuan Wu: Right.
+
+[00:47:54.280] Chuan Wu: And, if you recall, this is exactly the idea of the bisection algorithm. So I believe most of you have studied bisection algorithm in one of your undergrad courses, right? Okay, it's a simple algorithm.
+
+[00:48:10.120] Chuan Wu: Okay, and,
+
+[00:48:13.270] Chuan Wu: And it's a concrete, it is a special case of the localization master that we have introduced, a special case of the conceptual localization algorithm we have introduced.
+
+[00:48:25.470] Chuan Wu: Under the assumption that we are minimizing F without constraints, and F is a sphere function, our variable X is a sphere variable.
+
+[00:48:34.330] Chuan Wu: Okay, and then this is a bisection algorithm is a concrete special case or example, like, for coordination methods.
+
+[00:48:42.930] Chuan Wu: All right, and then talking about details, some more details of implementing this bisection algorithm. So we know this is still kind of conceptual. What we concretized is the search, the initial search space, and search… how we cut down the search, how we cut down the search space, and the,
+
+[00:49:02.850] Chuan Wu: And the, how we find the next steps query point as a middle point of the interval. And what is not very concrete.
+
+[00:49:12.650] Chuan Wu: In this ex… in this algorithm is how the oracle actually determines the optimum point should be smaller equal to the current search point, or larger equal to the current search point.
+
+[00:49:25.110] Chuan Wu: Right? So there are different ways to implement the oracle to make this decision, and one concrete… one concrete, algorithm to decide that is, under the assumption, if our function F to minimize is differentiable.
+
+[00:49:41.230] Chuan Wu: then we can always evaluate f prime X. So F prime X is the derivative of the sphere function FX.
+
+[00:49:49.450] Chuan Wu: Okay, so we know if F' X is smaller than 0, then we know
+
+[00:49:57.620] Chuan Wu: X should be, really low, our optimal point X first will be larger equal to the current
+
+[00:50:04.410] Chuan Wu: critical in X.
+
+[00:50:06.070] Chuan Wu: Otherwise, if the derivative F prime x is logical to 0, then our X star should be smaller equal to X.
+
+[00:50:15.830] Chuan Wu: And right? So this is an illustration.
+
+[00:50:19.060] Chuan Wu: So remember here, what we are checking out is FX function, is a scalar function, but let's suppose this curve represented the function curve of FX.
+
+[00:50:28.830] Chuan Wu: And our current eager ape is here.
+
+[00:50:32.230] Chuan Wu: So, XK plus 1, here. Okay. At this point, we know the F prime XK plus 1 is smaller than 0.
+
+[00:50:42.220] Chuan Wu: Okay, smaller than zero. So because the, this part of the function curve, the function value is decreasing with an increase of X.
+
+[00:50:51.410] Chuan Wu: And then we know our optimal point, the minimum point should be the… to the right-hand side of X tape as well.
+
+[00:50:58.020] Chuan Wu: Right? And then what we do is we move the lower bound of the search interval. So original search interval is here, we move the lower bound of the search interval up to XK plus 1, because we know optimal point is to the right-hand side.
+
+[00:51:14.320] Chuan Wu: Okay, and say if our next iterate is somewhere here, okay, our iterate somewhere there, and that portion of the function curve, the function value is increasing with the increase of X.
+
+[00:51:28.100] Chuan Wu: That means f prime x is larger or equal to 0.
+
+[00:51:31.920] Chuan Wu: Okay, and at that point, we know optimal point X star should be to the left of that point.
+
+[00:51:38.620] Chuan Wu: And then we move the upper bound to XK.
+
+[00:51:42.610] Chuan Wu: That's what, right? Okay, so that's the idea.
+
+[00:51:48.110] Chuan Wu: All right, but no matter what, this is, concrete, relatively concrete. Adding this, so adding this judgment of F' X into the implementation of the oracle here, then we actually come up with a complete concrete implementation of the bisection localization methods.
+
+[00:52:20.910] Chuan Wu: Okay.
+
+[00:52:23.000] Chuan Wu: All right, so that is, bisection.
+
+[00:52:29.140] Chuan Wu: Okay, and then, following the, core idea of localization methods, in the rest of this topic, what I want to introduce is, more popular or concrete.
+
+[00:52:42.510] Chuan Wu: version of the algorithm, which belongs to the category of ellipsoid methods.
+
+[00:52:50.730] Chuan Wu: And,
+
+[00:52:52.380] Chuan Wu: Helixoid methods does belong to the category of localization methods, but diff… other… but different, from the search in a polyhedral search set.
+
+[00:53:04.070] Chuan Wu: under the ellipsoid methods, the SR space is, ellipsoid. Okay, or the other way to put it is we use ellipsoid to cover the search space, and every time the center of the space we're identifying will be the center of the ellipsoid.
+
+[00:53:21.430] Chuan Wu: Okay, so that's a core idea of this, category of, eating soy domestic.
+
+[00:53:26.480] Chuan Wu: Okay,
+
+[00:53:31.820] Chuan Wu: The whole idea is we just reduce healing soil to approximate the polyhedral, and such… and we find out the center of the polyhedron as the very point of the next iteration of the algorithm.
+
+[00:53:47.540] Chuan Wu: And here comes the sketch of the elixir masses.
+
+[00:53:54.410] Chuan Wu: Okay, so at every iteration, suppose we know, suppose we… we can come up with an ellipsoid, so epsilon K represents the case step ellipsoid, and suppose this ellipsoid contains the optimal point, okay, X star.
+
+[00:54:12.520] Chuan Wu: And, our next query point, or search point, or iterate, XK plus 1 would be set to be the center of the ellipsoid, current ellipsoid.
+
+[00:54:24.820] Chuan Wu: And then, we try to find out, cutting plat. So again, at the, query point, following the core idea of localization methods, we would need to find out cutting plat,
+
+[00:54:39.100] Chuan Wu: at or near this XK plus 1, such that we would be able to cut off the search space, cut off volumes, part of the volume of the search space. And how we identify cutting plant in the ellipsoid method is.
+
+[00:54:55.080] Chuan Wu: we, it's similar to the general idea. So at the point XK plus 1, we evaluate a sub-gradient, or we identify a sub-gradient of the objective function.
+
+[00:55:08.060] Chuan Wu: And here, the sketch is put down according to, under the assumption that we are solving an unconstrained convex program. So later, we will see the version where,
+
+[00:55:19.170] Chuan Wu: we could have constraints in the convex program. Okay, when we only have the objective function to minimize, then naturally, the sub-gradient we are finding is a sub-gradient of the objective function at the current query point XK plus 1.
+
+[00:55:33.650] Chuan Wu: Okay, and this, subgradient would exactly just be the gradient if our objective function is a differentiable convex program.
+
+[00:55:42.040] Chuan Wu: Diffangible convex function.
+
+[00:55:44.600] Chuan Wu: Okay, and then, similar to the general idea of localization methods, so this is a half space we want to keep.
+
+[00:55:53.240] Chuan Wu: Okay, so this GK plus 1 subgradient is of our normal vector, and then this formula decides a half space, which we want to keep in the next iteration of search, because we know X star would belong to this half space.
+
+[00:56:10.390] Chuan Wu: And, our, more exactly, our new, our new search space would be an intersection of the current ellipsoid search space and the half space we are keeping.
+
+[00:56:25.210] Chuan Wu: Okay, so this intersection denotes our next step, search space.
+
+[00:56:29.970] Chuan Wu: Okay, and we know our optimal point to identify would belong to this new search space.
+
+[00:56:35.930] Chuan Wu: And what is the shape of this new search space? Epsilon k is an ellipsoid, and here, this is the formula for half space. In the section between an ellipsoid and a half space would be half ellipsoid.
+
+[00:56:51.630] Chuan Wu: Okay, because XK is at the center. XK plus XK plus 1 is the center of the ellipsoid, epsilon k, and the half space that passed through that ellipsoid would be giving us a half ellipsoid.
+
+[00:57:10.790] Chuan Wu: So this is our ellipsoid epsilon K.
+
+[00:57:16.830] Chuan Wu: And its center is our XK plus 1.
+
+[00:57:21.160] Chuan Wu: And any… hyperplane that pass through this, center XK plus 1 would result in
+
+[00:57:30.330] Chuan Wu: Half of the evening soil to be rated.
+
+[00:57:34.350] Chuan Wu: Okay.
+
+[00:57:36.260] Chuan Wu: All right, and the idea of the ellipsoid method is we don't really just use half of the ellipsoid as next step search space. What we do is.
+
+[00:57:49.470] Chuan Wu: We slightly expand this necessary search space into a shape of an ellipsoid. What we do is, we try to find out the minimum volume ellipsoid covering our half ellipsoid.
+
+[00:58:04.210] Chuan Wu: Okay, and then the minimal volume ellipsoid covering our half ellipsoid here would be our next search space, or search set.
+
+[00:58:14.330] Chuan Wu: So that's the idea of the ellipsoid algorithm.
+
+[00:58:19.560] Chuan Wu: And, it'll be clearer when we… after, we see this,
+
+[00:58:25.160] Chuan Wu: illustration. Okay, so suppose our initial search space is this ellipsoid. So this ellipsoid initially could be just a bore, okay? Bohr is a special ellipsoid.
+
+[00:58:37.790] Chuan Wu: And, our, initial query point is the center of this ball.
+
+[00:58:43.400] Chuan Wu: And at this X,
+
+[00:58:45.100] Chuan Wu: zero point we identify in the first iteration of the algorithm. We identify a gradient of the objective function, and suppose a gradient objective function is pointing downwards in this direction.
+
+[00:58:59.500] Chuan Wu: And then, we know the half space we are… the half space we are keeping would be the half space there. And the half ellipsoid we are… that we'll be using as…
+
+[00:59:10.840] Chuan Wu: The next stepsor space is the upper words, half ellipsoid.
+
+[00:59:16.030] Chuan Wu: And according to ellipsoid algorithm, we don't exactly just use this half-bore, half ellipsoid as our third space. Instead, we try to find out a minimum volume ellipsoid that covers it, and this is it. So this smaller ellipsoid is an ellipsoid that covers our previous half-elipsoid.
+
+[00:59:36.720] Chuan Wu: And this smaller ellipsoid here would be our search set in the next iteration.
+
+[00:59:44.380] Chuan Wu: Okay, so this is our search set in the next iteration, and to continue with our algorithm. For this ellipsoid, we identify its center point, so that's our X1 query point in the next iteration.
+
+[00:59:59.480] Chuan Wu: And suppose the subgradient objective function in this iteration is pointing along this direction. That means the left-hand side half of the ellipsoid is our next step search space.
+
+[01:00:13.670] Chuan Wu: And similarly, we identify a minimal volume ellipsoid covering that previous half ellipsoid, and then this minimal volume ellipsoid would be our second step search space.
+
+[01:00:26.720] Chuan Wu: So our second step search space is here, second algorithm step search space is here, the center is here, and the subgradient is pointing there, and then the half space that we want to keep is up the upper part.
+
+[01:00:41.180] Chuan Wu: have ellipsoid, and again, finding a smaller… smallest volume ellipsoid covering that, this new ellipsoid is our…
+
+[01:00:51.330] Chuan Wu: third step, third space. Okay, third step, third space is here. Again, funding is center, subgradient, and half of half, and this half is what we want to keep, and fund another ellipso recovering that.
+
+[01:01:05.850] Chuan Wu: And moving on, as fourth step ellipsoid here, finding the center, and then subgradient, and then this is what we want to return, and this smaller volume ellipsoid is the fourth step ellipsoid we find.
+
+[01:01:20.500] Chuan Wu: Okay, then in the fifth step, this smaller ellipsoid funding the center, subgradient, cut off half, then the rest of half covered by another ellipsoid, and so on.
+
+[01:01:31.980] Chuan Wu: Okay, so then, through the step, you find out every… in every algorithm step, we always find a soil to use as our search space.
+
+[01:01:45.690] Chuan Wu: Okay, and the ZAP elixoid of their space size is reducing from one iteration to the next.
+
+[01:01:52.930] Chuan Wu: Okay.
+
+[01:01:54.220] Chuan Wu: All right, you might wonder, why inpat methods, as we could understand as concrete types, and concrete types of versions of implementing the high-level idea of localization methods, so why we use EIP swipe?
+
+[01:02:10.120] Chuan Wu: Instead of either shape, or instead of speaking to a polyhedron or others.
+
+[01:02:16.530] Chuan Wu: The core idea is, the, ellipsoid has a very nice analytical formula to be described.
+
+[01:02:23.760] Chuan Wu: And therefore, in fact, we can, easily find out we have a cross-form formula to describe the next step manual modeling that we use at the search stage.
+
+[01:02:36.570] Chuan Wu: Okay.
+
+[01:02:37.580] Chuan Wu: Ed,
+
+[01:02:39.140] Chuan Wu: the, detailed analytical formula is here. So say, so this illustrates one step of our ellipsoid method. So suppose the epsilon… epsilon here, with formula described here, is our, previous search space.
+
+[01:02:58.010] Chuan Wu: And the, X is, is, center, center point.
+
+[01:03:03.840] Chuan Wu: And, from X, we have gradient G, and then we know epsilon is cut off half, and the rest of the half is here, is what we want to keep, and we identify the next step, ellipsoid, call it epsilon plus, to cover the half of the previous ellipsoid, epsilon.
+
+[01:03:23.690] Chuan Wu: Okay, and the minimal volume ellipsoid epsilon plus that covers this half of the previous ellipsoid is exactly described by the following parameters.
+
+[01:03:36.830] Chuan Wu: Okay, the center of the new ellipsoid epsilon plus can be calculated this way.
+
+[01:03:44.180] Chuan Wu: from X, which is the center of the previous iteration ellipsoid, minus 1 over n plus 1. N is the dimension of variable X, okay? And P is our matrix P that appears in the formula of the previous step ellipsoid.
+
+[01:04:02.720] Chuan Wu: And G tilda. So G tilde is analytically computed this way as well, as follows. So it's 1 over square root G transpose PGG.
+
+[01:04:13.690] Chuan Wu: Okay, and what is G? G is a subgradient of the objective function evaluated at the previous search point X.
+
+[01:04:21.970] Chuan Wu: Okay, so G is known, and the P is known, X is known, and it's known, so X plus can be readily computed using the formula here.
+
+[01:04:31.600] Chuan Wu: And to decide the next step, epsilon plus ellipsoid, we not only need X plus the center, we also need the matrix P.
+
+[01:04:40.400] Chuan Wu: So recall, an ellipsoid is actually decided by the center, and it's a semi-axis, right? So that matrix P is related to the length of the semi-axis. Okay, so therefore, when center and the matrix P are decided, the ellipsoid is decided.
+
+[01:04:59.660] Chuan Wu: Okay, so P plus, calculated this way. So again, N is the dimension of the variable X, and P is P in the previous ellipsoid, and the G tilde is calculated this way. So very nicely, X plus and P plus can just be
+
+[01:05:16.110] Chuan Wu: Computed by plugging the known values into the formulas.
+
+[01:05:21.350] Chuan Wu: Okay.
+
+[01:05:23.020] Chuan Wu: And therefore, it gives us very concrete way to decide the search space, to decide the search point, query point, through the procedure of the ellipsoid localization methods.
+
+[01:05:35.270] Chuan Wu: And now, let's see the concrete helicoid methods, okay, which concretize every step of computation, and we can readily implement by writing code, okay?
+
+[01:05:47.020] Chuan Wu: All right, so here, suppose the… initially, we are given an initial search space, which is an ellipsoid. And the ellipsoid's whole formula is a given, like the center point X and the matrix P. And suppose this ellipsoid contains our optimal point to search for.
+
+[01:06:03.550] Chuan Wu: And then in every step of the iteration of the algorithm, we first evaluate a sub-gradient of the objective function at the center of the current ellipsoid search space.
+
+[01:06:16.400] Chuan Wu: And we try to decide if this quantity, square root of G transpose PG, is small enough. So if it's small enough, then we just return the current center of the ellipsoid X as our optimal point.
+
+[01:06:32.020] Chuan Wu: And this is… this means that the condition here is a termination condition. And why this can be used to represent termination condition is analytically proven by researchers. Okay, so they have analyzed and shown this actually indicates… what this indicates, or denos, is that the volume of the ellipsoid is small enough.
+
+[01:06:54.330] Chuan Wu: When the volume of the current surface space ellipsoid is small enough, we just assume there are very few points left within it, and then any point is the optimal point.
+
+[01:07:03.850] Chuan Wu: Okay.
+
+[01:07:05.160] Chuan Wu: And then, if termination condition is not satisfied, we proceed with the step. We calculate the quantities G tilda, and the nexus step, X+, as needed to describe the nexus, as well as P, following the formulas.
+
+[01:07:22.250] Chuan Wu: And then, our next step, ellipsoid, is, determined.
+
+[01:07:27.180] Chuan Wu: Okay, so when our next step, ellipsoid is determined,
+
+[01:07:33.080] Chuan Wu: we also determine the next step search point. The next step search point is the center of the next step ellipsoid.
+
+[01:07:42.140] Chuan Wu: And then we can repeat the algorithm.
+
+[01:07:44.580] Chuan Wu: Okay, so it's very clear how we decided the next step search point, and how we update our search space, just following all the formulas, analytical formulas here.
+
+[01:07:56.270] Chuan Wu: Okay All right, and then, I will be mentioning, that the,
+
+[01:08:05.640] Chuan Wu: In the second step, seconds of one algorithm iteration, we use square root G transpose PG to denote the termination condition. So this has been analytically proven. So we are not showing here, but from the references we are posting, and from references from literature, you will be able to see square root G transpose PG,
+
+[01:08:29.819] Chuan Wu: if it's smaller equal to tolerance epsilon, then the objective function value is very close to the optimal value, within this tolerance epsilon as well. So that's why we are using it as a termination condition.
+
+[01:08:46.370] Chuan Wu: And, convergence of the, ellipsoid methods, so also analytically, people have some, results. We, here.
+
+[01:08:58.590] Chuan Wu: The… we know the ellipsoid master's terminus,
+
+[01:09:02.850] Chuan Wu: Roughly, when the ellipsoid, our search space, becomes very small, within some tolerance.
+
+[01:09:09.050] Chuan Wu: And from one algorithm iteration to the next, how the search space volume is reducing, so that decides how fast we are converging, right? So if, from one step's ellipsoid to the next step ellipsoid, we are reducing the volume of the ellipsoid a lot, then we know eventually we are converging much faster.
+
+[01:09:28.250] Chuan Wu: Right. Okay, so this formula describes the relation between the volume of the ellipsoid from one step K to the next step, K plus 1. So basically, the volume of the ellipsoid, epsilon k plus 1, is smaller than the volume of the previous step ellipsoid multiplying the factor here. So e to the power negative 1 over 2n.
+
+[01:09:52.060] Chuan Wu: Okay, and then, what it rep… no, no, what it, it, implies is that the,
+
+[01:10:00.150] Chuan Wu: The volume of the episode, our search space, would decrease very rapidly with it.
+
+[01:10:06.080] Chuan Wu: Okay, it's in relation of, exponential relation to it. And, this, this reduction of surface space volume is much faster as compared to other localization methods. Say, for example, we use a center of gravity methods or minimal volume ellipsoid cutting plant methods.
+
+[01:10:26.460] Chuan Wu: Okay, so this is some… this is some very nice analytical results, so that's why, ellipsoid masters is, kind of, concrete to implement, to use in practice, and in theory, its convergence speed is also guaranteed to be fast.
+
+[01:10:44.780] Chuan Wu: Okay, but that is pretty much just in theory. In practice, people have found out it's not that fast in convergence as compared to more efficient algorithms like interior point methods. We will see a convergence curve soon, but in general, its convergence is steady, okay, meaning it keeps decreasing and eventually converge.
+
+[01:11:08.040] Chuan Wu: All right, and then regarding computation and resource consumption, here, people also have come up with some analytical results. So basically, the computation per step is, in the magnitude of big O and square.
+
+[01:11:23.430] Chuan Wu: Okay, so check out the calculation we carry out here. So pretty much some matrix, matrix operation here. And then, that's the, in the magnitude of big O and squared.
+
+[01:11:38.540] Chuan Wu: So that's, moderate. So we wouldn't say it's, a lot efficient, because in separated methods, the efficiency or computation efficiency is actually higher, but here it's not too bad. It's just the N square, not the exponential subcomputing exponential to N.
+
+[01:11:58.080] Chuan Wu: Okay.
+
+[01:11:59.080] Chuan Wu: All right, so that said, let's check out some concrete examples and how the convergence, other input measure is like. So the function we are minimizing is, pointwise maximum of a number of, affluent functions.
+
+[01:12:14.210] Chuan Wu: So first of all, pointwise maximization of a number of F1 functions gives us a convex function. So we know FX is convex, and FX is not differentiable everywhere.
+
+[01:12:24.620] Chuan Wu: So remember last time we showed, we drew the example, and in the section 20 of the alpha functions there, the function FX is not dependable.
+
+[01:12:34.780] Chuan Wu: Okay, and, ellipsoid measure can be applied, because, we only need to evaluate the subredient at the research point, and we don't really need the function to be differentiable. We only require it to be sub-differentiable.
+
+[01:12:49.760] Chuan Wu: And, the, we see the convergence, of object to function value, and, eventually it goes very close to optimal value F star after hundreds of iterations.
+
+[01:13:02.440] Chuan Wu: So remember, in the more efficient version of the algorithm, like interior point algorithm, to deal with differentiable convex function minimization problems.
+
+[01:13:13.870] Chuan Wu: convergence of a problem on a similar scale is at a few tens of iterations, right? And in the case of sub-gradient measures, we see thousands of iterations needed for convergence. And here, it's kind of the…
+
+[01:13:27.690] Chuan Wu: kind of intermediate complex data, or convergence state, so we need, hundreds of, a few hundreds of,
+
+[01:13:35.580] Chuan Wu: iterations for convergence.
+
+[01:13:37.870] Chuan Wu: Okay.
+
+[01:13:43.300] Chuan Wu: All right, so let's take a short break, Zoha Bing.
+
+[01:13:47.990] Chuan Wu: Going beyond 1 hour, so let's take a short break, a 3-minute break, before we continue.
+
+[01:17:42.660] Chuan Wu: Okay, let's continue. So just now, the, Elipsoil master we introduced is for unconstrained COMEX program, and let's…
+
+[01:17:51.780] Chuan Wu: Let's… let's look at,
+
+[01:17:54.400] Chuan Wu: constraint, convex program with inequality constraints. And similarly to before, the form of our convex program we are looking at includes a number of inequality constraints.
+
+[01:18:06.920] Chuan Wu: And the idea of the ellipsoid methods is also similar to ideas we introduced earlier, treating inequality constraints program using localization methods.
+
+[01:18:20.260] Chuan Wu: So basically, if at the current step, our story point FK is pivot, meaning it satisfies all the inequality constraints.
+
+[01:18:30.500] Chuan Wu: That would be… we will update the elixir using objective cat. Okay, objective cat here is described… is decided using a sub-gradient of the objective function. Okay, G0 is sub-gradient of the objective function.
+
+[01:18:49.150] Chuan Wu: And we construct a cut this way, and you see, beyond what we have, okay, beyond what we have in the general
+
+[01:18:59.350] Chuan Wu: version of Eden Zoid Method in the tap. Let me put this down.
+
+[01:19:03.890] Chuan Wu: Europe?
+
+[01:19:28.480] Chuan Wu: Okay.
+
+[01:19:40.590] Chuan Wu: Alright, so this is a cut we used in the,
+
+[01:19:45.730] Chuan Wu: Is it soil master to solve unconstrained complex problem. We use this category to decide half of the soil to remove and half to keep.
+
+[01:19:55.150] Chuan Wu: All right, and then in this, ellipsoid method for solving inequality constraint program, under the… assuming the current step XK is feasible, then the CAD will be construct here. Okay, so you compare with the CAD we use.
+
+[01:20:12.780] Chuan Wu: In earlier version ellipsole method, you found out what is extra is a term F0XK minus F that's the K here.
+
+[01:20:21.450] Chuan Wu: So at the current iterate, XK is given, so F0XK is known, and FBest K represents the best objective function value of, any feedable iterates XK so far. Okay, and F-best K is known as well.
+
+[01:20:38.890] Chuan Wu: So essentially, here, what we are given is a constant. We are adding a constant into the formula, and what is the value of the constant here is…
+
+[01:20:53.570] Chuan Wu: Large equal to zero, right?
+
+[01:20:55.840] Chuan Wu: Logical to zero.
+
+[01:20:59.190] Chuan Wu: I'll say that again. F0XK minus F, that's the K. The value here should be larger equal to 0, right?
+
+[01:21:08.290] Chuan Wu: So the reason is, if XK is current best iterate value.
+
+[01:21:14.690] Chuan Wu: Then the value here is exactly zero.
+
+[01:21:18.310] Chuan Wu: If XK is not the current best iterate value, then that means F0 evaluated at XK is larger.
+
+[01:21:30.230] Chuan Wu: Because at best K is the smallest possible objective value achieved so far, right?
+
+[01:21:37.100] Chuan Wu: So therefore, the quantity here we are adding into the cut formula is a larger equal to zero value.
+
+[01:21:45.310] Chuan Wu: And the… what is the purpose? The purpose is if
+
+[01:21:51.060] Chuan Wu: F0XK, and if XK is the best, iterate, feasible iterate so far, then this term is gone. It's exactly zero. Then our objective cut is exactly formulated in a similar way as we did before.
+
+[01:22:07.950] Chuan Wu: On the other hand, if our XK at the current step is not the best.
+
+[01:22:13.600] Chuan Wu: Meaning, objective function might actually increase a little bit over, over the algorithm iterations. Then.
+
+[01:22:22.220] Chuan Wu: What we are doing as a… Deep objective cut.
+
+[01:22:26.450] Chuan Wu: By adding a positive value to the left of the inequality, what we achieve is a dip.
+
+[01:22:32.270] Chuan Wu: Meaning we are cutting off more from the app.
+
+[01:22:38.640] Chuan Wu: Okay.
+
+[01:22:39.700] Chuan Wu: And enjoy it again.
+
+[01:22:50.000] Chuan Wu: This is our epsilon k, and its center is our XK. Okay, center of the current unexoid.
+
+[01:22:58.310] Chuan Wu: And, what I was trying to say is, when we have a neutral cat.
+
+[01:23:05.920] Chuan Wu: our typing plan goes through… goes exactly through XK.
+
+[01:23:12.530] Chuan Wu: Right. Okay. Suppose that is the direction of our G and K.
+
+[01:23:19.110] Chuan Wu: And when we have a deep cut, when X0XK minus FSK is larger than 0, when we have a deep cut.
+
+[01:23:27.170] Chuan Wu: Oh, this is our capping plan. Our capping plan moves more towards the direction of GK.
+
+[01:23:34.590] Chuan Wu: Next tip, GK.
+
+[01:23:36.600] Chuan Wu: Such that more of the space is cut off.
+
+[01:23:40.730] Chuan Wu: Okay, deep cut.
+
+[01:23:43.590] Chuan Wu: Okay.
+
+[01:23:44.750] Chuan Wu: Alright, and, that is the first situation where our iterative XK is…
+
+[01:23:54.490] Chuan Wu: So if our XK, is, infeasible in the current algorithm iteration, then, the cut we find out would be a feasibility cut.
+
+[01:24:05.510] Chuan Wu: We identified the, Constraint. FJ.
+
+[01:24:11.770] Chuan Wu: which is violated by XK, meaning FJXK is larger than 0. Then, we found out a subredient of function FJ, constrained function FJ, and we use that to construct a car.
+
+[01:24:24.200] Chuan Wu: And similarly here, other than the G, J in a particular V minus XK part, we add an additional, constant term. Okay, XK is even FGXK is not, and we know FGXK is larger than 0, and which also makes this, cut to be a deep cut.
+
+[01:24:44.090] Chuan Wu: Okay, deep cut. So here, our GK is our subgradient of this violated constraint function FJ.
+
+[01:24:52.850] Chuan Wu: And we construct a deep cut to cut off more of the ellipsoid.
+
+[01:24:57.430] Chuan Wu: And we only return DF.
+
+[01:25:03.390] Chuan Wu: Smaller than half of the new soil here.
+
+[01:25:07.430] Chuan Wu: And then in the next step of the algorithm, we find out,
+
+[01:25:12.630] Chuan Wu: Minimum volume in the soil covering that.
+
+[01:25:16.110] Chuan Wu: Yes.
+
+[01:25:19.520] Chuan Wu: Irene.
+
+[01:25:22.090] Chuan Wu: the remaining smaller portion of the soil.
+
+[01:25:25.510] Chuan Wu: And our next step, ellipsoil, would be smaller.
+
+[01:25:29.810] Chuan Wu: Okay.
+
+[01:25:31.560] Chuan Wu: All right, so the fundamental idea is similar as what we saw earlier. So basically, if XK satisfies all the constraints, what we want to, identify as the next step elipsoid is the ellipsoid covering the portion of the previous ellipsoid with smaller objective functionality.
+
+[01:25:52.180] Chuan Wu: And, if XK is infeasible in terms of violating unnamed constraints, we, cut off the space, which XK has potential for violating, we cut off the…
+
+[01:26:04.800] Chuan Wu: inside the portion where the XK is violating the constraint function, and only return part of the space where XK is potentially satisfying the inequality constraint. And then we find the other space covering that part.
+
+[01:26:22.000] Chuan Wu: Okay, so this is the idea of the ellipsoid method for inequality constraint convex program.
+
+[01:26:30.870] Chuan Wu: Okay, and again, because of the nice analytical formular property of, insights.
+
+[01:26:37.500] Chuan Wu: We actually still have an ethical formula to decide on the next step search enemoid, under this, more complex treatment of identifying the, cutting plan and identifying the, next step.
+
+[01:26:53.660] Chuan Wu: which part of the soil to cut. So the formula is here,
+
+[01:26:59.680] Chuan Wu: Okay, so here, our cut.
+
+[01:27:03.660] Chuan Wu: as constructed in either case, can be abstracted to be a formula here. So we have G transpose D minus X plus H. So G could be the subgradient of objective function or subgradient of violated constraint function in different iterations of the algorithm. And H
+
+[01:27:22.540] Chuan Wu: is the, circled part. So this is H, this is, H as well.
+
+[01:27:28.900] Chuan Wu: And, epsilon is our current ellipsoid, and in the section, this is the next step, search space, our new minimum volume ellipsoid should cover.
+
+[01:27:41.290] Chuan Wu: And, the new next step, a minimal volume lipsoid, is decided by the center X plus and P+. And you see here, we have analytical formula to calculate them nicely.
+
+[01:27:55.750] Chuan Wu: And the analytical formula, as compared to previous version of the analytical formula in previous version of the method for solving unconstrained program.
+
+[01:28:07.210] Chuan Wu: The difference only lies in some extra term, like alpha here, so alpha is calculated according to H that appears in the deep cut, and square root of G transpose PG.
+
+[01:28:18.110] Chuan Wu: Okay.
+
+[01:28:19.150] Chuan Wu: And, other quantities like N, like P, like G tilde, are calculated in similar way, decided in similar way, as in previous version of ellipsoid algorithm as well.
+
+[01:28:31.380] Chuan Wu: Okay. All right, so therefore,
+
+[01:28:35.300] Chuan Wu: For this ellipsoid method for solving,
+
+[01:28:39.510] Chuan Wu: In quality constraint program, the algorithm step would be very much the same as the algorithm step, as we listed earlier, where you saw a method for solving unconstrained convex program, so except that you use different analytical formula here to calculate the next step, X plus and p plus, to decide next step search space.
+
+[01:28:59.800] Chuan Wu: And everything else remains the same.
+
+[01:29:05.750] Chuan Wu: Okay, and then, stopping criteria would be expanded a bit as well. So basically, if at the current iteration, XK is feasible, then we use this, similar to before, to decide whether we can converge. Otherwise, if the… at the current iterate, XK is, not feasible, we, we use this.
+
+[01:29:30.870] Chuan Wu: tool.
+
+[01:29:32.190] Chuan Wu: Decide, whether the program can be, whether, the,
+
+[01:29:40.500] Chuan Wu: Algorithm should stop, because eventually the problem is infeasible.
+
+[01:29:45.630] Chuan Wu: Okay, so both conditions will be used to tell.
+
+[01:29:53.680] Chuan Wu: Okay.
+
+[01:30:00.690] Chuan Wu: All right, so, we didn't summarize the counting portion of the inside method there, for solving inequality constraints, but, pretty much based on what we, have shown and have introduced, you know, how we can improve this basic version inside to cover
+
+[01:30:17.660] Chuan Wu: Yeah, you saw the method for solving, inequality constraint optimization.
+
+[01:30:22.820] Chuan Wu: So basically, in every step, we still evaluate the gradient and the sub-gradient, and the sub-gradient is decided to be the grade subgradient objective function, if the current iterate is feasible, or gradient of one of the violated constraint functions.
+
+[01:30:37.980] Chuan Wu: And then termination condition could be expanded as well. We tell whether XK is feasible. If featable, we tell whether this is satisfied. If XK is not feasible, we can use that second termination condition to decide whether problem is, cannot be feasible, right?
+
+[01:30:55.350] Chuan Wu: And then, in every step, we just did update the edipsoid using the analytical formula as well.
+
+[01:31:01.470] Chuan Wu: Okay.
+
+[01:31:08.530] Chuan Wu: All right, so that finished our discussion on the localization methods.
+
+[01:31:24.520] Chuan Wu: Okay, we can start, to introduce the next topic.
+
+[01:31:32.090] Chuan Wu: A bit, given that we have
+
+[01:31:42.330] Chuan Wu: Quite some time left today.
+
+[01:31:55.150] Chuan Wu: Alright, the next topic I want to introduce is related to a category of decomposition methods.
+
+[01:32:07.070] Chuan Wu: So decomposition methods are designed to solve a large-scale convex validation problem.
+
+[01:32:12.330] Chuan Wu: And, basically, we want to break a large-scale problem into smaller, pieces, and we try to solve each of the smaller pieces of our managing problem separately.
+
+[01:32:25.760] Chuan Wu: And, this solution can go… can carry on. Either solution of the small pieces of the original problem can be carried on in parallel, or simply.
+
+[01:32:37.310] Chuan Wu: Alright.
+
+[01:32:38.160] Chuan Wu: All right, the, decomposition methods are useful. So, because often in engineering practice, we are facing a problem at large scale, large scale in terms of the number of variables, or in terms of, in terms of the, number of constraints, right?
+
+[01:32:54.170] Chuan Wu: And when we are looking at a very complex problem, even the problem is differentiable, okay, complex and differentiable, even if you just run the ethereal point masses, if you are running the solution algorithm in one computation unit, like in one CPU or one GPU, it may still take very long.
+
+[01:33:12.750] Chuan Wu: Time for the algorithm to drop.
+
+[01:33:14.770] Chuan Wu: Okay, so because, think about a matrix of, billions of,
+
+[01:33:19.870] Chuan Wu: the parameters be as of those, and then if we want to do a matrix inversion or be a similar, it would be very computation and memory intensive, right?
+
+[01:33:30.530] Chuan Wu: So therefore, in engineering practice, often we want to separate a very large-scale automation problem into smaller pieces, and under this topic, we'll see how we separate the problem into smaller pieces.
+
+[01:33:44.330] Chuan Wu: And assuming we can separate the large problem into smaller pieces, then we can still assign one piece of the large problem into one computation unit. So you can assign it to
+
+[01:33:56.210] Chuan Wu: different GPUs or different CPU cores, for the CPU or GPU cores to do the solution algorithm for that similar piece of problem, separately.
+
+[01:34:06.460] Chuan Wu: And, what do I describe is, when you allocate the different pieces, different pieces of the original problem onto parallel, computation units, then pretty much we are solving it, solving it, in parallel, and that's the most common
+
+[01:34:23.320] Chuan Wu: situation. And of course, if you only have one computation unit, you can still do the computation on smaller pieces sequentially.
+
+[01:34:30.690] Chuan Wu: Right? And then you gather the data from smaller different solutions, and eventually using some methods, algorithms, to come back to the solution to the, original flat-scale problem.
+
+[01:34:42.320] Chuan Wu: Okay.
+
+[01:34:43.180] Chuan Wu: And, and how do we separate a flash problem into smaller pieces? So basically, those problems should be having some, characteristics or properties.
+
+[01:34:54.270] Chuan Wu: For example, some problems by natural, by nature, are naturally separable, so we'll see, which are considered as some trilocates, and we'll see examples.
+
+[01:35:06.160] Chuan Wu: And there are problems which, is rendering… which are rendering the form of, having complicating variables or complicating constraints, and under each case, we have some, algorithm, algorithmic approaches to deal with that, to separate that.
+
+[01:35:23.350] Chuan Wu: And then we can solve the separated problem, and then we can gather separate problems, solutions, and using some algorithm, construct the original problem, solution.
+
+[01:35:32.360] Chuan Wu: Okay, and regarding the high-level idea of decomposition methods, we can deal with decomposition of the primal prop.
+
+[01:35:40.220] Chuan Wu: separating as variables, or separating as constrains, and… or we can do decommodation on the dual prop. You know, whenever we touch the dual, we would be making use of strong duality and making use of the primal duels, which is to solve the primal and the dual prop target. Okay.
+
+[01:36:00.090] Chuan Wu: Alright, so we start with the trivial version of decomposable products.
+
+[01:36:04.900] Chuan Wu: And, in the triple version, so see here we have objective function, and objective function can be nicely separated into two parts. So one part, function as represented by function f1, is only related to one subset of the variables, S1.
+
+[01:36:21.920] Chuan Wu: And the other part of the function, denoted by S2, is related only to another part of the variable, okay, S2.
+
+[01:36:30.330] Chuan Wu: And then, for the constraints, they are naturally separable as well, and, like, X1 belongs to a feasibility set C1, and X2 belongs to a feasibility set C2.
+
+[01:36:41.360] Chuan Wu: And by the way, X1 and X2 now, each one of the length represents a subset of the variables. So X1 can be a K-dimensional, and X2 can be n minus k-dimensional, so adding them up together, the other variables are n-dimensional.
+
+[01:36:58.230] Chuan Wu: Okay.
+
+[01:36:59.570] Chuan Wu: All right, for such trivially separable problems, we can just solve, solve for X1 and X2 separately, so we can deal with the optimization.
+
+[01:37:18.600] Chuan Wu: And the, second augmentation.
+
+[01:37:27.940] Chuan Wu: Separately.
+
+[01:37:29.570] Chuan Wu: Okay, because here we don't see any coupling or relevance between those two sets of variables, X1 and X2.
+
+[01:37:38.860] Chuan Wu: Okay, as I said, X1 should be allowed to…
+
+[01:37:43.340] Chuan Wu: should be… could be k-dimensional, and X2 could be…
+
+[01:37:49.250] Chuan Wu: N minus k dimension. Okay, basically, k variables within the original variable set belongs to the first optimization have to be solved by the first optimization, and the rest of the variables have to be solved by the second optimization.
+
+[01:38:06.170] Chuan Wu: Okay, and the C1C2, each one represents a set of
+
+[01:38:11.570] Chuan Wu: constraints, right? So C1 is a set in the beta dat is a set of constraints related only to X what, and C2 is a set of, constraints related only to X2.
+
+[01:38:23.570] Chuan Wu: Okay, so this is the, trivial case.
+
+[01:38:28.810] Chuan Wu: And, in most cases, we don't have such trivial separable problems. And, we will see problems with complicating variables, and problems with, complicating,
+
+[01:38:42.060] Chuan Wu: constraints, respectively. We first check out the problems with complicating variables, and we first check out, validation with only objective, objective function to minimize, without any explicit constraints.
+
+[01:38:57.000] Chuan Wu: So here.
+
+[01:38:58.890] Chuan Wu: So suppose our problem, means F0, FX to be minimized, can be decomposed, our objective function FX to be minimized, can be decomposed into two portions.
+
+[01:39:12.430] Chuan Wu: One portion is denoted by function f1, it's related to one group of the variable X1, and a group of variable Y. And the second part of the objective function is related to
+
+[01:39:27.880] Chuan Wu: X2, another group of variables, and Y, the same group of variables as shared by F1 part.
+
+[01:39:35.920] Chuan Wu: Okay, and our total variable set is consisting of X1, X2, and Y. And here, X1 can be multidimensional, X2 can be multidimensional, Y can be multidimensional as well.
+
+[01:39:49.930] Chuan Wu: And in this case, we call the group of variables under Y as the complicating variable or coupling variable.
+
+[01:39:58.610] Chuan Wu: Okay, complicating variable or coupling variable.
+
+[01:40:01.400] Chuan Wu: In the sense, because, if Y… because Y appears in both parts of the objective function, and whenever Y is fixed, then the objective function is, ideally separable in terms of X1 and X2, respectively.
+
+[01:40:19.670] Chuan Wu: Right.
+
+[01:40:20.700] Chuan Wu: And only Y is coupled.
+
+[01:40:24.230] Chuan Wu: Okay, a trivial example… Here?
+
+[01:40:33.820] Chuan Wu: a simple example here. So, suppose our FX is,
+
+[01:40:50.080] Chuan Wu: Okay, all right, suppose here, X1, X2, and Y are all scalar variables.
+
+[01:40:56.500] Chuan Wu: Okay, one-dimensional. Then, FX is separable in two parts, and F1, F1… X1 square y part is related to X1 and Y, and the second part, X2, cubed Y, is related to X2 and Y.
+
+[01:41:13.300] Chuan Wu: Right.
+
+[01:41:14.250] Chuan Wu: And we know whenever Y is fixed.
+
+[01:41:17.460] Chuan Wu: Then, the first part is related to X1 only, and the second part is related to X2 only.
+
+[01:41:24.350] Chuan Wu: Okay, that means X1 and X2 are kind of separable, but only coupled by Y.
+
+[01:41:30.860] Chuan Wu: Okay.
+
+[01:41:33.540] Chuan Wu: All right, and, then, there is a pretty intuitive decomposition method that we can apply to treat such, optimization, unconstrained optimization, with coupling variables.
+
+[01:41:47.230] Chuan Wu: The idea, the idea, would be,
+
+[01:41:55.760] Chuan Wu: the, the idea would be we fix what? Okay, so we first fix what, and then we can define two separate, subproblems. So the first sub-problem is to minimize F1, subject to minimize XY,
+
+[01:42:14.020] Chuan Wu: minimize F1, over, X1. And the second subproblem is to minimize F2, over X2. Okay, F2 over X2, and always assume that Y is,
+
+[01:42:27.230] Chuan Wu: June 6th.
+
+[01:42:28.520] Chuan Wu: And suppose the first subproblem's optimal value is 5 on Y, and the second optimization's optimal value is 52Y.
+
+[01:42:38.200] Chuan Wu: And then we have a master problem to solve. And the master problem is only related to one.
+
+[01:42:44.480] Chuan Wu: And in the master problem, we are minimizing 51Y plus 52Y over Y.
+
+[01:42:51.230] Chuan Wu: Okay.
+
+[01:42:52.360] Chuan Wu: Ed,
+
+[01:42:57.240] Chuan Wu: The master problem, over Y, can be solved using different algorithms. Okay, so if Y is scalar, we can just use bisection to decide Y's value.
+
+[01:43:09.170] Chuan Wu: And if, Y is not a scalar variable, Y is multidimensional, so we can use, any algorithm we have introduced so far, depending on whether Y and phi 2 functions are differentiable on Y or not.
+
+[01:43:25.730] Chuan Wu: So if phi1, phi2 functions are differentiable on Y, we can use the gradient, Newton's methods for solving unconstrained, and if phi, i, phi1, phi2 are non-differentiable, we have to use sub-gradient, ellipsoid, or other localization methods.
+
+[01:43:46.900] Chuan Wu: All that's good.
+
+[01:43:48.180] Chuan Wu: Ed, and then, under,
+
+[01:43:53.870] Chuan Wu: the master problem, or under fixed Y, we will solve the two separate subproblems to solve for the corresponding X1 and X2, respectively.
+
+[01:44:06.650] Chuan Wu: Okay, and that renders,
+
+[01:44:11.020] Chuan Wu: algorithm with, outer and, inner loop. Okay, so considering we separate, Y from solving for X on X2.
+
+[01:44:20.850] Chuan Wu: We have Y fixed, and then derive X1, X2, and then using the derivative X1, X2, we solve the master problem. So naturally, this renders the algorithm with two hierarchy. We have outer iterations for solving master problem, and then we have inner iterations for solving for X1, X2, and fixed the black.
+
+[01:44:43.940] Chuan Wu: So this is, this idea is similar to the, to this, outer-inner iteration, master, and the subproblem. So this idea of the algorithm design have appeared earlier, right? So when we introduce the basic version of the barrier method.
+
+[01:45:00.710] Chuan Wu: We do have outer iteration, we have inner iteration, newer step to solve the centering step of validation.
+
+[01:45:07.320] Chuan Wu: Okay, all good.
+
+[01:45:09.540] Chuan Wu: And the sketch of this, prime, of this decomposition methods, and because this decomposition method, works entirely on a primal problem, based on primal problems decomposition, so we call it primal decomposition method, the algorithm sketch is here.
+
+[01:45:26.800] Chuan Wu: So, initially, we give the, we are given the initial value of Y, or the initial etheric, Y.
+
+[01:45:34.990] Chuan Wu: And then, in array iteration here, in the first step, we solve the two separate problems to derive the current X1, X2 at the fixed Y. And then we do update of Y, iterate to the next iterate value, based on the algorithm to solve the master problem.
+
+[01:45:53.800] Chuan Wu: Okay, it could be,
+
+[01:45:55.940] Chuan Wu: Newton's methods for differentiable, function, or it could be a subgradient or ellipsoid method if,
+
+[01:46:06.240] Chuan Wu: If that phi master problem of phi functions in the master problem are non-differentiable.
+
+[01:46:12.400] Chuan Wu: Okay. In fact, the algorithm sketch here shows the outer iteration on the algorithm to solve or update Y, and what are hidden are the inner iterations to solve the two subproblems to derive X1 and X2.
+
+[01:46:26.900] Chuan Wu: And over there, depending on the property of function F1, X1, and function F2 on X2Y, we will use different algorithms as well.
+
+[01:46:39.950] Chuan Wu: Okay, we could be using the interior… we could be using the Newton's methods, gradient descent methods if the function F1, F2S are differentiable, or we could be using a sub-gradient methods or a cutting plant methods if function F1 or F2 are non-differentiable on X1 or X2.
+
+[01:47:02.240] Chuan Wu: Okay.
+
+[01:47:03.420] Chuan Wu: So therefore, here we do have outer and inner iterations to run the algorithms, the primal decomposition algorithm together.
+
+[01:47:26.630] Chuan Wu: Okay.
+
+[01:47:27.550] Chuan Wu: And, concrete, primal decomposition methods is here, where the, master problem is, solved, or Y, variable Y is updated using sub-gradient methods. Okay, so here, concrete, concrete step, how we, when we find out F,
+
+[01:47:47.580] Chuan Wu: X1, that minimized F1, X1, Y, meaning when we solve the first subproblem, we also found out a subgradient of the resulting objective function value on Y.
+
+[01:47:59.680] Chuan Wu: And…
+
+[01:48:01.290] Chuan Wu: When we solve the second subproblem, minimizing F2X2Y over X2, we also try to find out the subgradient of the objective function on Y.
+
+[01:48:14.370] Chuan Wu: And then, in the master step of updating Y from YK to YK plus 1, we use a subgradient, which is the sum of the subgradient of G1 and G2.
+
+[01:48:27.810] Chuan Wu: Okay.
+
+[01:48:29.420] Chuan Wu: All right.
+
+[01:49:10.460] Chuan Wu: So let me illustrate a bit using the, Simple example here.
+
+[01:49:20.300] Chuan Wu: Alright, if you'll consider, this is our F1?
+
+[01:49:25.730] Chuan Wu: X, Y, and Y, and that is our F2.
+
+[01:49:30.210] Chuan Wu: X2Y.
+
+[01:49:31.950] Chuan Wu: Okay, all right, so our two subproblems are to solve the two invalidation problem on X1 and X2, respectively, right?
+
+[01:49:41.600] Chuan Wu: And then, suppose we have solved them and find out an optimal solution at the human life on the optimal solution X1 and X2. And the next step is we try to find out the subgradient of CF.
+
+[01:49:57.120] Chuan Wu: Respective function.
+
+[01:50:06.000] Chuan Wu: Okay, the optimal value here, is, that is actually 5 and Y as well. If we consider XY is given, and fixed that optimal value of the separate problems, then that is 5 to Y.
+
+[01:50:22.090] Chuan Wu: And then what would be the subgradient for 51Y? So the sub-gradient for 51Y is exactly X1 squared, so X1 would be the optimal value of solving the first subproblems, and the subgradient of the second
+
+[01:50:39.050] Chuan Wu: part of the function is exactly X2.
+
+[01:50:45.040] Chuan Wu: Cube.
+
+[01:50:46.000] Chuan Wu: X2 is fixed to the optimal solution.
+
+[01:50:48.720] Chuan Wu: Okay, and then this is a… the sum of them is a subredient that we're using in Y's update.
+
+[01:51:08.410] Chuan Wu: Alright.
+
+[01:51:10.910] Chuan Wu: Okay,
+
+[01:51:21.490] Chuan Wu: All right, so you can use this prime decomposition methods to solve a function consisting of two parts, so say this, F1 part of the function is piecewise linear, convex function of X1 and Y.
+
+[01:51:37.190] Chuan Wu: That means piecewise maximization of a number of apart functions. And the F2 part is also some, pointwise maximization of a number of apart functions, and then the objective function is just the sum of both.
+
+[01:51:51.440] Chuan Wu: And the,
+
+[01:51:53.800] Chuan Wu: And the master problem is solved using, subgrade massers, because we know the piecewise functions are not differentiable, and eventually, yeah, 5.1 and 52 functions are not differentiable everywhere.
+
+[01:52:07.830] Chuan Wu: Ed, what we are showing here is,
+
+[01:52:14.610] Chuan Wu: the, value of 51Y and 5 toy, and also 51Y plus 5 toy.
+
+[01:52:23.270] Chuan Wu: And we show the function values as a function of, the 5152 and 51 plus 52 function values as according to ticket values of what.
+
+[01:52:36.660] Chuan Wu: Okay.
+
+[01:52:37.810] Chuan Wu: Yeah, we see there are minimal points, okay, meaning, for 51Y, the minimal point, happens here, and for 5 toy, minimal point happens there, and for 5-1, that's 5-2, the minimal point for Y could be happened at a different point.
+
+[01:52:53.910] Chuan Wu: Right.
+
+[01:52:55.100] Chuan Wu: Okay, and then, on the right-hand side, we show the, the, convergence of the primal decomposition methods, and, the vertical axis, we show the difference between the current objective value and the optimal, value, supposed to be known the optimal value.
+
+[01:53:11.400] Chuan Wu: And, the, convergence may not be as smooth, as what we've seen in earlier, examples, but the overall, trend is decreasing.
+
+[01:53:25.330] Chuan Wu: The overall trend is, that the, difference is decreasing, meaning the algorithm is, converging.
+
+[01:53:32.900] Chuan Wu: Okay.
+
+[01:53:41.050] Chuan Wu: Yes, by the way, in this example, because Y is actually just a scalar function, so the,
+
+[01:53:47.390] Chuan Wu: Gradient or subgrading methods it used is exactly just the bisection.
+
+[01:53:53.010] Chuan Wu: Okay.
+
+[01:53:58.630] Chuan Wu: All right, so I'll stop here, and the next time we'll continue looking at, decomposition methods that works on the Dewar problem, that is Dewar decomposition method.

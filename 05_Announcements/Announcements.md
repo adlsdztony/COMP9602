@@ -1,6 +1,25 @@
 # News announcement
 
-保存日期：2026-11-08。以下保存课程公告正文，移除了论坛导航控件。普通讨论区 General Forum 当时没有主题。
+更新日期：2026-11-17。以下保存课程公告正文，移除了论坛导航控件。普通讨论区 General Forum 目前没有主题。
+
+## COMP9602: Assignment 3 Released
+
+Meng Zisheng — 2026-11-16 19:19  
+来源：https://moodle.hku.hk/mod/forum/discuss.php?d=1077695
+
+Dear COMP9602 students,
+
+Assignment 3 has now been released and is available on the course Moodle page.
+
+The assignment covers the design of a convex problem. Please read the instructions carefully and submit one .zip file containing your PDF solution and executable code through Moodle.
+
+Please note that the deadline for Assignment 3 is Friday, 4 December 2026, 11:59 PM Hong Kong Time. Please submit your work before the deadline.
+
+If you have any questions about the assignment, please feel free to contact me.
+
+Best regards,  
+Zisheng Meng  
+TA of COMP9602
 
 ## Reminder of class on Tuesday Oct 13 + no class on Thursday Oct 15
 

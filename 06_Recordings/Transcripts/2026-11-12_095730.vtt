@@ -1,0 +1,2606 @@
+WEBVTT
+
+1
+00:03:00.580 --> 00:03:04.119
+Chuan Wu: Alright, good morning, everyone. Welcome to the Days Optimization class.
+
+2
+00:03:04.540 --> 00:03:20.779
+Chuan Wu: We are now working on the decomposition methods. So as we, briefly motivated last time, so essentially here, the category of decomposition methods are intended to solve large-scale problems, multiple per parallel per second units.
+
+3
+00:03:20.820 --> 00:03:25.029
+Chuan Wu: And, well, the problem is there is actually you may want to look at,
+
+4
+00:03:25.400 --> 00:03:32.110
+Chuan Wu: Divide the problem into small pieces, and then we can use one computation unit to solve one small piece.
+
+5
+00:03:32.120 --> 00:03:50.299
+Chuan Wu: And the solution on… or the algorithms run on the separate processing units are actually not standalone, they may often need to exchange some messages or information across each other in order to run the global authorization algorithm together to solve the last problem.
+
+6
+00:03:50.440 --> 00:04:08.230
+Chuan Wu: And last time, we briefly looked at, trivially solvable problems. So, trivially solved problems involve, involve about variables and constraints, which are easily separatable into multiple, non-related problems. And that's the most trivial piece.
+
+7
+00:04:08.300 --> 00:04:23.629
+Chuan Wu: And then, moving up, we have been looking at problems with complicating variables. So today, we'll be looking at problems, algorithm to solve problems with complicating variables, as well as algorithm to solve problems with complicating constraints.
+
+8
+00:04:23.650 --> 00:04:40.650
+Chuan Wu: And let's first focus on the case with complicated variables. And here, we treat, unconstrained problem. It's a simpler version. So when we deal with constraints, pretty much it falls into the category of problems with, complicated constraints.
+
+9
+00:04:40.760 --> 00:05:00.719
+Chuan Wu: And here, we only treat completed variables, we are only looking at the objective function to minimize. And inside the objective function, we have the argument of variable set X, and the variable set X, or variable method X, can be divided into a few parts. So X1, X2, and black.
+
+10
+00:05:00.760 --> 00:05:05.419
+Chuan Wu: And the function itself can be divided into at least two parts.
+
+11
+00:05:05.700 --> 00:05:20.339
+Chuan Wu: And the two parts have different variable sets. So the first part, F1, is on X1, and the second part, F2, is on X2. And what I'm computing are what I refer to as complicating variables and the set of variables Y.
+
+12
+00:05:20.340 --> 00:05:26.159
+Chuan Wu: So Y itself can be a scalar variable, or can be a multi-dimensional variable vector.
+
+13
+00:05:26.230 --> 00:05:34.540
+Chuan Wu: And Y appears in both parts of the objective function, and then we say it's a complicated variable or coupled variable.
+
+14
+00:05:34.660 --> 00:05:54.109
+Chuan Wu: And this notion, or this concept, can actually be extended to more than two parts of division of the objective function. Probably we can divide the objective function into three or four, or even more parts, and then each one of them are on a dedicated set of variables, plus some complicated variable.
+
+15
+00:05:54.110 --> 00:06:03.370
+Chuan Wu: And then those set of, complicating variables are what we need to treat when we are paralyzed by the solution algorithm for such,
+
+16
+00:06:03.540 --> 00:06:08.879
+Chuan Wu: Problem without constraints, but with totally, complicated environments.
+
+17
+00:06:08.930 --> 00:06:27.369
+Chuan Wu: And last time, we introduced the, so-called primal decomposition methods. So it's one major category of methods to treat the such problems with complicated variables from purely the primal problems end goal. Okay, so let's go quickly later on what we did there. So exactly.
+
+18
+00:06:27.560 --> 00:06:42.490
+Chuan Wu: We are dividing the time optimization problem into two subproblems. So the first one is to minimize F1 part of the objective function, and the second one is to optimize the F2 part of the objective function.
+
+19
+00:06:42.590 --> 00:06:59.590
+Chuan Wu: And, we know they have covering variables Y. And then, the Y's part, when we solve… when we are solving the two subproblems, we assume Y is fixed, and we only deal with X1 and X2 in each one of the subproblems, respectively.
+
+20
+00:06:59.650 --> 00:07:16.610
+Chuan Wu: And then, where do we deal with what? So we have an outer rule, or outer optimization problem, called master problem. So the master problem is an objective function consists of the optimal values of the two subproblems and different whats.
+
+21
+00:07:17.090 --> 00:07:27.200
+Chuan Wu: Okay, and then the outer faster problem is on what only, okay, on the set of variables and coupling variable set WAP only.
+
+22
+00:07:27.280 --> 00:07:46.090
+Chuan Wu: And then the corresponding algorithm consists of outer loop to solve the master problem of update Y, and consisting of some inner iterations to each… to solve some problems of X1 and X2, respectively. So here's a sketch of the primal decomposition answers.
+
+23
+00:07:46.090 --> 00:08:01.180
+Chuan Wu: So essentially, the outer loop, in the outer loop, we are solving the first subproblem, functioning X1, and we are solving the second. We are minimizing, the second part of objective function on X2.
+
+24
+00:08:01.180 --> 00:08:20.300
+Chuan Wu: And then, we come up with, the master problems update, which are updates on black, and this algorithm is using the example of solving the Master problem using sub-gredient algorithm. So therefore, here we have sub-gredients, and the subredients are subredients of the,
+
+25
+00:08:20.450 --> 00:08:26.590
+Chuan Wu: Two subproblems are subgregants derived from optimal values of the two subproblems, respectively.
+
+26
+00:08:26.900 --> 00:08:32.080
+Chuan Wu: Okay, so this is a cool idea of the primal decomposition methods we introduced last time.
+
+27
+00:08:32.570 --> 00:08:48.770
+Chuan Wu: And moving on, today we are going to check out… first check out another category of methods called dual decomposition methods, and which are used to solve optimization without constraints, but with complicating variables still. Okay.
+
+28
+00:08:48.900 --> 00:08:57.739
+Chuan Wu: So here, the same form of ovalization is being treated. So here, Okay, so essentially the,
+
+29
+00:08:58.840 --> 00:09:10.319
+Chuan Wu: The basic form of the optimization for the duo decomposition method to treat is the same as what we have seen. That's not what we have revised together just now.
+
+30
+00:09:15.950 --> 00:09:24.989
+Chuan Wu: Okay, and then, when we are dealing with this minimization problem from a few more problems angle, we introduce abstract constraints.
+
+31
+00:09:25.300 --> 00:09:40.359
+Chuan Wu: And, the constraints is… the constraint is here. YY equating Y2. And essentially, we also introduce new variables. Instead of having the variable, part of the variable Y, we have Y1 and also I2.
+
+32
+00:09:40.490 --> 00:09:51.010
+Chuan Wu: And we use Y1 in first the part of the objective function, and Y to the second part of the objective function, and we add an abstract constraint, Y1 equaling YX.
+
+33
+00:09:51.370 --> 00:10:05.579
+Chuan Wu: Okay, so, so recall, if you are using dual problem, if you are using duality by deriving the dual problem first, the problem itself should… the primal problem itself typically should have explicit constraints.
+
+34
+00:10:05.610 --> 00:10:18.720
+Chuan Wu: Because if there is no expense constraints, the viewer is kind of true. The viewer problem is deriving the viewer is exactly the same as solving the original problem. So that's why here we're introducing new constraints, and
+
+35
+00:10:18.720 --> 00:10:27.420
+Chuan Wu: The, problem with equality constraint is exactly equivalent to the original form of the unconstrained problem itself.
+
+36
+00:10:28.520 --> 00:10:36.190
+Chuan Wu: Okay, as, here we can treat Y1 and Y2 as local versions of the coupling variable Y.
+
+37
+00:10:36.350 --> 00:10:37.280
+Chuan Wu: Okay.
+
+38
+00:10:38.490 --> 00:10:55.419
+Chuan Wu: All right, and then, with that additional equality constraint introduced, we can derive the dual problem, and then we can derive our algorithm, work out the problem, we will solve the original primer problem. And through the procedure, we will see where we do decomposition.
+
+39
+00:10:55.640 --> 00:10:56.550
+Chuan Wu: Okay.
+
+40
+00:10:58.070 --> 00:11:00.060
+Chuan Wu: Alright, poop.
+
+41
+00:11:00.460 --> 00:11:17.539
+Chuan Wu: So here, the first step of deriving the viewer is to form the Lagrangian function. So the Lagrangian function here consists of the primal objective function, F1 plus F2 plus weighted sum of multiplier with the constraint.
+
+42
+00:11:17.540 --> 00:11:26.920
+Chuan Wu: So constraint Y1 minus Y2 is a constraint function, and nu is a set of multipliers we associate with the, equality constraints.
+
+43
+00:11:27.990 --> 00:11:32.769
+Chuan Wu: And then, this dual… and then we can derive
+
+44
+00:11:41.060 --> 00:11:53.590
+Chuan Wu: And then we can derive the Lagrange Dewar function. So the Lagrange dual function should be the minimization of the Lagrangian. And the full Lagrangian is here.
+
+45
+00:12:02.510 --> 00:12:03.430
+Chuan Wu: Okay.
+
+46
+00:12:03.430 --> 00:12:26.400
+Chuan Wu: And here, what we are focusing on are decompose… is decomposition methods, and therefore, we try to decompose the solution for the Lagrange dual function into two parts. So we have G1 nu, which are related to minimizing X1Y1 part over X1Y1 for
+
+47
+00:12:26.800 --> 00:12:29.199
+Chuan Wu: related part of the Lagaround yet.
+
+48
+00:12:29.260 --> 00:12:42.179
+Chuan Wu: And we have G2 mu, which is related to minimizing the part related to X2, Y2 from the lag around G. So say here, F1, X1, Y1 plus mu transpose Y1,
+
+49
+00:12:42.180 --> 00:12:50.190
+Chuan Wu: These are the parts related to X1Y1, so it appears in G1U. And the second part, F2X2Y2,
+
+50
+00:12:50.190 --> 00:12:58.059
+Chuan Wu: minus nu inner product Y2, so these are related to X to Y2, so it appears in G2 nu.
+
+51
+00:12:58.060 --> 00:13:17.659
+Chuan Wu: Okay, and we can solve the two separately. We can derive the two Lagrange dealer function parts separately, because each one of the minimization, in order to derive the Durer function, are related to the dedicated set of variables, and there are no coupling between the two parts.
+
+52
+00:13:18.310 --> 00:13:19.950
+Chuan Wu: In the minimization.
+
+53
+00:13:20.370 --> 00:13:26.300
+Chuan Wu: Okay, and then we can make use of the concept. Okay, let me adjust my mic a bit.
+
+54
+00:13:35.980 --> 00:13:37.650
+Chuan Wu: Okay,
+
+55
+00:13:37.950 --> 00:13:56.240
+Chuan Wu: All right, and then we can make use of the… make use of the concept of conjugate function to come up with concrete form of the Lagrange dual function parts. Okay, so recall what is our definition of the conjugate.
+
+56
+00:14:03.990 --> 00:14:05.030
+Chuan Wu: It's here.
+
+57
+00:14:29.690 --> 00:14:47.099
+Chuan Wu: All right, so this is our definition of a conjugate function. So by mapping what we have here to the general definition of conjugate, so we figured out the first part, G1 nu, equals negative of the conjugate of F1.
+
+58
+00:14:47.280 --> 00:14:53.240
+Chuan Wu: at zero negative nu. So what is, about the zero negative nu part?
+
+59
+00:14:57.310 --> 00:15:00.049
+Chuan Wu: Okay, so G1 mu…
+
+60
+00:16:44.440 --> 00:17:01.590
+Chuan Wu: Okay, so this is our G1 mu, right? So, negative, negative, canceled, and then infinement over X1, X2, remember the whole set of variable for this infinement to work on is a compagnation of X1 and Y1, X1 and Y1.
+
+61
+00:17:01.820 --> 00:17:03.950
+Chuan Wu: And over here, yes.
+
+62
+00:17:05.290 --> 00:17:15.619
+Chuan Wu: So we have the, concatenated vector, 0 negative mu, inner product the 0Y, inner product X1, White what?
+
+63
+00:17:16.819 --> 00:17:21.950
+Chuan Wu: Okay, so then this is the, this is the…
+
+64
+00:17:23.089 --> 00:17:26.030
+Chuan Wu: active, new inner product, why some part.
+
+65
+00:17:26.690 --> 00:17:34.949
+Chuan Wu: Okay, and then mapping it to the definition of conjugate function, then we know exactly this part is…
+
+66
+00:17:48.950 --> 00:17:50.170
+Chuan Wu: F1.
+
+67
+00:17:51.960 --> 00:17:59.100
+Chuan Wu: evaluated on the vector 0 contact database active nu. F1 conjugate.
+
+68
+00:17:59.660 --> 00:18:02.100
+Chuan Wu: And then there is a minus sign off there.
+
+69
+00:18:03.080 --> 00:18:20.480
+Chuan Wu: Okay, so that is G1 nu, expressed using conjugate of F1, and then we have, correspondingly, similarly, we have G2 nu, and also we can express it using F2, conjugate function of F2, okay, evaluated on the concatenated vector 0 and nu.
+
+70
+00:18:21.550 --> 00:18:31.219
+Chuan Wu: Okay, and, and then, based on this, we know our Lagrange-Dure function consists of G1U.
+
+71
+00:18:47.370 --> 00:19:03.249
+Chuan Wu: Okay, consists of G1 nu plus G2 nu, and we are maximizing the, G nu dual… as a dual problem. And we don't have explicit constraint on nu, because nu is a set of multipliers associated with equality constraints.
+
+72
+00:19:04.490 --> 00:19:09.770
+Chuan Wu: Alright, azanne!
+
+73
+00:19:12.240 --> 00:19:36.960
+Chuan Wu: based on the innervation of the dual problem. So, you know, pretty much we are going to design a primal dual problem. So we are updating the dual variable, and then in every step, we are updating the primal variable according to the connection between the primal and dual variable feasible solutions, which is the primal solution X1Y1 should be the minimizer of the corresponding Lagrangian dual
+
+74
+00:19:36.960 --> 00:19:41.079
+Chuan Wu: in computing the corresponding Lagrangian dual function part.
+
+75
+00:19:41.260 --> 00:19:43.560
+Chuan Wu: Okay,
+
+76
+00:19:43.560 --> 00:20:07.290
+Chuan Wu: All right, and then, we, from our derivation, we know as… if we are considering the dual problem as minimizing negative, instead of maximizing Gnu, we need a subgradient of the dual function, negative G. So negative G, subgradient of it is, Y2 minus Y1.
+
+77
+00:20:07.290 --> 00:20:10.830
+Chuan Wu: So that is, actually the, hmm.
+
+78
+00:20:11.230 --> 00:20:23.560
+Chuan Wu: So that is, actually the part associated with, nu, okay, associated with nu in the calculation of, G nu. Okay, so you…
+
+79
+00:20:24.340 --> 00:20:29.870
+Chuan Wu: So our G, new… The complete form of GNU,
+
+80
+00:20:30.290 --> 00:20:39.880
+Chuan Wu: is here. Right, so the, complete form of, calculating Yino is here, and So this is Geno.
+
+81
+00:20:40.640 --> 00:20:54.069
+Chuan Wu: And if you are considering negative G nu, so basically the sign will need to reverse, and therefore, the part we are multiplying with nu is Y2 minus Y1. So Y2 minus Y1 is a subgradient.
+
+82
+00:20:56.080 --> 00:21:10.300
+Chuan Wu: So the, vector, that we are interproducting the multiplier with is a subgradient of negative G, or G, dual function. So that part was introduced when we introduced the, the,
+
+83
+00:21:10.830 --> 00:21:12.920
+Chuan Wu: separate videos,
+
+84
+00:21:13.460 --> 00:21:33.370
+Chuan Wu: when we introduce a sub-gradient algorithm that works out the dual profit, okay, and at that time, we have some proof. And simply, you can use this rule in your later derivation of algorithms, or application of the similar algorithm, so we know what we are multiplying, or what we are producting the dual multiplier with is the subgradient.
+
+85
+00:21:33.450 --> 00:21:45.710
+Chuan Wu: Of the function. Okay, and if we're minimizing negative G for the pure problem, then we need a worse off. That's why a suffering with negative G is Y1 times Y2.
+
+86
+00:21:46.940 --> 00:21:48.610
+Chuan Wu: Y2 minus Y1.
+
+87
+00:21:49.940 --> 00:22:09.019
+Chuan Wu: Okay, and from the derivation and from the analysis of the subredient, we can come up with, pure decomposition measurement. And again, here, we consider that we are using subgradient algorithms to solve the pure problem, okay? And through the procedure of solving the pure problem, we also have our primal update.
+
+88
+00:22:09.030 --> 00:22:12.609
+Chuan Wu: Let's take a… take a look at the algorithm reserve.
+
+89
+00:22:12.830 --> 00:22:19.509
+Chuan Wu: So first, in every iteration of the algorithm, we first will solve the, two viewer subproblems.
+
+90
+00:22:19.550 --> 00:22:35.200
+Chuan Wu: So the two Dualer subproblems, I'm focusing on moving out of the X1Y1, minimizing the one part of the function, and then the second subproblem is to find out X2Y2 that minimizes the second part of the dual function.
+
+91
+00:22:35.470 --> 00:22:49.119
+Chuan Wu: And essentially, the two parts together… the two… the first step, solving the two-step problem together, actually, they are, trying to derive the… actually, there are procedures of trying to derive the background to do.
+
+92
+00:22:49.380 --> 00:23:04.710
+Chuan Wu: Okay, and we know the X, the primal variable that minimizes the Lagrangian, derivation of Lagrange Bureau function, are actually the primal, corresponding primal feasible solution to whatever your solution we currently have.
+
+93
+00:23:04.750 --> 00:23:11.910
+Chuan Wu: Okay, so that connection was established when we talked about, the, some duality problems.
+
+94
+00:23:12.460 --> 00:23:16.390
+Chuan Wu: And by the way, for the authorization problem here.
+
+95
+00:23:16.500 --> 00:23:27.999
+Chuan Wu: But if F1 and F2 are both convex functions, then this is a convex problem, and without adding X basic constraint, such that strong duality does fault.
+
+96
+00:23:28.490 --> 00:23:29.450
+Chuan Wu: object.
+
+97
+00:23:30.040 --> 00:23:43.179
+Chuan Wu: And, they are… once stronger than they hold, we know there are connections between the primal integrates and the dual integrates that the primal interlates are those that minimize the unwell yet, and the corresponding fewer iterates.
+
+98
+00:23:43.560 --> 00:23:44.540
+Chuan Wu: Awesome.
+
+99
+00:23:44.820 --> 00:23:58.489
+Chuan Wu: And then, the second major step is to update to the dual variable. Okay, so the dual variable is updated using sub-gradient algorithm, so we true the step size alpha k, and we use the negative sub-gradient direction for its update.
+
+100
+00:23:59.120 --> 00:24:00.010
+Chuan Wu: Okay.
+
+101
+00:24:00.300 --> 00:24:01.280
+Chuan Wu: Alright.
+
+102
+00:24:03.970 --> 00:24:17.009
+Chuan Wu: Okay, and, based on duality, we know in every step, when we have a new featable mu, so mu doesn't have any X basic constraint, so any new is available nu to a dual problem.
+
+103
+00:24:17.060 --> 00:24:26.080
+Chuan Wu: So for any featable nu, your objective function value, G nu, is a lower bound for the primal optimal value. So that is weak to add it.
+
+104
+00:24:26.590 --> 00:24:28.740
+Chuan Wu: It's a standard.
+
+105
+00:24:29.040 --> 00:24:42.779
+Chuan Wu: And, what we want to note is, through the procedure of this algorithm, the problem integral rates may not always be readable, and in general, probably we don't have Y1 equity Y2 here, it's that.
+
+106
+00:24:43.450 --> 00:24:53.040
+Chuan Wu: Okay, so therefore, we do need, some procedure such that, to convert the Y1 lightweight we have derived into feasible,
+
+107
+00:24:53.340 --> 00:24:56.949
+Chuan Wu: solution, that means creating wipes.
+
+108
+00:24:57.320 --> 00:24:58.260
+Chuan Wu: Okay.
+
+109
+00:24:58.520 --> 00:25:12.170
+Chuan Wu: We will see that soon, but before that, after you have checked out the procedure of the dual-population algorithm here, probably it reminds you of something here, something we already introduced before.
+
+110
+00:25:12.410 --> 00:25:30.880
+Chuan Wu: And it is. If you check back on the projected subgradient measures on the newer product, so that was the facilitia area that I was mentioning just now, that we introduced a few lectures before, a few lectures ago, and you will find out the idea is exactly the same.
+
+111
+00:25:31.430 --> 00:25:38.920
+Chuan Wu: And what are the project separating algorithms on the dual problem? I put it here while I revisit to brush up your matter.
+
+112
+00:25:39.490 --> 00:25:52.730
+Chuan Wu: Okay, so in this, projected separating ourselves for the viewer problem, so we, we do have a derivation of the viewer problem, and we do the, duo, literate, update.
+
+113
+00:25:52.770 --> 00:26:07.809
+Chuan Wu: And then when we have updated the pure iterate, we also updated the primal iterate, based on the connection that the primal iterate corresponds to the minimizer of the Lagrangian, and the corresponding pure iterate value.
+
+114
+00:26:08.030 --> 00:26:21.389
+Chuan Wu: Okay, so that is a connection. Okay, and here, when we introduce projected substitory methods for the dual problem, we were not emphasizing decontalization. So this is the whole idea, based on primal duel, based on duality.
+
+115
+00:26:21.620 --> 00:26:38.979
+Chuan Wu: To recap, so in every iteration of the algorithm, we solve for current primal iterate, according to the connection between the primal iterate and the pure iterate, in that the primal iterate is the same matter of the Lagrangian function corresponding pure iterate value.
+
+116
+00:26:39.270 --> 00:26:46.819
+Chuan Wu: And then, we do the ZRA update, and here we do do the ZRA iterate update using separated outputs.
+
+117
+00:26:46.990 --> 00:26:58.809
+Chuan Wu: And R for K is the step size, and the negative of FXP, so negative FXP, which we multiply with the corresponding dual variable, is our subreddit.
+
+118
+00:26:59.370 --> 00:27:02.469
+Chuan Wu: Okay, so negative, negative, cancel, so here we have class.
+
+119
+00:27:03.190 --> 00:27:15.550
+Chuan Wu: And over here, we were considering F1 up to FM amp constraint functions in ME quality constraints. So therefore, here we have to project it back into the non-active
+
+120
+00:27:15.750 --> 00:27:16.720
+Chuan Wu: I'll sit.
+
+121
+00:27:17.290 --> 00:27:23.750
+Chuan Wu: Okay, so these are the projected separated algorithm, we introduced earlier.
+
+122
+00:27:24.780 --> 00:27:34.829
+Chuan Wu: And then, looking back on our viewer decomposition algorithms, actually it's exactly the same algorithm, except that introduced the notion of decomposition.
+
+123
+00:27:35.010 --> 00:27:43.739
+Chuan Wu: Okay, so say here, we are finding the primal iterative value that minimizes the Lagarangian function as a corresponding pure iterative vet.
+
+124
+00:27:44.030 --> 00:27:49.450
+Chuan Wu: And over here, we are updating the viewer variable using some gradient algorithm executive.
+
+125
+00:27:49.730 --> 00:28:06.500
+Chuan Wu: And over here, because Y1 minus Y2 is constraint function, we call it a constraint, so therefore we don't have to have this new larger equal to 0, so therefore we do not have the projection subscript class, meaning projection onto the non-lactive also.
+
+126
+00:28:06.920 --> 00:28:10.260
+Chuan Wu: Right? Okay, but the whole idea is exactly the same.
+
+127
+00:28:10.820 --> 00:28:15.119
+Chuan Wu: Okay, it's a primordial algorithm, so-called primordial algorithm.
+
+128
+00:28:15.400 --> 00:28:19.900
+Chuan Wu: Okay, and the dual upgrades of dual update is based on suffering and upgrades.
+
+129
+00:28:21.000 --> 00:28:21.900
+Chuan Wu: Okay.
+
+130
+00:28:22.240 --> 00:28:37.920
+Chuan Wu: All right, and now back to our notion of decomposition. So here, in this set of slides, what we are focusing on are decomposing problem solution onto parallel execution using multiple computing units.
+
+131
+00:28:37.920 --> 00:28:43.160
+Chuan Wu: Right? So therefore, what we have been holding in this solution algorithm is here.
+
+132
+00:28:43.300 --> 00:28:54.300
+Chuan Wu: So we can allocate the subproblem minimization problem here onto one patient unit, and we can allocate the second minimization problem
+
+133
+00:28:54.300 --> 00:29:05.059
+Chuan Wu: solution, onto a solution algorithm, onto a second computation unit. And the two computation units can solve the two problems separate, in parallel.
+
+134
+00:29:06.110 --> 00:29:13.530
+Chuan Wu: Okay, and how do they minimize the corresponding accommodation, so there can be corresponding algorithm or iteration developed?
+
+135
+00:29:13.740 --> 00:29:30.469
+Chuan Wu: Okay, depending on the nature of function F1, F2, we can use an inferior point, we can use any Newton's methods, if everything is differentiable inferior point methods, or we can use even… we can also use sub-gradient algorithms in each one of the sub-inimization problems.
+
+136
+00:29:31.900 --> 00:29:32.760
+Chuan Wu: Okay.
+
+137
+00:29:33.290 --> 00:29:50.509
+Chuan Wu: And then, as I briefly mentioned at the beginning today, so when the computation units are solving subproblems or smaller pieces of the problems separately, in parallel, it's like they have to exchange information across each other. Okay, so what information do they have to exchange?
+
+138
+00:29:50.550 --> 00:30:04.110
+Chuan Wu: So they have to, tell their direct 5 by 2 to each other, or to some… or to another computation unit, such that the other computation unit can outfit the pure variable values.
+
+139
+00:30:05.200 --> 00:30:06.120
+Chuan Wu: Okay.
+
+140
+00:30:07.770 --> 00:30:08.700
+Chuan Wu: Alright.
+
+141
+00:30:10.200 --> 00:30:15.089
+Chuan Wu: Okay, and that is a computation unit to solve the so-called Kimber-master problem.
+
+142
+00:30:15.910 --> 00:30:17.060
+Chuan Wu: Okay.
+
+143
+00:30:17.390 --> 00:30:21.990
+Chuan Wu: Alright, this is our duo decomposition algorithm.
+
+144
+00:30:29.410 --> 00:30:30.510
+Chuan Wu: Okay.
+
+145
+00:30:30.510 --> 00:30:52.090
+Chuan Wu: And, when we have discussed the newer decomposition algorithm, we were saying, because eventually we want the, primal constraints, Y1 equating Y2 to satisfy? So Y1 equaling… Y1 is equaling Y2, our problem to, that we are solving could be exactly equivalent to our problem to solve.
+
+146
+00:30:52.440 --> 00:31:03.229
+Chuan Wu: And, how do we ensure the primal feasibility, like Y13, Y2? We have different treatments, based on the solution we have identified.
+
+147
+00:31:03.360 --> 00:31:14.409
+Chuan Wu: So we can possibly try to get some featable point from the solution X plus Y1XY2, that the two parallel computation units are separately deriving.
+
+148
+00:31:14.470 --> 00:31:26.719
+Chuan Wu: For example, we can project the Y1Y2 part onto the applicable set, Y1 between Y2 by taking the average between Y1 and Y2 as our Y value.
+
+149
+00:31:27.030 --> 00:31:32.639
+Chuan Wu: Okay, so we can compute the average Y bar equating Y plus Y before divided by 2.
+
+150
+00:31:32.760 --> 00:31:44.109
+Chuan Wu: In that sense, it's like we are projecting the, separately computed Y1 by 2 onto a feasible set, belonged by Y1 divided by 2.
+
+151
+00:31:44.630 --> 00:31:59.350
+Chuan Wu: Okay, and then in this way, we are able to, this Y bar, we have derived together with our primal feasible solution, X1, X2, and we can compute the upper bound of the primal value.
+
+152
+00:31:59.940 --> 00:32:06.280
+Chuan Wu: Okay, because… but it's only just an upper bound, because they are potentially not really optimal.
+
+153
+00:32:06.440 --> 00:32:18.299
+Chuan Wu: Later, we will show, at the, at, when the algorithm from long enough, this could be approaching the optimal solutions.
+
+154
+00:32:22.940 --> 00:32:23.790
+Chuan Wu: Okay.
+
+155
+00:32:24.000 --> 00:32:36.529
+Chuan Wu: One step further, if we have derived this Y bar, and, probably we shouldn't, or intuitively, we shouldn't just make use of the original X1, X2.
+
+156
+00:32:36.530 --> 00:32:47.999
+Chuan Wu: We can just use this white bar and solve the two primal set problems separately again, derive another X1 and another X2, respectively.
+
+157
+00:32:48.220 --> 00:32:55.569
+Chuan Wu: Then, those, X1, X2, and Y bar will render better solutions for the private block.
+
+158
+00:32:55.830 --> 00:32:58.230
+Chuan Wu: Okay, it's pretty intuitive, right?
+
+159
+00:32:58.470 --> 00:33:01.010
+Chuan Wu: So now we have, tool, tool.
+
+160
+00:33:01.640 --> 00:33:15.689
+Chuan Wu: recap the logic again. So by running the duo decomposition methods, we separately derive, in every iteration, we separately derive X1Y1, X2Y2 on possibly two parallel implocation units.
+
+161
+00:33:15.980 --> 00:33:18.330
+Chuan Wu: And then, we can,
+
+162
+00:33:18.510 --> 00:33:37.289
+Chuan Wu: set their value to a central another computation unit, and on that computation unit, we can derive some average value between Y1 and Y2, which we call as Y bar. So Y bar is like a projection of Y1Y2 onto the feasibility set here.
+
+163
+00:33:37.650 --> 00:33:51.229
+Chuan Wu: And then, using that Y-bar, we can solve the two subproblems again. So, like, we send back the average value Y-bar to the two computation units, and let them compute the corresponding X1 and X2 again.
+
+164
+00:33:51.460 --> 00:34:00.849
+Chuan Wu: And then, the final computed X1, X2, and Y bar together, they render a better solution to the original problem.
+
+165
+00:34:01.040 --> 00:34:14.189
+Chuan Wu: And they give an upper bound of the optimal value, and that is usually a better upper bound than the upper bound we derive without the tree calculating X1 as X2.
+
+166
+00:34:14.909 --> 00:34:24.179
+Chuan Wu: So we will see some example, problems, solution results, and get better idea of this, phenomena.
+
+167
+00:34:25.380 --> 00:34:27.040
+Chuan Wu: Okay,
+
+168
+00:34:28.110 --> 00:34:35.770
+Chuan Wu: So this is the same example, so the same problem instance as what we have showed for our primal decommodation method.
+
+169
+00:34:35.860 --> 00:34:51.829
+Chuan Wu: So basically, the F1 part is some, pointwise maximization, a number of alpha functions on X1 and Y. And F2 is also some pointwise maximization of a number of, like, 100 alpha functions on X2 and Y.
+
+170
+00:34:52.040 --> 00:35:00.689
+Chuan Wu: So we use the BYD consolidation method to solve that same problem instance, and here is what we have on there.
+
+171
+00:35:00.870 --> 00:35:11.039
+Chuan Wu: So, first of all, the left-hand side figure illustrates how our pure functions evolve according to different, occupier values.
+
+172
+00:35:11.170 --> 00:35:22.809
+Chuan Wu: And in this example, Y1, Y is a scalar variable. So, mu, the multiplier associated with Y1 and Y2, is a scalar dual variable as well.
+
+173
+00:35:23.190 --> 00:35:30.220
+Chuan Wu: Okay, so mules are varied. So news are varied from positive regions or message region, because the new doesn't have to be non-active.
+
+174
+00:35:30.430 --> 00:35:44.959
+Chuan Wu: And GWE is one part of the pure objective function, and G2 is the second part of the dual objective function, and G1 plus G2 is their sum, is the actual overall dual objective function.
+
+175
+00:35:45.430 --> 00:35:48.769
+Chuan Wu: You need it to be backslash, okay, backslash treatment.
+
+176
+00:35:48.990 --> 00:35:49.930
+Chuan Wu: Okay.
+
+177
+00:35:50.130 --> 00:35:54.100
+Chuan Wu: And, you see, actually, the peak point
+
+178
+00:35:54.270 --> 00:35:58.819
+Chuan Wu: Happens at a negative requirement for that problem instance.
+
+179
+00:35:59.070 --> 00:36:14.999
+Chuan Wu: And then the right-hand side shows the conversion. OK still is the number of iterations, so it's actually the number of alpha iterations. The alpha iteration is the algorithm to solve the pure master product, or simply put, to update the pure variable.
+
+180
+00:36:15.000 --> 00:36:25.119
+Chuan Wu: So we do have many inner iterations, depending on the two-step problem, what algorithm we apply to solve. But here, we show the update iterations.
+
+181
+00:36:25.770 --> 00:36:27.360
+Chuan Wu: Okay,
+
+182
+00:36:27.410 --> 00:36:38.329
+Chuan Wu: And the G model is an evolvement of the dual objective value, and the exact curve corresponds to the upper bound we derived on the previous page.
+
+183
+00:36:38.330 --> 00:36:49.890
+Chuan Wu: and then the improved curve. The root of the curve corresponds to the upper bound, the better upper bound, with Y bar, and degrees soft X1 and X2.
+
+184
+00:36:50.210 --> 00:36:55.760
+Chuan Wu: And we found out the vector, does approach the,
+
+185
+00:36:56.650 --> 00:37:13.609
+Chuan Wu: And the red and the blue curves are both showing the primal value, the bond of the primal value, okay, primal objective function value. And, we know at convergence, this dual objective value should meet the primal objective value, because you don't you add a difference.
+
+186
+00:37:13.740 --> 00:37:31.129
+Chuan Wu: Right? And we do see that, the… using the better way to find out, primal, open… primal solution, it gives us better, result, that would be converging the dual… dual value pretty soon.
+
+187
+00:37:34.830 --> 00:37:39.720
+Chuan Wu: So this actually justified, in… for that problem instance.
+
+188
+00:37:40.000 --> 00:37:50.960
+Chuan Wu: Using this approach will recover a primal feasible solution, that primal feelable solution eventually, or soon, will converge with, actually, primal optimism.
+
+189
+00:37:53.760 --> 00:37:55.610
+Chuan Wu: Primal Optimal Solutions.
+
+190
+00:37:59.590 --> 00:38:05.710
+Chuan Wu: Okay, all right, so that was the, view Work composition way to solve the,
+
+191
+00:38:06.010 --> 00:38:13.769
+Chuan Wu: Ovaluation problem, these coupling variables build up and without explicit constraint in original form.
+
+192
+00:38:13.780 --> 00:38:20.889
+Chuan Wu: And then moving on, we'll be checking out a more generic forms of validation with constraints. Okay.
+
+193
+00:38:20.890 --> 00:38:24.340
+Chuan Wu: So let's check it out. So here.
+
+194
+00:38:24.340 --> 00:38:43.110
+Chuan Wu: Assume our optimization problem, the objective function can be divided into two parts. One on one set of the variable X1, and the other on the other set of variable X2. So both X1, X2 can be a set of variables, okay, can be vectors.
+
+195
+00:38:43.110 --> 00:38:49.170
+Chuan Wu: And concatenating X1 and X2 together renders the variable vector of the whole problem.
+
+196
+00:38:49.560 --> 00:39:05.030
+Chuan Wu: And then treat… consider the constraints. We consider there is a set of constraints on X1, okay, on variables in X1, so we use C1 to denote the set of constraints on a variable vector X1.
+
+197
+00:39:05.030 --> 00:39:22.379
+Chuan Wu: And then we use C2 to denote a set of constraints on variable vector X2. So you should know, so by now, you should know this is a very generic way to denote a set of constraints, so they could be include inequality constraints or equality constraints.
+
+198
+00:39:22.500 --> 00:39:23.819
+Chuan Wu: Or both.
+
+199
+00:39:24.020 --> 00:39:39.679
+Chuan Wu: And then, we consider there are a set of inequality constraints that evolve… that involve both X1 and 2. Okay, so H1 is a part related to X1, and H2 is a part related to X2.
+
+200
+00:39:39.790 --> 00:39:51.870
+Chuan Wu: And then, this, taking note of this generalized inequality sign, it denotes over here we could have a set of inequality constraints, rather than just one.
+
+201
+00:39:52.130 --> 00:39:53.100
+Chuan Wu: Okay.
+
+202
+00:39:53.700 --> 00:40:11.379
+Chuan Wu: And in this notion, we consider the H1X1 plus D2X2 part as a set of, complicating or coupling constraints, because the constraint function function in those constraints involves both variables X1 and variables X2.
+
+203
+00:40:11.700 --> 00:40:12.580
+Chuan Wu: Okay.
+
+204
+00:40:12.730 --> 00:40:16.389
+Chuan Wu: And it's not showing their upkeep in college, they don't drink sphere.
+
+205
+00:40:17.760 --> 00:40:26.839
+Chuan Wu: Alright, and by observing the form of the optimization here, we know if the set of P cup…
+
+206
+00:40:26.850 --> 00:40:39.300
+Chuan Wu: coupling constraints are completely gone, then the optimization problem we are looking at is those… is of one trivially separable form, right? Trivially separable.
+
+207
+00:40:39.300 --> 00:40:53.830
+Chuan Wu: Because if these constraints are gone, you can solve the original problem by separately parallel solving two subproblems, one on variables X1, and the other on variables X2, respectively.
+
+208
+00:40:53.950 --> 00:41:04.889
+Chuan Wu: Right? Or, in another sense, the coupling constraints are the troublemakers, so if they do not exist, our problems are trivially decomposable.
+
+209
+00:41:04.890 --> 00:41:22.049
+Chuan Wu: Okay, and how do we interpret the asset of troublemaking, or coupling, or complicating constraints? So we can, intuitively interpret the quality constraints as some resource constraints, as some resource-related constraints.
+
+210
+00:41:22.130 --> 00:41:29.470
+Chuan Wu: So, for example, assuming, yes, each one of them, is saying that,
+
+211
+00:41:29.590 --> 00:41:48.710
+Chuan Wu: A function on X1 plus a function rather than X2, the sum shouldn't be exceeding zero. Okay, it's, more or less like we have a total amount of resource to divide the income on the matter between the levels of H1 and H2, and, okay, they have to, make sure the sum,
+
+212
+00:41:48.830 --> 00:41:50.420
+Chuan Wu: safe. Europe.
+
+213
+00:41:53.780 --> 00:42:06.950
+Chuan Wu: And based on that, intuitive understanding of the, coupling constraints, we actually can try to manually divide every coupling constraint into two parts.
+
+214
+00:42:07.090 --> 00:42:14.380
+Chuan Wu: Okay, so we have H1X1 part, and we assume its value doesn't exceed T.
+
+215
+00:42:14.550 --> 00:42:20.780
+Chuan Wu: And then we have H2X2 part, and we assume its value doesn't exceed negative T.
+
+216
+00:42:21.140 --> 00:42:38.269
+Chuan Wu: And then, equivalently, we know H1X1 plus H2X2, the sum does not exceed 0, right? Okay, so that is the simple idea of decomposing the coupling constraints.
+
+217
+00:42:38.380 --> 00:42:58.089
+Chuan Wu: And then from… with that decomposition idea, we actually come up with two, separate subproblems. In the first subproblem, when all the variables are on… the first subproblem, the objective function and the constraints are all only related to X1.
+
+218
+00:42:58.250 --> 00:43:15.310
+Chuan Wu: And in the second subproblem, the objective function and the constraints are all related to X2, assuming T is given, okay, assuming T is given. And of course, T is a newly introduced variable set, that variable.
+
+219
+00:43:15.940 --> 00:43:27.139
+Chuan Wu: set, yes, because T is P-dimensional, according to the number of coupling constraints. If we have P coupling constraints, then T is a P-dimensional vector.
+
+220
+00:43:27.610 --> 00:43:39.419
+Chuan Wu: Okay, alright, and the intuitive interpretation is T is the amount of the resource allocated to the first subproblem, and negative T is the amount of resource allocated to the second subproblem.
+
+221
+00:43:39.530 --> 00:43:41.000
+Chuan Wu: Hmm. Okay.
+
+222
+00:43:41.190 --> 00:43:56.259
+Chuan Wu: With these key interviews, pretty much you have, assume we are doing master, we are creating a master program, and we are creating an outer-inner loop of solving the, of the solution algorithm as well. And yes.
+
+223
+00:43:56.540 --> 00:44:14.659
+Chuan Wu: Okay, so here, assuming 51T is the optimal value of solving the first subproblem, and 52T is the optimal value after solving the second subproblem, then we don't have a master problem. So the master problem is saying by minimizing 51T plus 52.
+
+224
+00:44:14.900 --> 00:44:25.919
+Chuan Wu: Okay, and then the master problem's objective is consistent with our original objective, because our original objective is to meet minus F1X1 plus F2X2.
+
+225
+00:44:26.510 --> 00:44:33.900
+Chuan Wu: Okay, now we are just converting that, original objective function into a mean magnetic problem on T only.
+
+226
+00:44:34.770 --> 00:44:35.630
+Chuan Wu: Okay.
+
+227
+00:44:36.120 --> 00:44:49.399
+Chuan Wu: All right, and, when T is fixed, so we know there are, second level subproblems to solve for the corresponding X1 and X2 variables, respectively. And the two subproblems can be solved in parallel.
+
+228
+00:44:51.120 --> 00:44:57.560
+Chuan Wu: Okay, so now let's check out our, decomposition algorithm.
+
+229
+00:44:57.770 --> 00:45:08.240
+Chuan Wu: So the primal demolition algorithms IPR is very similar to the primal demolition algorithm we have introduced last time, and the revised it together at the beginning today.
+
+230
+00:45:08.610 --> 00:45:21.809
+Chuan Wu: And the, core idea is here, assuming we have the core steps are here, assuming we are, again, solving the master problem, updating the master problem variable T using sub-gradient algorithm.
+
+231
+00:45:22.380 --> 00:45:33.909
+Chuan Wu: Okay, so let's check it out, what we are doing. In the first step, we solved the two subproblems, respectively. We can run them, respectively, on different computation units in parallel.
+
+232
+00:45:33.910 --> 00:45:52.169
+Chuan Wu: We solve… after solving the first subproblem, we can find out X1 and lambda 1. So what is lambda 1? So lambda 1 is the optimal Lagrange multiplier value associated with the resource constraint in the first subproblem. So what is the resource constraint? It's here.
+
+233
+00:45:53.250 --> 00:46:11.169
+Chuan Wu: Okay, multiplier associated here. Okay. And, when we are telling the solution in this way, pretty much, you know, the algorithm we apply to solve the first… to solve each subproblem would be a primal dual, algorithm.
+
+234
+00:46:11.370 --> 00:46:19.210
+Chuan Wu: Okay, because in primal dual algorithm, we can produce both the primal value and the primal iterate.
+
+235
+00:46:19.300 --> 00:46:22.130
+Chuan Wu: Value, and the dual iterate value.
+
+236
+00:46:22.220 --> 00:46:25.030
+Chuan Wu: Together, in every step of the algorithm.
+
+237
+00:46:25.100 --> 00:46:43.749
+Chuan Wu: Okay, and then for subproblem 2, we solve it on possibly a separate or parallel computation unit. We can find out X2, as well as the lambda 2, which are multipliers associated with the resource constraint here. H2X2, no larger than negative T.
+
+238
+00:46:45.050 --> 00:47:09.949
+Chuan Wu: Okay, and then, for the… after we have derived… solved the two problems found in both the primal iterated value and the dual iterate value, we are able to, solve our master problem, or do one-step update of all the variable in our master problem, using sub-gradient algorithms. So using here alpha K is a step size that we choose according to the steps
+
+239
+00:47:09.950 --> 00:47:14.869
+Chuan Wu: rules of subgradient algorithm, and the, mount… the…
+
+240
+00:47:15.650 --> 00:47:25.079
+Chuan Wu: sub-gradient we are making use of in updating the dual… in updating the master problem variable T as lambda 2 minus lambda 1.
+
+241
+00:47:26.250 --> 00:47:32.309
+Chuan Wu: Okay, in fact, here, a few steps,
+
+242
+00:47:39.130 --> 00:47:43.350
+Chuan Wu: Okay, so let us put, derive the…
+
+243
+00:47:46.390 --> 00:47:49.829
+Chuan Wu: do your problem, or at least the Lagrange?
+
+244
+00:47:50.150 --> 00:47:57.530
+Chuan Wu: function for each one of these problems together, that you will see where And how…
+
+245
+00:47:57.690 --> 00:48:00.990
+Chuan Wu: the Lambda 1 and the lambda 2 I use.
+
+246
+00:48:01.630 --> 00:48:04.850
+Chuan Wu: Okay, so Lagrangian for the first problem.
+
+247
+00:49:09.830 --> 00:49:17.490
+Chuan Wu: Alright, so what I'm putting down are the, Lagrange viewer, functions for each one of the subproblems.
+
+248
+00:49:17.930 --> 00:49:28.919
+Chuan Wu: And from what I was doing, you should connect it with the notion that we introduced earlier. So what I was putting down is actually partial background gen field.
+
+249
+00:49:29.300 --> 00:49:31.080
+Chuan Wu: For full-style problems.
+
+250
+00:49:31.220 --> 00:49:41.300
+Chuan Wu: You see, when I put down the lag round here, I only introduce lambda 1, lambda, lambda 1 for the inequality constraint, resource inequality constraint.
+
+251
+00:49:41.410 --> 00:49:58.800
+Chuan Wu: But as I've pointed out, C1 actually denotes a set of constraints as well, and we do not explicitly relax them in deriving our Lagrange-Dure. Instead, we just use them as a domain when we are minimizing the Lagrangian to derive Lagrange-Dure function.
+
+252
+00:49:59.260 --> 00:50:12.179
+Chuan Wu: So this is the notion of partial lock-around J. And we have been showing that with the strong derivative holds for the problem, then partial lifelong Jin's results will be exactly the same as the full relaxed background gene.
+
+253
+00:50:12.970 --> 00:50:14.099
+Chuan Wu: You're a problem.
+
+254
+00:50:14.610 --> 00:50:23.050
+Chuan Wu: With partial Lagrangian theore problems, optimal value would be exactly the same as the optimal value of the fully relaxed Lagrangian theory.
+
+255
+00:50:23.920 --> 00:50:24.940
+Chuan Wu: Okay.
+
+256
+00:50:26.630 --> 00:50:40.930
+Chuan Wu: And we don't really care about what app sets C1 and C2, as long as we deal with them in deriving our viewer function. And here, in the primal decomposition method, we have summarized and reviews
+
+257
+00:50:41.030 --> 00:50:51.759
+Chuan Wu: We only, we only care about number one multiplier associated with the resource constraint. And in the second problem, number one, boom, associated with the resource constraint.
+
+258
+00:50:51.810 --> 00:51:05.180
+Chuan Wu: Why? Because in our master prop… master solution stack, updating T, we only want to deal with, the subgradient of the function, objective function related to T.
+
+259
+00:51:05.680 --> 00:51:14.920
+Chuan Wu: If, we know heat is associated, if we apply them together, You have lambda 1, Me?
+
+260
+00:51:15.080 --> 00:51:17.319
+Chuan Wu: That tape done that pool.
+
+261
+00:51:17.570 --> 00:51:18.260
+Chuan Wu: E.
+
+262
+00:51:18.840 --> 00:51:21.150
+Chuan Wu: So that is T negative.
+
+263
+00:51:23.170 --> 00:51:23.980
+Chuan Wu: P?
+
+264
+00:51:24.380 --> 00:51:25.630
+Chuan Wu: Lambda what?
+
+265
+00:51:35.170 --> 00:51:36.660
+Chuan Wu: the operation.
+
+266
+00:52:04.890 --> 00:52:08.499
+Chuan Wu: And you've got one side and wrong. So that should be HXX plastic.
+
+267
+00:52:18.990 --> 00:52:27.350
+Chuan Wu: So the part in the, Lamarangian related to T is here. So it's negative langa 1 minus langa2 in a productive.
+
+268
+00:52:29.130 --> 00:52:36.630
+Chuan Wu: Okay, so then, from here, we will know the, subgrad of function G.
+
+269
+00:52:37.020 --> 00:52:40.050
+Chuan Wu: Okay, so that's a fully relaxed.
+
+270
+00:52:42.490 --> 00:52:49.079
+Chuan Wu: So this is the… so this is the overall viewer function, consisting of the two parts.
+
+271
+00:52:49.380 --> 00:52:50.160
+Chuan Wu: Ed?
+
+272
+00:52:51.800 --> 00:52:55.059
+Chuan Wu: More in that case, G1, G2.
+
+273
+00:52:55.890 --> 00:52:56.760
+Chuan Wu: Okay.
+
+274
+00:52:59.870 --> 00:53:12.599
+Chuan Wu: So inside this complete Lagrangian viewer function, the part related to P is here, and then we know a subredient of it is negative lambda 1 and lambda 2.
+
+275
+00:53:13.200 --> 00:53:21.360
+Chuan Wu: And while we are using the sub-radient algorithm to solve the, the dual problem, we are considering lining
+
+276
+00:53:21.690 --> 00:53:31.459
+Chuan Wu: negative G instead of maximized G. So therefore, the sign changed, and then the subgradient is lambda 1 minus lambda
+
+277
+00:53:32.310 --> 00:53:34.270
+Chuan Wu: That guy's been signed wrong again.
+
+278
+00:54:31.920 --> 00:54:32.325
+Chuan Wu: Oh.
+
+279
+00:54:44.440 --> 00:54:45.969
+Chuan Wu: All right, yes.
+
+280
+00:54:46.100 --> 00:54:51.800
+Chuan Wu: Okay, so basically this update is to solve the, primo faster problem, not really the fuel.
+
+281
+00:54:52.000 --> 00:54:57.220
+Chuan Wu: your, function. Okay, so that's why.
+
+282
+00:54:58.090 --> 00:55:09.300
+Chuan Wu: All right, so the, purpose for, for me to put down the, Lagrangian loop function, for you to, understand where lambda 1 and lambda 2
+
+283
+00:55:09.460 --> 00:55:16.630
+Chuan Wu: appear, right? Okay, but in our, And in our…
+
+284
+00:55:17.120 --> 00:55:21.129
+Chuan Wu: That's the problem, which is to minimize, 51…
+
+285
+00:55:23.870 --> 00:55:29.240
+Chuan Wu: X1, and the 51T, and the 523.
+
+286
+00:55:29.600 --> 00:55:32.299
+Chuan Wu: So the form of the, of…
+
+287
+00:55:34.160 --> 00:55:39.689
+Chuan Wu: Function phi is exactly just F1, X1.
+
+288
+00:55:57.260 --> 00:56:00.450
+Chuan Wu: Okay, so 51 is related to…
+
+289
+00:56:12.350 --> 00:56:16.840
+Chuan Wu: Let me see… I'll… However, humans.
+
+290
+00:57:33.260 --> 00:57:34.090
+Chuan Wu: Okay.
+
+291
+00:57:34.530 --> 00:57:37.459
+Chuan Wu: So the notion is here.
+
+292
+00:57:39.260 --> 00:57:56.879
+Chuan Wu: So what I was going to try to derive is the, subgradient for function 51T plus 5QT. Okay, so that is the subgradient we use in the, master problem subgradient algorithms to update T. Okay, T is a variable in the master problem.
+
+293
+00:57:57.410 --> 00:57:59.840
+Chuan Wu: Alright, and then,
+
+294
+00:58:00.460 --> 00:58:06.469
+Chuan Wu: So what is Phi 1T? So, Phi 1T is, actually the primal, is the,
+
+295
+00:58:07.170 --> 00:58:08.839
+Chuan Wu: First, let's not a problem.
+
+296
+00:58:10.040 --> 00:58:12.629
+Chuan Wu: Put down the first stop problem again.
+
+297
+00:58:19.010 --> 00:58:22.079
+Chuan Wu: Oh, okay, I just moved back to the… okay.
+
+298
+00:58:22.300 --> 00:58:30.600
+Chuan Wu: So what is 51T? So, 51T is the optimal value of the first substrual problem at that particular T.
+
+299
+00:58:30.760 --> 00:58:33.769
+Chuan Wu: And the title team is the,
+
+300
+00:58:55.720 --> 00:59:03.490
+Chuan Wu: Okay, so phi 2T is the optimal value of the second subplot at the particular t, right? Okay.
+
+301
+00:59:03.690 --> 00:59:10.589
+Chuan Wu: So, assuming that TS6, Let's think about this part.
+
+302
+00:59:11.940 --> 00:59:14.530
+Chuan Wu: So this is related to 51T.
+
+303
+00:59:15.080 --> 00:59:15.870
+Chuan Wu: F?
+
+304
+00:59:16.140 --> 00:59:20.419
+Chuan Wu: The second row is related to 52Ts.
+
+305
+00:59:24.760 --> 00:59:39.020
+Chuan Wu: So this is actually the Lagrangian Dewar function, related to… related to the first subproblem, right? And this is a Lagrangian Lagrangian Dewar function of the F.
+
+306
+00:59:47.040 --> 00:59:50.219
+Chuan Wu: of the second subproblem. Okay, subproblem 2.
+
+307
+00:59:50.540 --> 01:00:04.950
+Chuan Wu: All right, and, so basically at the T, and if lambda 1, lambda 2s are our optimal, optimal dual variable value, so we know when it's going to add to a host and add optimality.
+
+308
+01:00:04.950 --> 01:00:13.399
+Chuan Wu: the, lambda1, inner product, this constrained part should be exactly there. So that's the, complementary slackness.
+
+309
+01:00:13.480 --> 01:00:23.869
+Chuan Wu: Right? And as optimality, then the two inner product, the second, inner product, the second, resource constraint function function part would be exactly zero as well.
+
+310
+01:00:23.990 --> 01:00:26.140
+Chuan Wu: That's also copied under Slackness.
+
+311
+01:00:26.900 --> 01:00:39.269
+Chuan Wu: So therefore, what I want you to understand is 5NT is related to this form of the Lagrangian function, and the 52T is related to the second row of the Lagrangian function part.
+
+312
+01:00:39.660 --> 01:00:45.030
+Chuan Wu: And, if you consider… they consider the, sub-gradient of heat?
+
+313
+01:00:45.150 --> 01:00:54.949
+Chuan Wu: considering the concrete form of Lagrangian here, the subredient related to the terms related to T in the first
+
+314
+01:00:55.160 --> 01:01:02.289
+Chuan Wu: Lagrangian function is negative lambda 1 in a product T, and the second is lambda 2 in product t.
+
+315
+01:01:03.510 --> 01:01:08.830
+Chuan Wu: And combining them together, what we have is lambda 2 minus lambda 1,
+
+316
+01:01:11.660 --> 01:01:14.560
+Chuan Wu: In the productive, it's a portion
+
+317
+01:01:14.740 --> 01:01:19.129
+Chuan Wu: related… of the function related to T in Phi 1T and the 52?
+
+318
+01:01:19.640 --> 01:01:24.380
+Chuan Wu: And therefore, the subgradient is lambda 2 minus lambda 1.
+
+319
+01:01:27.710 --> 01:01:28.440
+Chuan Wu: Right.
+
+320
+01:01:31.890 --> 01:01:32.740
+Chuan Wu: Okay.
+
+321
+01:01:33.090 --> 01:01:37.250
+Chuan Wu: So over here, they're, they are doing this,
+
+322
+01:01:38.250 --> 01:01:48.409
+Chuan Wu: We do apply the concept of parallel viewer, although the algorithm we are introducing here, it's just a parallel decomposition.
+
+323
+01:01:48.520 --> 01:01:59.570
+Chuan Wu: It's very little to, the DOR, because we do need to involve the Dior multiplier to compute our subgrad in function phiMP plus 52.
+
+324
+01:02:03.500 --> 01:02:04.310
+Chuan Wu: Okay.
+
+325
+01:02:09.210 --> 01:02:10.160
+Chuan Wu: All right.
+
+326
+01:02:22.520 --> 01:02:24.480
+Chuan Wu: Okay,
+
+327
+01:02:32.370 --> 01:02:41.610
+Chuan Wu: And, for this primal technology, he is, primo variable, and in every, iteration, he is,
+
+328
+01:02:42.330 --> 01:02:48.199
+Chuan Wu: feasible. Okay, actually, we don't have constraints on whether T shoulder into zeros or not equal to zero.
+
+329
+01:02:48.200 --> 01:03:03.609
+Chuan Wu: And through their work here, T, no matter positive or negative, is always, feasible. And X1, X2, derived by solving the two-star problem, respectively, are kind of feasible as well.
+
+330
+01:03:03.690 --> 01:03:07.550
+Chuan Wu: Because they have to satisfy all the original constraints.
+
+331
+01:03:07.930 --> 01:03:08.860
+Chuan Wu: How's that?
+
+332
+01:03:14.270 --> 01:03:27.310
+Chuan Wu: Okay, so that's the primal decomposition methods to solve a problem with coupling constraints. So let's take a short break, 5 minutes, before we move on to introduce the newer decomposition methods.
+
+333
+01:08:10.720 --> 01:08:18.819
+Chuan Wu: All right, we can continue with our lecture, and I suppose this, is file… file drill, and usually it would be last
+
+334
+01:08:19.120 --> 01:08:22.950
+Chuan Wu: Good for them, it's occasional intermittent.
+
+335
+01:08:23.200 --> 01:08:27.609
+Chuan Wu: Sounding of the drill. All right, I'll…
+
+336
+01:08:27.910 --> 01:08:42.240
+Chuan Wu: So we have introduced the primal decomposition algorithm. So essentially, here we introduce new primal variable to divide the capital constraints into separate constraints. So we… then we can work pretty much purely on the, primal.
+
+337
+01:08:42.240 --> 01:08:49.139
+Chuan Wu: Problem, or solving the master problem, and then solve the separated time of optimization subproblems.
+
+338
+01:08:49.450 --> 01:09:03.940
+Chuan Wu: Okay, and then moving on, we check out another, approach to solve the, problem with coupling constraints from purely, kind of, more purely, the pure endpoint. So when we talk about the… here is, pure decomposition methods.
+
+339
+01:09:03.939 --> 01:09:11.789
+Chuan Wu: So pretty much here, we go involved with pure, variable updates, and then concurrent, variable updates as well.
+
+340
+01:09:12.260 --> 01:09:18.249
+Chuan Wu: And then we, whenever we deal with a two-arm-related matter, we,
+
+341
+01:09:18.700 --> 01:09:32.110
+Chuan Wu: start by putting down the Lagrange viewer function derivation step first. So the first step of deriving the Lagrange viewer function is to put down the Lagrange viewer function, is to put down the Lagrange step.
+
+342
+01:09:32.279 --> 01:09:37.889
+Chuan Wu: And especially if you're the Lafront team where I put it down is a partial left front yum.
+
+343
+01:09:37.899 --> 01:09:54.549
+Chuan Wu: Because we only want to deal with the coupling constraints by relaxing them and by putting it into the objective function, and the other non-coupling constraints will remain and will be made use of when we derive the Lagrange dual function.
+
+344
+01:09:54.820 --> 01:10:16.940
+Chuan Wu: Okay, so the partial Lagrangian we are putting down is here. So this is the objective function, and then this is a coupling constraint, and then we relax a coupling constraint by putting it into the Lagrangian function, and the lambda is the p-dimensional multiplier associated with the P in equality constraints, inequality coupling constraints.
+
+345
+01:10:17.220 --> 01:10:30.690
+Chuan Wu: And then we can divide or separate this partial Lagrangian into two parts. One part is related to primal variable X1 only, and the second part is related to primal variable X2 only.
+
+346
+01:10:31.780 --> 01:10:56.720
+Chuan Wu: And then it comes to deriving the Lagrange-Dure function. And now, the extra constraints for X1 and X2 should be considered. In the partial Lagrangian here, we are minimizing… in the partial-Lagrange-Dure function here, we are minimizing the partial Lagrangian over X1XX2, and considering the constraints, additional extra constraints on X1,
+
+347
+01:10:56.720 --> 01:10:58.589
+Chuan Wu: and X2, respectively.
+
+348
+01:10:59.340 --> 01:11:06.940
+Chuan Wu: And then our dual problem is to maximize G lambda. And lambda, because lambda are multipliers associated with
+
+349
+01:11:07.070 --> 01:11:12.750
+Chuan Wu: Inequality constraints, so we have to require lambda is non-nective in every component.
+
+350
+01:11:14.310 --> 01:11:30.370
+Chuan Wu: Okay, and, and, we know we can, in a Dewar-based methods, we can update the Lagrange-Dewr variable using algorithms, for example, subgradient algorithm, as we applied the most recently.
+
+351
+01:11:30.370 --> 01:11:55.180
+Chuan Wu: And, when lambda is fixed, how we recover the primal iterate value? So we solve the Lagrange minimization problem, Lagrangian Dior minimization problem, to derive the corresponding primal variable value. So see here, our Lagrangian Durer is minimizing this Lagrangian function, subject to X1 as X2, respectively.
+
+352
+01:11:55.180 --> 01:12:05.329
+Chuan Wu: And this problem can be, separable, okay, because you see the first part of the Lagrangian is related to X1 only, one lambda is fixed.
+
+353
+01:12:05.330 --> 01:12:12.130
+Chuan Wu: And the second part of the Lagarangian is related to X2 only, when lambda is fixed.
+
+354
+01:12:12.300 --> 01:12:34.530
+Chuan Wu: And naturally, we can separate that calculation of G lambda into two subproblems. The first subproblem is to minimize the first part related to X1, subject to the set of constraints on X1, and the second subproblem is to minimize the second part of the Lagarangian related to X2, subject to the constraints related to X2.
+
+355
+01:12:34.650 --> 01:12:35.510
+Chuan Wu: Okay.
+
+356
+01:12:36.370 --> 01:12:50.270
+Chuan Wu: And then, after we have deriving, and then, actually, we know the Lagrange dual functions value equals the sum of the optimal value of the two subproblems at the respective lambda.
+
+357
+01:12:52.070 --> 01:12:55.500
+Chuan Wu: Okay, and then, we should derive,
+
+358
+01:12:55.650 --> 01:13:09.209
+Chuan Wu: Sub-gradient for lambda, okay? Because we… in a dual prob… in the dual algorithm, we need to update lambda, the dual variable value, and we need a sub-gradient if applying sub-gradient algorithm.
+
+359
+01:13:09.550 --> 01:13:22.229
+Chuan Wu: Okay, and then what is a sub-gradient of lambda in G lambda? So check out the two subproblems. One is to derive in G1 lambda, and the other is to derive G2 lambda.
+
+360
+01:13:22.470 --> 01:13:35.719
+Chuan Wu: So in the first problem, to derive G1 lambda, we noticed that, in the objective function, the… the… what is related to, lambda is this vector, H1X1.
+
+361
+01:13:35.940 --> 01:13:50.809
+Chuan Wu: And in the second problem, subproblem to derive G2 lambda, we know the term related to lambda is H2X2, that is interproductive with lambda, right? So actually, in the complete form.
+
+362
+01:13:51.650 --> 01:14:05.399
+Chuan Wu: in a complete form of G lambda. We know the term related to H1, to lambda is H1X1 plus H2X2. Okay, and based on the notion we introduced earlier.
+
+363
+01:14:05.400 --> 01:14:12.590
+Chuan Wu: We know that if we are minimizing negative G lambda, general, you are a problem.
+
+364
+01:14:12.600 --> 01:14:18.840
+Chuan Wu: Okay, because suffering an algorithm is treating a minimization form of problem that we thought.
+
+365
+01:14:19.210 --> 01:14:24.860
+Chuan Wu: Elf, the, in jail and death.
+
+366
+01:14:25.220 --> 01:14:28.300
+Chuan Wu: via… The elephant.
+
+367
+01:14:28.730 --> 01:14:30.990
+Chuan Wu: Alright. Cool.
+
+368
+01:14:33.650 --> 01:14:35.370
+Chuan Wu: None of that. It's here.
+
+369
+01:14:35.690 --> 01:14:38.490
+Chuan Wu: Okay, so this is a relevant term to…
+
+370
+01:14:39.020 --> 01:14:44.349
+Chuan Wu: lambda being function G lambda, and if you are considering that G lambda.
+
+371
+01:14:44.850 --> 01:14:51.230
+Chuan Wu: The term related to lambda would be negative, lambda in the productive H1X1 plus H2X2.
+
+372
+01:14:54.120 --> 01:15:02.509
+Chuan Wu: So therefore, that actually tells us that if H1M sub plus H2X2 is a subgradient of
+
+373
+01:15:02.660 --> 01:15:04.850
+Chuan Wu: That will keep lambda function.
+
+374
+01:15:05.940 --> 01:15:13.970
+Chuan Wu: Okay. And over here, we are making use of an ocean, that we reduced earlier, as well as food earlier.
+
+375
+01:15:14.450 --> 01:15:22.770
+Chuan Wu: Okay, what we proved earlier is the term related to, lambda in the function negative G lambda.
+
+376
+01:15:22.890 --> 01:15:28.740
+Chuan Wu: The coefficient vector is indeed a subreddit of negative J line.
+
+377
+01:15:29.450 --> 01:15:31.669
+Chuan Wu: Okay. Or here.
+
+378
+01:15:33.080 --> 01:15:33.770
+Chuan Wu: Beautiful.
+
+379
+01:15:38.080 --> 01:15:43.260
+Chuan Wu: And with those analyses in place, we can put down the,
+
+380
+01:15:44.050 --> 01:15:52.230
+Chuan Wu: pure decomposition methods to solve the problem with coupling… to solve a primal problem with coupling constraints.
+
+381
+01:15:52.590 --> 01:16:10.389
+Chuan Wu: So check out the, steps. So the major step, the first step is to solve the two subproblems. For the current lambda value, we solved the first subproblem from being X1 bar, and then we solve this all the way, we also solved the second subproblem, 10 being optimal X2.
+
+382
+01:16:12.060 --> 01:16:19.019
+Chuan Wu: And then we can update the variable to the sub-gradient algorithm. Okay, so this is the sub-gradient.
+
+383
+01:16:19.820 --> 01:16:22.339
+Chuan Wu: The subredient is negative, okay.
+
+384
+01:16:22.730 --> 01:16:29.580
+Chuan Wu: The subgradient is negative, each one… Negative H1, X1 bar.
+
+385
+01:16:33.280 --> 01:16:35.949
+Chuan Wu: That's a cool, that's the bottom.
+
+386
+01:16:36.490 --> 01:16:46.020
+Chuan Wu: So this is our subgrading, and we know in subgradent algorithm, we use negative subgradation, so negative, negative, cancel, and then we have a plus there.
+
+387
+01:16:47.170 --> 01:16:59.650
+Chuan Wu: So we have done that class, this is step size, chosen according to the, step size rules of, subgradient algorithm, and then this is our subgradiance, inwards, additive inwards.
+
+388
+01:17:00.580 --> 01:17:04.859
+Chuan Wu: Okay, and, we have the plus sign as the,
+
+389
+01:17:05.480 --> 01:17:17.490
+Chuan Wu: plus sign here, it means we are lacking lambda's value to the non-negative offset, because we do require lambda to be logically zero, because lambda is associated with the inequality constraints.
+
+390
+01:17:18.590 --> 01:17:20.270
+Chuan Wu: Alright,
+
+391
+01:17:20.840 --> 01:17:33.289
+Chuan Wu: So the core step here looks pretty much similar to the newer decomposition method we use to solve primal problem with tackling variables as well.
+
+392
+01:17:33.530 --> 01:17:45.490
+Chuan Wu: Right? So, in fact, this is the, this algorithm is exactly following the primal dual sub-radiant algorithm we introduced earlier as well.
+
+393
+01:17:45.960 --> 01:17:50.880
+Chuan Wu: Okay, if you'll… Compared it with the…
+
+394
+01:17:51.130 --> 01:18:00.679
+Chuan Wu: projected sub-region algorithm, of a general problem we revised together today, so this is actually exactly the same idea as well.
+
+395
+01:18:02.360 --> 01:18:11.629
+Chuan Wu: And, in literature, some people also call it as Lagrangian relaxation submarine facets. So some papers call it this way.
+
+396
+01:18:11.840 --> 01:18:20.059
+Chuan Wu: Because we do have later on relaxation when you arrive at Dior, and then we do apply the separient method on the Dior top.
+
+397
+01:18:20.510 --> 01:18:28.490
+Chuan Wu: Right? And we make use of strong duality, the connection between primal iterate and pure iterate. We'll derive the primal iterate in every step as well.
+
+398
+01:18:29.820 --> 01:18:37.359
+Chuan Wu: And regarding decomposition, so basically the solution for the primal problem in every step
+
+399
+01:18:37.550 --> 01:18:50.129
+Chuan Wu: It's, divided into two subproblems for a different set of primal variables reactivate, and the two subproblems, can be run, can be solved on separate computation units, concurrently.
+
+400
+01:18:52.800 --> 01:18:53.670
+Chuan Wu: Okay.
+
+401
+01:18:56.020 --> 01:19:10.809
+Chuan Wu: All right, and, so again, so separate units compute the two subproblems, and then they need to exchange information or aggregate that computation results to another unit to calculate update of the viewer variable.
+
+402
+01:19:10.900 --> 01:19:19.910
+Chuan Wu: And then updated to a variable value, and that will be distributed to the two computation units to solve the next step subproblems again.
+
+403
+01:19:22.010 --> 01:19:22.840
+Chuan Wu: Okay.
+
+404
+01:19:27.380 --> 01:19:38.079
+Chuan Wu: Okay, all right, and then similar to the, fewer decomposition methods we discussed today, working on, primal problem with coupling variables.
+
+405
+01:19:38.090 --> 01:19:48.460
+Chuan Wu: Over here, in every iteration of the algorithm, it's not necessarily… the X1 and X2 are not necessarily final feedback.
+
+406
+01:19:48.580 --> 01:20:00.619
+Chuan Wu: Because we do relax the coupling constraints, it's possible, in some steps the primal efferet's XYZ do not satisfy the coupling constraints.
+
+407
+01:20:00.730 --> 01:20:07.380
+Chuan Wu: And again, we can use some approaches to construct feasible primal variables.
+
+408
+01:20:07.490 --> 01:20:13.670
+Chuan Wu: For example, by projecting onto the… be the value division decided by the coupling constraints.
+
+409
+01:20:14.900 --> 01:20:15.710
+Chuan Wu: Okay.
+
+410
+01:20:21.750 --> 01:20:28.449
+Chuan Wu: All right, so that was the, duality correlation method. And moving on, the,
+
+411
+01:20:28.720 --> 01:20:40.090
+Chuan Wu: Last topic today is I want to introduce a concrete example problem, and then we will see how that problem can be solved using the theoretic correlation methods.
+
+412
+01:20:40.450 --> 01:20:43.560
+Chuan Wu: And in fact, the problem we formulate
+
+413
+01:20:43.680 --> 01:20:49.409
+Chuan Wu: So give you a sketch of the problem formulation that we're deriving, and here.
+
+414
+01:20:49.650 --> 01:20:56.760
+Chuan Wu: So we are minimizing or maximizing some, objective function, subject to a set of constraints.
+
+415
+01:20:57.120 --> 01:21:01.920
+Chuan Wu: In fact, here, you will find out all constraints are doubly constraints.
+
+416
+01:21:02.270 --> 01:21:14.040
+Chuan Wu: So, the problem is kind of a typical one, so typical, addition problem with a set of inequality constraints. So, basically, you can consider every constraint is a coupling constraint.
+
+417
+01:21:14.170 --> 01:21:27.590
+Chuan Wu: But still, we can use the, theore decomposition methods to design a kind of a decompose solution algorithm, or distributed algorithm to solve the larger scale problems,
+
+418
+01:21:27.870 --> 01:21:30.450
+Chuan Wu: By running on separate building buildings.
+
+419
+01:21:31.130 --> 01:21:39.189
+Chuan Wu: Okay, let's check out the problem itself. So the problem is related to, law. Okay.
+
+420
+01:21:39.440 --> 01:21:42.280
+Chuan Wu: Let's… let me draw a figure.
+
+421
+01:21:52.880 --> 01:21:55.179
+Chuan Wu: No example, figure here.
+
+422
+01:22:30.290 --> 01:22:43.909
+Chuan Wu: Okay, so basically, I'm just drawing some random figure. So, on the, the random graph, so on this, graph, we have, iron flows, and the iron flow, the out, is, given.
+
+423
+01:22:43.910 --> 01:22:57.760
+Chuan Wu: So basically, here we are considering a graph of network with N links, and there are certain flows, and every flow starts from each node, both by which other node, eventually sync to any node, so that is pivot.
+
+424
+01:22:57.970 --> 01:22:59.930
+Chuan Wu: So, example here…
+
+425
+01:23:38.000 --> 01:23:42.230
+Chuan Wu: Okay, so let me label the edges a bit.
+
+426
+01:23:55.220 --> 01:23:56.070
+Chuan Wu: Okay.
+
+427
+01:23:56.330 --> 01:24:00.940
+Chuan Wu: Flow? So, flow 5 has a few connected edges.
+
+428
+01:24:01.240 --> 01:24:03.479
+Chuan Wu: So, for example, we can have
+
+429
+01:24:03.780 --> 01:24:10.589
+Chuan Wu: Low one, so going through the three edges there, and we can have low 2.
+
+430
+01:24:12.370 --> 01:24:16.010
+Chuan Wu: Going through a few edges as well.
+
+431
+01:24:16.320 --> 01:24:21.640
+Chuan Wu: Okay, so different flows in the network, from different facets to different sync nodes.
+
+432
+01:24:23.900 --> 01:24:39.850
+Chuan Wu: Okay, and then we consider FJ to be the rate of low J, and then we have a utility related with low traffic, so we use new J to denote the utility function, which is strictly cocktailed and increase.
+
+433
+01:24:40.010 --> 01:24:49.419
+Chuan Wu: So, increasing meaning when the flow amount is larger, then the utility is larger, but the increase is decreasing because of the conjugation of the, function.
+
+434
+01:24:49.750 --> 01:24:59.310
+Chuan Wu: And then we use TJ and TI to be known for the total amount of roadways passing through that particular vehicle. Go ahead.
+
+435
+01:24:59.450 --> 01:25:01.470
+Chuan Wu: But passing through, please add.
+
+436
+01:25:02.230 --> 01:25:18.309
+Chuan Wu: And then, we, we, we, we, after introducing the routing matrix R, we can denote the, traffic key, the relation between heat and the individual flow rates using the routing matrix R.
+
+437
+01:25:18.350 --> 01:25:27.790
+Chuan Wu: Photography matrix R is given because it describes the, paths of, average flow. So essentially, R is,
+
+438
+01:25:29.660 --> 01:25:35.620
+Chuan Wu: RIJ denotes whether flow J passes, flow through in the atom.
+
+439
+01:25:35.740 --> 01:25:39.049
+Chuan Wu: And then, if we have, app link, kind of…
+
+440
+01:25:39.540 --> 01:25:42.289
+Chuan Wu: You can have ad links, and
+
+441
+01:25:42.860 --> 01:25:48.240
+Chuan Wu: the number of rows. Then R is a matrix of M times the number of rows.
+
+442
+01:25:48.420 --> 01:25:50.120
+Chuan Wu: So, example here.
+
+443
+01:26:00.070 --> 01:26:03.560
+Chuan Wu: So we have, we have 9 links in total.
+
+444
+01:26:06.360 --> 01:26:07.860
+Chuan Wu: In a figure.
+
+445
+01:26:08.090 --> 01:26:12.410
+Chuan Wu: And then, assuming we have Nearly flows.
+
+446
+01:26:18.650 --> 01:26:19.450
+Chuan Wu: August.
+
+447
+01:26:19.640 --> 01:26:23.360
+Chuan Wu: So, F1 passes through link 1, 2, 3.
+
+448
+01:26:26.490 --> 01:26:30.700
+Chuan Wu: And then F2 passes through ring 7, 9, 4th.
+
+449
+01:26:53.310 --> 01:26:56.420
+Chuan Wu: 7… Bye.
+
+450
+01:26:57.790 --> 01:27:01.240
+Chuan Wu: Okay, so this is how we put up the matrix R.
+
+451
+01:27:02.570 --> 01:27:09.800
+Chuan Wu: To the number of rows corresponding to the number of links, and the number of columns corresponds to the number of flows in the network.
+
+452
+01:27:10.010 --> 01:27:15.250
+Chuan Wu: And R is given because it specifies the given routes of every flow in the network.
+
+453
+01:27:16.010 --> 01:27:22.159
+Chuan Wu: Okay, and then, we have this relationship. EV posts are occupied.
+
+454
+01:27:22.420 --> 01:27:23.230
+Chuan Wu: F.
+
+455
+01:27:24.300 --> 01:27:26.929
+Chuan Wu: So, vector, F is here.
+
+456
+01:27:30.170 --> 01:27:33.250
+Chuan Wu: F is, as he knows the flow rate.
+
+457
+01:27:34.300 --> 01:27:37.310
+Chuan Wu: Let's see if I… how many flows.
+
+458
+01:27:37.950 --> 01:27:39.440
+Chuan Wu: and flows.
+
+459
+01:27:41.920 --> 01:27:42.820
+Chuan Wu: Okay.
+
+460
+01:27:44.290 --> 01:27:50.150
+Chuan Wu: Alright, so, if we are doing this multiplication,
+
+461
+01:27:50.580 --> 01:27:52.480
+Chuan Wu: What do you mean? Oh, jeez?
+
+462
+01:27:52.730 --> 01:27:58.230
+Chuan Wu: So the, what do we achieve as the… traffic peak.
+
+463
+01:28:08.600 --> 01:28:18.810
+Chuan Wu: Right? Okay, so because the first row occupying the, factor S, it gives us the total amount of traffic on leak 1.
+
+464
+01:28:19.310 --> 01:28:28.499
+Chuan Wu: And the nice low quantifying the flow traffic vector, in productting the flow traffic vector, give us the total amount of traffic out there.
+
+465
+01:28:29.320 --> 01:28:30.190
+Chuan Wu: Nice.
+
+466
+01:28:32.780 --> 01:28:33.530
+Chuan Wu: Think.
+
+467
+01:28:34.190 --> 01:28:49.359
+Chuan Wu: Okay, all right, so that's the relation here. Details are on the F. And there is a link capacity even up to CF, so denoted by this vector C, and the traffic cannot exceed the capacity of the active link.
+
+468
+01:28:51.570 --> 01:29:07.450
+Chuan Wu: Okay, from all of our variable definitions, distinguishing input and output, so basically, our S is, variable. So we want to design the flow rate of every flow.
+
+469
+01:29:08.320 --> 01:29:09.520
+Chuan Wu: Such that.
+
+470
+01:29:09.630 --> 01:29:15.510
+Chuan Wu: The, maximum, essentially, that the total utility of the rows are maximized.
+
+471
+01:29:15.690 --> 01:29:19.020
+Chuan Wu: And link capacity are not exceeded.
+
+472
+01:29:20.130 --> 01:29:30.460
+Chuan Wu: Okay, so the problem we are looking at is here. So the problem is saying we try to decide the amount of traffic every floor is carrying.
+
+473
+01:29:30.580 --> 01:29:37.559
+Chuan Wu: Such that the total amount… the total utility of all flows is maximized.
+
+474
+01:29:37.710 --> 01:29:41.610
+Chuan Wu: And the capacities of links are not exceeded.
+
+475
+01:29:41.990 --> 01:29:44.030
+Chuan Wu: So that's our problem at hand.
+
+476
+01:29:44.400 --> 01:29:45.280
+Chuan Wu: Okay.
+
+477
+01:29:45.640 --> 01:30:02.030
+Chuan Wu: It's a kind of a maximal flow problem, but different from the, what we, we formulated earlier, right? So here we, the flow paths are all given, and what we want to design is the, flow amount, flow rate, or flow amount.
+
+478
+01:30:02.370 --> 01:30:07.609
+Chuan Wu: Of the maximum floor amount, such that the respective incapacit not exceeded.
+
+479
+01:30:08.450 --> 01:30:09.290
+Chuan Wu: Okay.
+
+480
+01:30:10.030 --> 01:30:22.370
+Chuan Wu: And the, utility function being increasing concave, meaning the more flow rate we have, we allocated to that flow, the more the utility is.
+
+481
+01:30:23.370 --> 01:30:24.280
+Chuan Wu: Okay.
+
+482
+01:30:24.600 --> 01:30:43.959
+Chuan Wu: And the problem can actually be, simply, formulated in this way. So the objective function is the sum of the utilities of flows, sum over all the flows and flows, J plus 1 to N, with respect to the utility. And the constraints are the flow rates, RF, RF equating T,
+
+483
+01:30:43.960 --> 01:30:49.200
+Chuan Wu: Here's the total flow rates on the, total traffic or flow rates on every link.
+
+484
+01:30:49.470 --> 01:30:53.920
+Chuan Wu: And T shouldn't be larger than C capacity, okay, of the leaks.
+
+485
+01:30:54.310 --> 01:30:58.509
+Chuan Wu: So that is a constraint. The formulation of the problem is pretty neat.
+
+486
+01:30:58.790 --> 01:31:00.210
+Chuan Wu: And,
+
+487
+01:31:00.380 --> 01:31:13.060
+Chuan Wu: if you ask whether we should have the, constraint, that F should be larger or equal to zero. So here, let's assume the objective function UJ is taking the lock for
+
+488
+01:31:13.400 --> 01:31:24.579
+Chuan Wu: Okay, lock function is concave and known as increasing, right? So, very often, we just use a log function form to represent the utility function.
+
+489
+01:31:26.020 --> 01:31:40.699
+Chuan Wu: So when the function is in a locked form, we know that the variable F to J has to be larger than zero. So therefore, if we're using a locked objective function, then we don't have to explicitly root F larger than 0 straight.
+
+490
+01:31:41.340 --> 01:31:42.210
+Chuan Wu: Okay.
+
+491
+01:31:42.360 --> 01:31:45.610
+Chuan Wu: And then, the program itself,
+
+492
+01:31:45.750 --> 01:31:56.380
+Chuan Wu: What is the nature of the problem itself? So, first of all, the problem has a set of F inequality constraints. Fine inequality constraints.
+
+493
+01:31:56.470 --> 01:32:12.220
+Chuan Wu: So it's, the constraints are m-alpha inequality constraints, and how about the objective function? So the objective function UJ is concave. So maximizing concave function equivalent to minimize, con- negative of the concave function, which is a convex function.
+
+494
+01:32:12.430 --> 01:32:17.400
+Chuan Wu: So therefore, this grid control problem itself is a complex problem.
+
+495
+01:32:17.640 --> 01:32:23.610
+Chuan Wu: Always, convex objective function to minimize, and a set of affine inequality constraints.
+
+496
+01:32:24.110 --> 01:32:33.970
+Chuan Wu: And now we are going to apply the pure decomposition methods we introduced just now to design a distributed solution algorithm for solving the problem.
+
+497
+01:32:34.570 --> 01:32:45.650
+Chuan Wu: Okay, and first of all, before we check out the algorithm, so first of all, I want to promise that pretty much this is a quite general validation problem.
+
+498
+01:32:45.650 --> 01:32:51.430
+Chuan Wu: It is not conforming to any trivially separable, prop form, or probability.
+
+499
+01:32:51.430 --> 01:33:07.209
+Chuan Wu: But still, for this, pretty traditional, classical validation problem with all complicated constraints, we are still able to design some decomposition methods to solve it using the primal pure decommodization method introduced today.
+
+500
+01:33:07.310 --> 01:33:12.489
+Chuan Wu: And in the following, we'll see how we apply dual decomposition for that purpose.
+
+501
+01:33:13.960 --> 01:33:26.620
+Chuan Wu: Okay, no matter what, when we're working on pure decomposition, we need to derive the Lagrance pure. And this little procedure, we come up with major, fundamentals produced in the pure decomposition algorithm.
+
+502
+01:33:26.820 --> 01:33:29.240
+Chuan Wu: So, putting up the labrum jeep.
+
+503
+01:33:29.540 --> 01:33:45.190
+Chuan Wu: The, now we consider we are minimizing the objective function, minimizing negative sum utility function, so this is our objective, and then augmenting it with the weighted… with multiplier in the product inequality constraints.
+
+504
+01:33:45.210 --> 01:33:50.660
+Chuan Wu: So lambda is a m-dimensional multiplier associated with our inequality constraints.
+
+505
+01:33:51.570 --> 01:34:06.599
+Chuan Wu: And then Lagrangian Dior. So, Lagrangian Dior, we work on minimizing the Lagrangian function over primal variable F. So F is a vector. Okay, F is a vector consisting of all the F plus flow rates.
+
+506
+01:34:09.300 --> 01:34:27.389
+Chuan Wu: And then we, analyze the Lagrangian duo computation. So here, the sum of negative UJ part goes in, in Feynman calculation, and then we have lambda inner product RF. So that is a part,
+
+507
+01:34:27.430 --> 01:34:41.030
+Chuan Wu: corresponds to the last part here, and we have negative lambda inner product C. So negative lambda inner product C is not related to F, so we can move it out from the infinement calculation.
+
+508
+01:34:41.270 --> 01:34:52.870
+Chuan Wu: And the infinement calculation here over the overall Lagrangian function is divided into a sum of infinement calculation over different flows.
+
+509
+01:34:53.060 --> 01:35:03.899
+Chuan Wu: Okay, so here we are doing infinement over FJ. So we can do this, division of environment calculation according to different flows.
+
+510
+01:35:03.900 --> 01:35:17.849
+Chuan Wu: Because of the nice structure of the objective function and constraints. So the objective function originally is pretty much separable. It's sum over the different flows, sum over the negative UJ of different flows.
+
+511
+01:35:17.850 --> 01:35:25.969
+Chuan Wu: So naturally, we can do infinement over each one of the, over the negative utility function of each one of the flows.
+
+512
+01:35:26.030 --> 01:35:32.150
+Chuan Wu: And then, regarding lambda, transpose RF. So lambda transpose RF.
+
+513
+01:35:40.150 --> 01:35:42.470
+Chuan Wu: So this is our RF part.
+
+514
+01:35:46.510 --> 01:35:50.310
+Chuan Wu: And we use RJ to denote the J's column.
+
+515
+01:35:51.570 --> 01:35:56.310
+Chuan Wu: So, every one of that is, every column is RJ.
+
+516
+01:36:04.160 --> 01:36:07.299
+Chuan Wu: This matrix is our big R matrix.
+
+517
+01:36:07.460 --> 01:36:13.209
+Chuan Wu: And we use RJ, which is all the J's column, so R1, R2…
+
+518
+01:36:13.320 --> 01:36:19.670
+Chuan Wu: And art… so every artist's art is, you know, small artists, you know, being a college.
+
+519
+01:36:19.890 --> 01:36:23.050
+Chuan Wu: Okay, so things are producting,
+
+520
+01:36:23.340 --> 01:36:28.060
+Chuan Wu: RF with lambda. So it's the equivalent to
+
+521
+01:36:33.310 --> 01:36:37.839
+Chuan Wu: So lambda, inner protection, the whole thing here, RF.
+
+522
+01:36:38.350 --> 01:36:41.000
+Chuan Wu: It's, equivalent 2,
+
+523
+01:36:51.850 --> 01:36:52.800
+Chuan Wu: Reportez.
+
+524
+01:36:53.070 --> 01:36:54.819
+Chuan Wu: Make it simpler.
+
+525
+01:36:55.830 --> 01:36:56.670
+Chuan Wu: Okay.
+
+526
+01:37:05.250 --> 01:37:10.479
+Chuan Wu: Okay, so this is our matrix R, so remember, every small r is a common vector.
+
+527
+01:37:13.770 --> 01:37:17.269
+Chuan Wu: Then, this part is our…
+
+528
+01:37:18.250 --> 01:37:21.479
+Chuan Wu: Then that transpose big R part.
+
+529
+01:37:21.800 --> 01:37:22.650
+Chuan Wu: End?
+
+530
+01:37:23.210 --> 01:37:29.309
+Chuan Wu: It's equivalent to… R transpose.
+
+531
+01:37:30.530 --> 01:37:31.530
+Chuan Wu: Lambda.
+
+532
+01:38:07.050 --> 01:38:10.769
+Chuan Wu: Okay, alright, so what I was focusing on is this part.
+
+533
+01:38:14.080 --> 01:38:17.459
+Chuan Wu: Okay, the top row shows left transpose.
+
+534
+01:38:17.860 --> 01:38:19.790
+Chuan Wu: That doesn't supposed to be dark.
+
+535
+01:38:20.100 --> 01:38:20.860
+Chuan Wu: Okay.
+
+536
+01:38:20.970 --> 01:38:23.830
+Chuan Wu: The first zero is lambda transpose big R.
+
+537
+01:38:24.530 --> 01:38:29.249
+Chuan Wu: And delta is the equivalent of 2R transpose lambda.
+
+538
+01:38:34.050 --> 01:38:36.900
+Chuan Wu: There should be more exact.
+
+539
+01:38:37.570 --> 01:38:42.870
+Chuan Wu: So the first row is, lambda transpose R, F.
+
+540
+01:38:44.400 --> 01:38:54.439
+Chuan Wu: Okay, and then, yeah, what I'm trying to show is equivalent to F transpose, R transpose lambda.
+
+541
+01:38:56.070 --> 01:39:02.070
+Chuan Wu: And this is the… Big R transpose lambda part.
+
+542
+01:39:03.040 --> 01:39:03.850
+Chuan Wu: Right.
+
+543
+01:39:04.440 --> 01:39:08.579
+Chuan Wu: And then… That'll be exactly the link.
+
+544
+01:39:16.870 --> 01:39:20.419
+Chuan Wu: Okay, sum of J, sub over J.
+
+545
+01:39:23.830 --> 01:39:35.110
+Chuan Wu: Right, so because big R inner product lambda, big R transpose lambda is equivalent to 2, via,
+
+546
+01:39:36.730 --> 01:39:40.220
+Chuan Wu: sum of… over RG transpose lambda.
+
+547
+01:39:53.370 --> 01:39:57.469
+Chuan Wu: Okay, so put it more clear lambda.
+
+548
+01:39:58.730 --> 01:40:01.969
+Chuan Wu: They are just multiplying lambda inside.
+
+549
+01:40:15.120 --> 01:40:27.620
+Chuan Wu: Okay, say that again. So, big R transpose lambda is equivalent to 2, this, vector, 10-dimensional vector, with every entry in the form of RJ in the projected lambda.
+
+550
+01:40:27.870 --> 01:40:35.179
+Chuan Wu: And then if we are interproducting this with FJ and with F, that is further equivalent to sum of J,
+
+551
+01:40:35.360 --> 01:40:37.280
+Chuan Wu: FJ, all the guy.
+
+552
+01:40:37.430 --> 01:40:39.600
+Chuan Wu: every… Roll.
+
+553
+01:40:40.000 --> 01:40:40.750
+Chuan Wu: Right.
+
+554
+01:40:43.950 --> 01:40:44.810
+Chuan Wu: Okay.
+
+555
+01:40:45.440 --> 01:40:50.150
+Chuan Wu: Alright, so that's how we derive this part. Okay.
+
+556
+01:40:50.410 --> 01:40:55.460
+Chuan Wu: FJ is scalar. RJ transpose laga is scalar, so we can swap.
+
+557
+01:41:01.880 --> 01:41:02.800
+Chuan Wu: Okay.
+
+558
+01:41:03.810 --> 01:41:12.540
+Chuan Wu: All right, and then, making use of our definition of conjugate function, We will find out.
+
+559
+01:41:12.660 --> 01:41:17.519
+Chuan Wu: The, second part here… Conforming to that formula.
+
+560
+01:41:17.650 --> 01:41:27.790
+Chuan Wu: It's… sum, is the sum over J of the, conjugate function of negative UG,
+
+561
+01:41:27.930 --> 01:41:37.779
+Chuan Wu: evaluated at a negative RJ inner product lambda. Okay, so you can just map it to the definition of conjugate function to derive the concrete form.
+
+562
+01:41:39.310 --> 01:41:55.970
+Chuan Wu: All right, so assume we know the conjugate function's concrete form, then we can put down the Lagrangian Durer function. So the Lagrangian Dior problem. So we are maximizing the Lagrangian duo subject to all the multipliers should be non-active.
+
+563
+01:41:56.600 --> 01:41:57.780
+Chuan Wu: Okay.
+
+564
+01:41:59.380 --> 01:42:08.210
+Chuan Wu: And, if you are applying Durer updates, we need to know a subredient of the effective G function.
+
+565
+01:42:08.700 --> 01:42:16.239
+Chuan Wu: So in deriving our subrogant viewer, we know the part related to lambda.
+
+566
+01:42:18.000 --> 01:42:29.959
+Chuan Wu: It's here. Okay, the part related to lambda is here. And then a subgradient of negative G is negative, the vector we are interproducting lambda with, so it's negative.
+
+567
+01:42:30.260 --> 01:42:36.890
+Chuan Wu: RF minus C. So it gives us C minus RF. So C minus RF is a subgradient.
+
+568
+01:42:37.800 --> 01:42:38.710
+Chuan Wu: Okay.
+
+569
+01:42:39.190 --> 01:42:52.610
+Chuan Wu: All right, and then, after deriving the dealer, and actually, the main purpose of deriving the dealer is to be clear what is operating to use, updateNava, in the Dior update step.
+
+570
+01:42:53.020 --> 01:42:54.840
+Chuan Wu: And then,
+
+571
+01:42:55.670 --> 01:43:03.909
+Chuan Wu: From that, we are able to apply, we are able to apply our dual decomposition algorithm
+
+572
+01:43:04.060 --> 01:43:13.179
+Chuan Wu: And derive a decomposed solution algorithm, making use of the dual update, as well as corresponding primal iterate computation.
+
+573
+01:43:17.920 --> 01:43:26.209
+Chuan Wu: Okay, so the algorithm goes here. Let me pull down a SIM folder.
+
+574
+01:43:26.730 --> 01:43:29.109
+Chuan Wu: Version of the algorithm first.
+
+575
+01:43:37.130 --> 01:43:47.540
+Chuan Wu: Okay, I don't need to put that algorithm over here. All right, so this is, the DR decomposition algorithm to solve the, rate control optimization problem.
+
+576
+01:43:47.680 --> 01:43:58.329
+Chuan Wu: Let's focus on a few key steps first, then we will figure out exactly the pure decomposition algorithm we introduced earlier. It's just a concrete implementation on this problem.
+
+577
+01:43:58.470 --> 01:44:04.269
+Chuan Wu: So check out the very last step. So the last step is to update the dual barrel.
+
+578
+01:44:04.520 --> 01:44:10.749
+Chuan Wu: And when we update the durability variable, here alpha P is the step size, and S is our subgrid.
+
+579
+01:44:10.790 --> 01:44:24.600
+Chuan Wu: As we analyzed just now, the subredient is here. It's C minus RF, so we are making use of that. And because lambda has to be non-active, so we are… we are making it to… we are projecting it to the non-active offset using this operator.
+
+580
+01:44:25.020 --> 01:44:26.420
+Chuan Wu: class operator.
+
+581
+01:44:26.730 --> 01:44:27.790
+Chuan Wu: And then…
+
+582
+01:44:29.290 --> 01:44:38.189
+Chuan Wu: And then, check out the second step. So the second step is exactly the, primal iterate computation.
+
+583
+01:44:38.360 --> 01:44:55.889
+Chuan Wu: Okay, so we are calculating the primal iterate by minimizing the Lagrangian. And over here, we are actually reversing the sign. Okay, so we, instead of doing minimalization of the Lagrangian, we are maximizing negative of the Lagrangian equivalency.
+
+584
+01:44:56.020 --> 01:45:04.939
+Chuan Wu: Okay, so you can compare this with what we have on previous slide. You will find out it's just the, negative of the Lagrangian function we have derived.
+
+585
+01:45:05.190 --> 01:45:15.219
+Chuan Wu: And what about this big lambda J? So big lambda J is just equivalent to the inner product B2RJ lambda that we were trying to derive just now.
+
+586
+01:45:15.430 --> 01:45:20.170
+Chuan Wu: And as this part would be exactly
+
+587
+01:45:23.450 --> 01:45:25.550
+Chuan Wu: The part we have here.
+
+588
+01:45:25.800 --> 01:45:27.440
+Chuan Wu: Okay, we have here.
+
+589
+01:45:30.520 --> 01:45:43.319
+Chuan Wu: And essentially, the first two, the first two steps are, what, the first, what they are doing in the first two steps is to, dividing the,
+
+590
+01:45:44.110 --> 01:45:49.600
+Chuan Wu: final iterate, in separate steps, and people are also, you know, almost done.
+
+591
+01:45:49.840 --> 01:46:03.230
+Chuan Wu: And the first step itself is to calculate big lambda J, and the second step is making use of the calculated lambda J we recovered, or solved for the prime iterate F j.
+
+592
+01:46:03.480 --> 01:46:21.310
+Chuan Wu: And because of the… naturally, because of the separatable nature of our lag around J, and here we are doing it in the decompose or separated way, so we are calculating area FJ, respectively, by maximizing active ground gen on the part related to FJ.
+
+593
+01:46:24.440 --> 01:46:40.420
+Chuan Wu: Okay, and, and we also have the, kind of physical interpretation of the algorithm step. What I was analyzing on point Liu 2 are the mathematical steps, and the physical meaning, illustrated here as well.
+
+594
+01:46:40.430 --> 01:46:53.960
+Chuan Wu: So initially, when we start lambda from a positive value, and here, lambda, pure variable, we integrate the pure variable lambda as a corresponding difference. We know we have one lambda associated with everything.
+
+595
+01:46:54.020 --> 01:47:01.730
+Chuan Wu: And we just use them that we know the deep parts. Okay, I'll interface why it denos the price soon.
+
+596
+01:47:03.290 --> 01:47:19.259
+Chuan Wu: Here. And initially, we just initialize the lambda corresponding to the price, and then when we are calculating the big lambda J, so it's like we are summing up with our prices, of links along every dot.
+
+597
+01:47:20.250 --> 01:47:21.090
+Chuan Wu: Okay.
+
+598
+01:47:21.450 --> 01:47:35.920
+Chuan Wu: RJ lambda here. So R, every R1 is a color vector corresponding to the length that the flow is passing through, and the inner product means lambda, it's like weighted sum of the
+
+599
+01:47:38.360 --> 01:47:47.709
+Chuan Wu: We did some of the… it's exactly the sounding arctic corresponding lambda of the link the flow is passing through.
+
+600
+01:47:48.250 --> 01:47:50.340
+Chuan Wu: Okay, so overall price.
+
+601
+01:47:50.580 --> 01:47:52.639
+Chuan Wu: The world price of every rock.
+
+602
+01:47:52.820 --> 01:48:08.990
+Chuan Wu: And then, when we, try to solve for F to J kind of iterated value, it's like we are optimizing the flow rates, respectively, for every flow using the computed flow rates, flow prices. We lambda J represents the flow price.
+
+603
+01:48:10.310 --> 01:48:16.079
+Chuan Wu: And then the third step, where we calculated the sub-gradius, so D minus RS.
+
+604
+01:48:16.210 --> 01:48:29.799
+Chuan Wu: RF is a flow rate, RF den knows the flow rate, the overall traffic rate of everything, and C is the capacity of everything. So the difference means the weekly capacity margin. So how much,
+
+605
+01:48:30.210 --> 01:48:32.630
+Chuan Wu: More, we can add to that.
+
+606
+01:48:32.810 --> 01:48:35.079
+Chuan Wu: Link to reach the capacity.
+
+607
+01:48:35.360 --> 01:48:55.100
+Chuan Wu: And then we update lambda. So Lambda's update, is here. So basically, if S is larger, so meaning the capacity margin is larger, then the price can be lower. And if S is smaller, then the price is higher. So when S is smaller, it indicates that the capacity is almost reached.
+
+608
+01:48:55.340 --> 01:49:03.680
+Chuan Wu: Right? If the traffic is, crowded or packed on a particular link, then corresponding price would be… Pipe.
+
+609
+01:49:03.900 --> 01:49:08.620
+Chuan Wu: And that also integrates why we understand the laptop as an impressed.
+
+610
+01:49:08.970 --> 01:49:13.059
+Chuan Wu: Because how it changes is according to the amount of traffic on that lead.
+
+611
+01:49:13.260 --> 01:49:16.130
+Chuan Wu: The travel you move is more, the price is higher.
+
+612
+01:49:17.350 --> 01:49:18.130
+Chuan Wu: Okay.
+
+613
+01:49:18.660 --> 01:49:36.399
+Chuan Wu: All right, and, the whole idea here is pure decomposition algorithm, and we are doing it in this decomposed manner, and the whole thing renders a nice distributed algorithm to solve the risk control problem.
+
+614
+01:49:36.960 --> 01:49:39.240
+Chuan Wu: A nice feature of itself.
+
+615
+01:49:39.710 --> 01:49:45.730
+Chuan Wu: Right? So basically, here, for every… Don't?
+
+616
+01:49:46.160 --> 01:49:54.540
+Chuan Wu: We can have a master node, a master computation unit in this, master node in the graph, in the network, to repre… to…
+
+617
+01:49:54.820 --> 01:49:58.790
+Chuan Wu: Irresponsible for calculating flow rate that is quantitative.
+
+618
+01:49:58.850 --> 01:50:15.679
+Chuan Wu: And then, that master node, for every flow is only to know, needs only to know the prices on the links the flow is passing through. And then, every link only needs to know the flows, total amount of flows that pass through this link.
+
+619
+01:50:15.860 --> 01:50:28.579
+Chuan Wu: So essentially, we can have computation use it on every link and on every node, and they only need to know some kind of partial information in order to carry out their respective computation.
+
+620
+01:50:29.150 --> 01:50:34.529
+Chuan Wu: And then the flow rate control problem can happen in a distributed, solution.
+
+621
+01:50:34.790 --> 01:50:41.579
+Chuan Wu: Can happen in a visual manner, by the nodes and the links that, developed.
+
+622
+01:50:42.550 --> 01:50:43.350
+Chuan Wu: Okay.
+
+623
+01:50:44.780 --> 01:50:57.220
+Chuan Wu: All right, so this is actually, more or less related to Ethernet routing. So we know in Ethernet routing, every node is, a router, right? Then they're in charge of the respective, connectively.
+
+624
+01:50:57.250 --> 01:51:08.150
+Chuan Wu: And then the route… carry out the distributed control algorithms, like, by carrying out the algorithms concurrently together, then what they are doing is distributed rate control, or distributed routing.
+
+625
+01:51:10.280 --> 01:51:11.330
+Chuan Wu: All right.
+
+626
+01:51:25.310 --> 01:51:26.840
+Chuan Wu: Okay,
+
+627
+01:51:43.190 --> 01:51:47.599
+Chuan Wu: Yeah, let me still finish up the next two slides in terms of the quick.
+
+628
+01:51:47.700 --> 01:52:04.700
+Chuan Wu: All right, so basically here, again, when we run this pure decomposition method, it's possible that the iterates are not feasible. So it's like we, at a certain time, RF, the flow of traffic does need to see some leads to pass it.
+
+629
+01:52:05.040 --> 01:52:13.680
+Chuan Wu: And how do we recover featable solution? What we do is we try to project inevitable solution back into featable region.
+
+630
+01:52:13.850 --> 01:52:28.049
+Chuan Wu: So, intuitively, what we do is, we define, efficient, coefficient beta I, which is the ratio between the traffic and the flow capacity of, every week.
+
+631
+01:52:28.140 --> 01:52:39.270
+Chuan Wu: And then, if eta i is smaller than 1, meaning the corresponding litha is under capacity, if eta i is under 1, if I is capacitated.
+
+632
+01:52:39.470 --> 01:52:45.060
+Chuan Wu: And then, we try to scale the computed flow rate down, in this way.
+
+633
+01:52:46.380 --> 01:53:04.139
+Chuan Wu: So FJ is a flow rate, row J, and then we consider all the leads A plus 2, and we pick the largest coefficient I value, among all the leads A plus 2, and then we scale FJ down according to that.
+
+634
+01:53:05.910 --> 01:53:11.220
+Chuan Wu: So, intuitively here, Say, if we have,
+
+635
+01:53:12.920 --> 01:53:15.429
+Chuan Wu: Nick, with two flow passing through.
+
+636
+01:53:16.980 --> 01:53:21.050
+Chuan Wu: if F1 plus F2 divided by C,
+
+637
+01:53:24.170 --> 01:53:29.980
+Chuan Wu: C, so this is Link,
+
+638
+01:53:30.210 --> 01:53:32.499
+Chuan Wu: Okay, C call just the app.
+
+639
+01:53:32.670 --> 01:53:42.509
+Chuan Wu: is 1.2. Then what we do in that scaling is we will scale F1's rate down to, down by dividing F1,
+
+640
+01:53:42.620 --> 01:53:54.269
+Chuan Wu: by 1.2, and also dividing F2 by 1.2. And then we try to make sure on the most crowded link that the flow rate sum won't exceed the capacity.
+
+641
+01:53:59.200 --> 01:54:10.599
+Chuan Wu: All right, and then, finally, conversions result. So, consider, backward, every intent flows, and 12 links, and every flow has 3 or 4 links.
+
+642
+01:54:10.650 --> 01:54:20.030
+Chuan Wu: And the capacities are chosen with that region, and the, flow rate, flow rate utility function is not just a lot of j.
+
+643
+01:54:20.140 --> 01:54:28.769
+Chuan Wu: And then we actually can have a post-form formula to calculate FJ bar, because, this is log, and then you just,
+
+644
+01:54:29.430 --> 01:54:38.489
+Chuan Wu: calculate the gradient of this and set it to zero, and then you can come up with optimal value FJ button. Okay, I'll leave that as an exercise.
+
+645
+01:54:38.790 --> 01:54:54.670
+Chuan Wu: And then, this is, convergence regarding that problem. So here, the blue curve represents negative G lambda, which is the pure, objective function value. And then the black curve represents, U,
+
+646
+01:54:54.890 --> 01:55:02.499
+Chuan Wu: Which is a prime utility, overall primal utility function value. And,
+
+647
+01:55:03.190 --> 01:55:09.469
+Chuan Wu: At optimality, they should converge. They should meet each other because of strong duality.
+
+648
+01:55:10.410 --> 01:55:11.190
+Chuan Wu: Okay.
+
+649
+01:55:12.980 --> 01:55:14.000
+Chuan Wu: All right.
+
+650
+01:55:18.910 --> 01:55:24.380
+Chuan Wu: And that finished our discussion on, decomposition methods.
+
+651
+01:55:25.440 --> 01:55:30.789
+Chuan Wu: All right, so we… I'll call it a day. If you have any questions, make sure you stay and ask.
+

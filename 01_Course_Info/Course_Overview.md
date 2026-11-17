@@ -1,7 +1,7 @@
 # 课程概况
 
 来源：https://moodle.hku.hk/course/view.php?id=139883  
-保存日期：2026-11-08。以下为页面信息整理；Text and Reference 已省略。
+更新日期：2026-11-17。以下为页面信息整理；Text and Reference 已省略。
 
 课程介绍凸优化理论、算法和应用，并简要涉及非凸优化。主题包括凸集、凸函数、线性规划、二次规划、半定规划、几何规划、整数规划、向量优化、对偶、拉格朗日乘子、KKT 条件、梯度下降、牛顿法、内点法、椭球法、次梯度法和分解方法。
 
@@ -50,7 +50,7 @@
 | 10-29 | Interior-point methods | 13 |
 | 11-03 | Interior-point methods, subgradient methods | 14 |
 | 11-05 | Subgradient methods | |
-| 11-10 | Localization methods | 15；计划发布作业三 |
-| 11-12 | Decomposition methods | |
-| 11-17 | Decomposition methods; branch and bound methods | |
+| 11-10 | Localization methods | 15 |
+| 11-12 | Decomposition methods | 16 |
+| 11-17 | ADMM | 17；发布作业三 |
 | 11-19 | Other methods for nonconvex optimization | |
