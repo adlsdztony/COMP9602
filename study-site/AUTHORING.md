@@ -68,3 +68,7 @@
 - 整体风格：**简洁、类似 Apple/macOS**——大量留白、中性灰、克制的颜色、直观。**禁止蓝色和紫色**（含靛蓝、青蓝、淡紫）。
 - 交互图配色：只用 `Theme.*`（已在 CSS 里被重映射：`Theme.blue`=石墨黑、`Theme.indigo`=灰、`Theme.violet`=棕；`red/green/orange/pink/yellow` 正常），或中性灰（#1d1d1f / #636366 / #aeaeb2 / #e5e5ea）+ 橙色 #ff9500 / 红 #ff3b30 / 绿 #34c759。不要在 inline style、SVG、canvas 里写任何蓝/紫色值（如 #3b5bdb、#4c6ef5、#7048e8、royalblue、steelblue 等）。
 - 不要在正文和组件里用 emoji 装饰。按钮用 `className="wbtn"`（主按钮 `wbtn primary`）。
+
+## 新章节（第 16–18 章、期末复习）补充约定
+- 章节文件：`ch20-decomposition.mdx`（L16）、`ch21-admm.mdx`（L17）、`ch22-nonconvex.mdx`（L18，不在考试范围，章首醒目注明）、`ch23-final-review.mdx`（期末复习）。
+- 组件文件：`src/widgets/ch20.jsx` … `ch23.jsx`；懒加载注册写在**各自的** `src/widgets/lazy-ch20.jsx` … `lazy-ch23.jsx`（已由 `lazy.jsx` re-export），不要改 `lazy.jsx` 本身。mdx 仍从 `'../widgets/lazy.jsx'` import。

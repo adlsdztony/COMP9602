@@ -1,0 +1,903 @@
+import { Ch21MethodRace, Ch21DualDecomp, Ch21RhoResiduals, Ch21Consensus } from '../widgets/lazy.jsx'
+
+上一章（[分解方法](#/c/decomposition)）讲了怎样把一个大问题拆成许多小问题并行求解，靠对偶变量（价格）来协调。这一章的 <T zh="交替方向乘子法">ADMM, Alternating Direction Method of Multipliers</T> 是这条路线的“完全体”：它既保留了**对偶分解**“可以拆开、并行算”的优点，又借用了**乘子法**（增广 Lagrangian）“收敛稳、条件宽”的优点。ADMM 今天被大量用在大规模机器学习、分布式训练（多块 GPU 一起训练一个模型）里，**本讲在期末考试范围内**。
+
+和前面章节的关系：
+- 第 7–10 章（[Lagrangian 与对偶函数](#/c/duality-1)、[对偶问题](#/c/duality-2)、[KKT](#/c/duality-3)）提供全部理论工具：Lagrangian、dual function、强对偶、KKT 条件、鞍点。
+- 第 11 章的梯度法：dual ascent 就是“在对偶问题上做梯度上升”。
+- 第 16 章（分解方法）：dual decomposition 是 ADMM 的直接前身。
+
+本章路线（完全按讲义 L17 顺序，外加少量标明“补充”的内容）：
+
+1. 动机：为什么需要 decentralized optimization
+2. 预备：等式约束问题的 Lagrangian、对偶问题、强对偶
+3. <T zh="对偶上升">dual ascent</T>：在对偶问题上做梯度上升
+4. <T zh="对偶分解">dual decomposition</T>：目标可分时并行更新，对偶变量负责协调
+5. <T zh="乘子法">method of multipliers</T>：<T zh="增广拉格朗日函数">augmented Lagrangian</T>，以及**为什么步长取 ρ**
+6. ADMM：问题形式、三步更新、名字的由来
+7. ADMM 的最优性条件（考试重点推导）
+8. <T zh="缩放形式">scaled form</T>：用 $u=y/\rho$ 改写
+9. 收敛定理（假设 + 结论）
+10. 残差与停止准则、ρ 的影响（补充）
+11. 应用：consensus 优化（分布式训练）、一般约束（投影）、exchange 问题、lasso（补充）
+
+## 为什么需要 ADMM
+
+讲义开头只有两句话，但点明了全章的目的：
+
+- ADMM 是一类**鲁棒（robust）**的方法，可以处理**任意规模**的优化问题，例如在超大数据集上做机器学习；
+- 它能实现 <T zh="去中心化优化">decentralized optimization</T>：许多设备 / 处理器 / agent 只互相传递**相对很小的消息**，就能**合作**解出一个大问题。
+
+<Prof>
+
+教授（11-17 课 00:03–00:05）：ADMM 是处理大规模优化的一类方法，核心设计原则就是**分解（decomposition）**，而且分解出来的子问题之间要能高效地交换消息。今天的大模型一块 GPU 根本装不下，要多块 GPU 同时跑同一个训练算法，彼此交换梯度、参数这类“消息”来保证收敛——本质上这就是在求解一个优化问题。
+
+</Prof>
+
+<Intuition>
+
+想象一个公司要做年度预算：每个部门最了解自己的成本（私有信息），总部只关心“总支出不能超过上限”。不可能把所有部门的细节都汇总给总部一个人算——太大了。合理的做法是：总部定一个“价格”，各部门根据价格**各自**做决定，再把结果报给总部，总部调整价格……ADMM 和它的前身们就是把这个过程数学化。
+
+</Intuition>
+
+## 预备：等式约束问题与对偶
+
+### 问题、Lagrangian 与对偶问题
+
+讲义从最简单的**等式约束凸问题**开始：
+
+$$
+\begin{aligned}
+\text{minimize}\quad & f(x)\\
+\text{subject to}\quad & Ax=b
+\end{aligned}
+$$
+
+这里 $x\in\mathbb{R}^n$ 是变量，$f$ 是凸函数，$A$ 是 $m\times n$ 矩阵，$b\in\mathbb{R}^m$。大白话：在满足 $m$ 条线性等式的所有 $x$ 中，找让 $f$ 最小的那个。
+
+按第 7 章的方法，给每条等式配一个乘子，写出 <T zh="拉格朗日函数">Lagrangian</T>：
+
+$$
+L(x,y)=f(x)+y^T(Ax-b)
+$$
+
+大白话：把“违反约束的量” $Ax-b$ 乘上一个“价格” $y$ 加到目标里。注意本章把对偶变量记作 $y\in\mathbb{R}^m$（不是 $\lambda,\nu$）。
+
+<Prof>
+
+学生问为什么这一讲用 $y$ 而不是之前的 $\lambda$、$\mu$。教授（11-17 课 01:04）：没有本质区别，$y$ 是 ADMM 原始论文作者用的记号，我们沿用它。
+
+</Prof>
+
+<T zh="对偶函数">dual function</T> 与对偶问题：
+
+$$
+g(y)=\inf_x L(x,y),\qquad\qquad \text{dual problem:}\ \ \text{maximize}_{y}\ g(y)
+$$
+
+<MathNote title="inf、argmin 是什么">
+
+- $\inf_x h(x)$（infimum，下确界）：$h$ 能取到的“最低高度”。有最小值时就是最小值；如果能无限往下走，就是 $-\infty$。
+- $\arg\min_x h(x)$：让 $h$ 达到最小值的**那个点** $x$（不是最小值本身）。例如 $h(x)=(x-3)^2$：$\min h=0$，$\arg\min h=3$。
+- 本章的算法里大量出现 “$x^{k+1}:=\arg\min_x(\dots)$”，意思就是“把括号里的函数关于 $x$ 最小化，把最优的 $x$ 存为下一个迭代点”。$:=$ 读作“赋值为”。
+
+</MathNote>
+
+几点重要事实：
+
+- **对偶问题没有约束**：$y$ 是**等式**约束的乘子，不需要 $y\succeq 0$（第 7 章：只有不等式约束的乘子才要求非负）。
+- **强对偶**：本问题是凸的、约束是仿射等式，只要问题可行（并且 $f$ 满足相对内点这类温和条件），强对偶成立，即 $d^\star=p^\star$。（第 8 章：Slater 条件对仿射约束只要求可行即可。）
+- **从对偶解恢复原问题解**：强对偶下，若 $y^\star$ 是对偶最优解，则
+
+$$
+x^\star=\arg\min_x L(x,y^\star)
+$$
+
+（当这个 argmin 唯一时）。大白话：先把“正确的价格” $y^\star$ 找到，再在这个价格下自由地最小化 Lagrangian，得到的就是原问题的最优解。
+
+<Prof>
+
+教授（11-17 课 00:06–00:08）：这个对偶问题没有约束，因为 $y$ 是等式约束的乘子，不必非负。问题是凸的、约束是仿射等式，所以强对偶成立。强对偶告诉我们原始最优解和对偶最优解有联系：固定 $y=y^\star$，对 $x$ 最小化 $L(x,y^\star)$，得到的就是 $x^\star$。
+
+</Prof>
+
+<Warn>
+
+教授课上说“强对偶总是成立”，严格地说还需要 $Ax=b$ 有可行解。另外“$x^\star=\arg\min_xL(x,y^\star)$”要求这个最小点唯一（例如 $f$ 严格凸）；如果 argmin 有很多点，其中可能有不可行的——这正是后面 dual ascent 的弱点之一。
+
+</Warn>
+
+### 等式约束问题的 KKT 条件
+
+回忆第 9 章的 KKT 条件。对只有等式约束、$f$ 可微的问题，四条 KKT 条件中“互补松弛”和“$\lambda\succeq 0$”都消失了，只剩两条：
+
+$$
+\underbrace{Ax^\star-b=0}_{\text{primal feasibility}},\qquad \underbrace{\nabla f(x^\star)+A^Ty^\star=0}_{\text{dual feasibility}}
+$$
+
+大白话：第一条是“满足约束”（<T zh="原始可行性">primal feasibility</T>）；第二条是“Lagrangian 对 $x$ 的梯度为零”（讲义称为 <T zh="对偶可行性">dual feasibility</T>），也就是 $x^\star$ 确实是 $L(\cdot,y^\star)$ 的最小点。后面所有算法的收敛分析，本质都是在检查这两条什么时候成立。
+
+<Quiz q="等式约束问题 min f(x) s.t. Ax = b 的对偶变量 y 需要满足什么符号约束？" options={['y ⪰ 0', 'y ⪯ 0', '没有符号约束', 'y = 0']} answer={2} explain="y 对应等式约束 Ax − b = 0。违反等式可以往两个方向，乘子可正可负，所以对偶问题是无约束的 maximize g(y)。" />
+
+## 对偶上升 Dual ascent
+
+### 思路：在对偶问题上做梯度上升
+
+对偶问题是 maximize $g(y)$，而且没有约束。最朴素的办法：用第 11 章的梯度法——不过是**最大化**，所以沿梯度方向**往上**走，叫 <T zh="对偶上升">dual ascent</T>：
+
+$$
+y^{k+1}=y^k+\alpha^k\nabla g(y^k)
+$$
+
+$\alpha^k>0$ 是步长（可用回溯线搜索等规则选取），上标 $k$ 表示第 $k$ 次迭代（不是幂）。关键问题：$\nabla g(y)$ 怎么算？讲义给出
+
+$$
+\nabla g(y^k)=A\tilde x-b,\qquad \tilde x=\arg\min_x L(x,y^k)
+$$
+
+<Steps title="为什么 ∇g(y) = A x̃ − b" steps={[
+  {text:'设在 y 处 L(·, y) 的最小点唯一，记为 x̃。由定义，g(y) 就是 L 在这个点的值：', math:'g(y)=\\inf_x L(x,y)=L(\\tilde x,y)=f(\\tilde x)+y^T(A\\tilde x-b)'},
+  {text:'对任意别的 y′，用同一个 x̃ 代进去只会得到 ≥ 最小值的数（因为 g(y′) 是对所有 x 取 inf）：', math:'g(y\')\\le L(\\tilde x,y\')=f(\\tilde x)+y\'^T(A\\tilde x-b)'},
+  {text:'两式相减，f(x̃) 消掉：', math:'g(y\')\\le g(y)+(A\\tilde x-b)^T(y\'-y)\\quad\\text{对所有 } y\''},
+  {text:'这说明以 A x̃ − b 为斜率的超平面在 g 的上方支撑 g（g 是凹函数，这是“supergradient”，见第 14 章）。当 x̃ 唯一时 g 在 y 处可微，梯度就是它：', math:'\\nabla g(y)=A\\tilde x-b'},
+  {text:'大白话：L 关于 y 是线性的，∂L/∂y = Ax − b；在最小点 x̃ 处取值，就是对偶函数的梯度。它恰好是“约束违反量”，也就是 primal residual。', math:'\\nabla g(y)=\\underbrace{A\\tilde x-b}_{\\text{约束违反量}}'}
+]} />
+
+### 算法
+
+把上面两式合起来，就是讲义 p.4 的 dual ascent method：
+
+$$
+\begin{aligned}
+x^{k+1}&:=\arg\min_x L(x,y^k) && \text{// x-minimization}\\
+y^{k+1}&:=y^k+\alpha^k\,(Ax^{k+1}-b) && \text{// dual update}
+\end{aligned}
+$$
+
+```text
+算法  Dual ascent
+输入: y⁰（例如 0），步长序列 αᵏ
+for k = 0, 1, 2, ...
+    x^{k+1} ← argmin_x  f(x) + (yᵏ)ᵀ(Ax − b)        # 价格给定，自由最小化
+    y^{k+1} ← yᵏ + αᵏ (A x^{k+1} − b)                # 约束违反多少，价格就调多少
+    若 ‖A x^{k+1} − b‖ 足够小，停止
+```
+
+大白话：$y$ 是“价格”。如果 $Ax-b$ 的某个分量为正（某种资源“用超了”），对应的价格就往上调，下一轮再最小化 $L$ 时，用这种资源就更“贵”，$x$ 自然会少用一点。
+
+<Prof>
+
+教授（11-17 课 00:08–00:11）：dual ascent 就是对对偶问题用梯度法，因为对偶问题是最大化，所以叫“上升”。梯度用的是当前 $y^k$ 下的最小化点 $\tilde x$，也就是 $x^{k+1}$。整个算法是一个 primal-dual 算法，核心是对偶上升。这里还没有涉及分解，只是 ADMM 的基础框架。
+
+</Prof>
+
+<Example title="一维例子">
+
+minimize $\frac12(x-2)^2$ s.t. $x=1$（$A=1,b=1$）。
+
+- x-步：$\arg\min_x\big[\frac12(x-2)^2+y(x-1)\big]$，求导 $x-2+y=0$，得 $x^{k+1}=2-y^k$。
+- y-步：$y^{k+1}=y^k+\alpha(x^{k+1}-1)=y^k+\alpha(1-y^k)$。
+
+所以 $y^{k+1}-1=(1-\alpha)(y^k-1)$：当 $0<\alpha<2$ 时 $y^k\to1=y^\star$，$x^k\to1=x^\star$；$\alpha>2$ 时误差每步乘以绝对值大于 1 的数，发散。步长选得好不好直接决定成败。
+
+</Example>
+
+<Warn title="dual ascent 的两个软肋">
+
+1. **需要 $\arg\min_xL(x,y)$ 存在且唯一**。若 $f$ 是线性函数（或某方向上是线性的），$L(x,y)$ 关于 $x$ 可能无下界，$g(y)=-\infty$，x-步根本没有解。例：$f(x)=0.5x$ 时 $\inf_x\,(0.5+y)x=-\infty$，除非恰好 $y=-0.5$。
+2. **需要小心选步长**，而且 $f$ 不严格凸时 $g$ 可能不可微，收敛很差。
+
+这两点正是后面“乘子法”要修补的地方。
+
+</Warn>
+
+## 对偶分解 Dual decomposition
+
+### 可分结构让 x-步可以并行
+
+dual ascent 看起来平平无奇，但它有一个巨大优点：如果目标函数**可分**（<T zh="可分的">separable</T>），x-步可以拆成很多个独立的小问题。设
+
+$$
+f(x)=f_1(x_1)+\cdots+f_N(x_N),\qquad x=(x_1,\dots,x_N)
+$$
+
+即把变量切成 $N$ 块，目标是每块各自的函数之和。把 $A$ 也按列切成对应的块 $A=[A_1\ \cdots\ A_N]$，于是 $Ax=\sum_i A_ix_i$。
+
+<Steps title="Lagrangian 也随之可分" steps={[
+  {text:'写出 Lagrangian，并把 Ax 按块展开：', math:'L(x,y)=\\sum_{i=1}^N f_i(x_i)+y^T\\Big(\\sum_{i=1}^N A_ix_i-b\\Big)'},
+  {text:'把 yᵀ 分配进求和号，把与 x 无关的 −yᵀb 单独放：', math:'L(x,y)=\\sum_{i=1}^N\\big(f_i(x_i)+y^TA_ix_i\\big)-y^Tb'},
+  {text:'记 Lᵢ(xᵢ, y) = fᵢ(xᵢ) + yᵀAᵢxᵢ，得到讲义 p.5 的形式：', math:'L(x,y)=L_1(x_1,y)+\\cdots+L_N(x_N,y)-y^Tb'},
+  {text:'每个 Lᵢ 只含自己的 xᵢ。最小化“各项之和”就等于“各项分别最小化”——N 个子问题互不相干，可以同时在 N 台机器上算。', math:'\\arg\\min_x L(x,y)=\\big(\\arg\\min_{x_1}L_1(x_1,y),\\ \\dots,\\ \\arg\\min_{x_N}L_N(x_N,y)\\big)'}
+]} />
+
+（讲义写“$A_i$ 是 $A$ 的第 $i$ 列”，对应每个 $x_i$ 是标量的情形；$x_i$ 是向量时 $A_i$ 是对应的**列块**。课上教授为简单起见假设每个 $x_i$ 是标量。）
+
+### 算法：scatter → 并行求解 → gather
+
+<Figure src="pages/L17/p06.png" caption="讲义 p.6：dual decomposition。每轮 scatter yᵏ、并行更新 xᵢ、gather Aᵢxᵢᵏ⁺¹；对偶变量的更新负责“协调（coordination）”。" source="图源：课程讲义 L17（材料取自 Stanford EE364b）" />
+
+$$
+\begin{aligned}
+x_i^{k+1}&:=\arg\min_{x_i}L_i(x_i,y^k),\qquad i=1,\dots,N\\
+y^{k+1}&:=y^k+\alpha^k\Big(\sum_{i=1}^N A_ix_i^{k+1}-b\Big)
+\end{aligned}
+$$
+
+```text
+算法  Dual decomposition（中心节点 + N 个 worker）
+for k = 0, 1, 2, ...
+    中心:      scatter yᵏ 给所有 worker
+    worker i:  x_i^{k+1} ← argmin_{x_i} f_i(x_i) + (yᵏ)ᵀ A_i x_i     （N 个并行）
+    中心:      gather A_i x_i^{k+1}，求和
+    中心:      y^{k+1} ← yᵏ + αᵏ ( Σ_i A_i x_i^{k+1} − b )
+```
+
+注意 $\sum_iA_ix_i^{k+1}$ 就是 $Ax^{k+1}$，所以这**就是** dual ascent，只是 x-步被拆开并行算了。讲义的总结：**通过迭代地（并行）求解子问题来解一个大问题，对偶变量的更新提供协调**。
+
+<Prof>
+
+教授（11-17 课 00:18–00:21）：$N$ 个计算单元并行算 $x_i^{k+1}$。每步开始把 $y^k$ 分发到各单元，各单元并行求解，结果汇总到中央单元，中央单元更新 $y^{k+1}$——$y$ 不分解，留在中央——再把它分发出去。只要 $f$ 可分就能这样高效求解。对偶变量在这里起的是**协调（coordination）**作用。这还不是 ADMM，但和它有很强的联系。
+
+</Prof>
+
+下面的交互把一轮迭代拆成四个动作。三个 agent 的成本是 $f_i(x_i)=\frac12w_i(x_i-d_i)^2$，共享约束 $x_1+x_2+x_3=6$。x-步有闭式解 $x_i=d_i-y/w_i$（对 $f_i(x_i)+yx_i$ 求导令其为零）。
+
+<Ch21DualDecomp />
+
+<MathNote title="补充：交互里的收敛阈值 2/Σ(1/wᵢ) 从哪来">
+
+把 $x_i=d_i-y/w_i$ 代入 y-步：$\sum_ix_i-b=\big(\sum_id_i-b\big)-y\sum_i\frac1{w_i}$。记 $S=\sum_i 1/w_i$，$y^\star=(\sum_id_i-b)/S$，则
+
+$$
+y^{k+1}-y^\star=(1-\alpha S)\,(y^k-y^\star)
+$$
+
+误差每步乘以 $1-\alpha S$。要收敛需要 $|1-\alpha S|<1$，即 $0<\alpha<2/S$。这和第 11 章“梯度法步长不能超过 2/L”是同一件事：对偶函数的曲率是 $S$。
+
+</MathNote>
+
+<Intuition>
+
+和第 16 章 [分解方法](#/c/decomposition) 的联系：那里的 dual decomposition 用对偶问题上的（次）梯度法更新价格，这里完全相同。它的问题也一样——步长难调、收敛慢、要求子问题有唯一解。乘子法和 ADMM 就是为了解决这些问题。
+
+</Intuition>
+
+<Quiz q="dual decomposition 中，哪一步必须在中心节点完成？" options={['每个 xᵢ 的最小化', '对偶变量 y 的更新（需要所有 Aᵢxᵢ 的和）', '计算 fᵢ 的梯度', '没有必须集中的步骤']} answer={1} explain="y-步要用 Σᵢ Aᵢxᵢ − b，需要汇总所有 worker 的结果；xᵢ 的更新只需要 y，可以并行。" />
+
+## 乘子法与增广 Lagrangian
+
+### 增广 Lagrangian
+
+为了让 dual ascent 更稳健，<T zh="乘子法">method of multipliers</T> 在 Lagrangian 上加一个惩罚项，得到 <T zh="增广拉格朗日函数">augmented Lagrangian</T>（$\rho>0$ 叫 <T zh="罚参数">penalty parameter</T>）：
+
+<Def title="augmented Lagrangian">
+
+$$
+L_\rho(x,y)=f(x)+y^T(Ax-b)+\frac{\rho}{2}\|Ax-b\|_2^2
+$$
+
+</Def>
+
+大白话：在“价格 × 违反量”之外，再对违反量的**平方**收一笔罚款。离可行越远，罚得越狠（二次增长）。
+
+<MathNote title="‖·‖₂² 与它的梯度">
+
+$\|v\|_2^2=v^Tv=\sum_iv_i^2$ 是向量长度的平方。常用求导公式（第 0 章）：
+
+$$
+\nabla_x\Big(\frac{\rho}{2}\|Ax-b\|_2^2\Big)=\rho A^T(Ax-b),\qquad \nabla_x\big(y^T(Ax-b)\big)=A^Ty
+$$
+
+一维时就是 $\frac{d}{dx}\frac\rho2(ax-b)^2=\rho a(ax-b)$，链式法则。
+
+</MathNote>
+
+讲义的关键观察：$L_\rho$ 恰好是下面这个**等价问题**的普通（未增广）Lagrangian：
+
+$$
+\begin{aligned}
+\text{minimize}\quad & f(x)+\frac{\rho}{2}\|Ax-b\|_2^2\\
+\text{subject to}\quad & Ax=b
+\end{aligned}
+$$
+
+为什么等价？因为在任何**可行点**上 $Ax-b=0$，罚项为 0，两个问题的目标值完全相同，可行集也相同，所以最优解相同。罚项只在**不可行**的地方起作用——而对偶类算法的中间迭代恰恰常常是不可行的。
+
+### 算法：步长固定为 ρ
+
+对这个等价问题套用 dual ascent，并把步长取成 $\rho$，就是讲义 p.7 的 method of multipliers：
+
+$$
+\begin{aligned}
+x^{k+1}&:=\arg\min_x L_\rho(x,y^k)\\
+y^{k+1}&:=y^k+\rho\,(Ax^{k+1}-b)
+\end{aligned}
+$$
+
+```text
+算法  Method of multipliers（增广 Lagrangian 法）
+输入: y⁰, ρ > 0
+for k = 0, 1, 2, ...
+    x^{k+1} ← argmin_x  f(x) + (yᵏ)ᵀ(Ax − b) + (ρ/2)‖Ax − b‖²
+    y^{k+1} ← yᵏ + ρ (A x^{k+1} − b)          # 步长不再是 αᵏ，而是 ρ
+```
+
+<Figure src="L17/p08_f1.png" caption="讲义 p.8：由 x^{k+1} 最小化 L_ρ(x, y^k) 推出 (x^{k+1}, y^{k+1}) 对偶可行。这是本讲最可能考的推导之一。" source="图源：课程讲义 L17" />
+
+### 为什么步长取 ρ（考试重点）
+
+讲义 p.8 先写出最优性条件（可微 $f$）：primal feasibility $Ax^\star-b=0$，dual feasibility $\nabla f(x^\star)+A^Ty^\star=0$。然后证明：**步长取 ρ，恰好让每一步的 $(x^{k+1},y^{k+1})$ 都满足 dual feasibility。**
+
+<Steps title="乘子法：每一步都对偶可行" steps={[
+  {text:'x^{k+1} 是 L_ρ(·, y^k) 的最小点（无约束、可微），所以那里梯度为零：', math:'0=\\nabla_x L_\\rho(x^{k+1},y^k)'},
+  {text:'逐项求梯度：f 的梯度 + 线性项的梯度 Aᵀyᵏ + 罚项的梯度 ρAᵀ(Ax − b)：', math:'0=\\nabla f(x^{k+1})+A^Ty^k+\\rho A^T(Ax^{k+1}-b)'},
+  {text:'把后两项的 Aᵀ 提出来：', math:'0=\\nabla f(x^{k+1})+A^T\\big(y^k+\\rho(Ax^{k+1}-b)\\big)'},
+  {text:'括号里恰好就是 y-步的公式 y^{k+1} = y^k + ρ(Ax^{k+1} − b)！这正是步长必须取 ρ 的原因：', math:'0=\\nabla f(x^{k+1})+A^Ty^{k+1}'},
+  {text:'结论：(x^{k+1}, y^{k+1}) 精确满足 dual feasibility。剩下只需 primal feasibility：随着迭代进行，Ax^{k+1} − b → 0。两条都满足时就是 KKT 点，即最优解。', math:'\\text{dual feasible 每步成立},\\qquad Ax^{k+1}-b\\to 0\\ (k\\to\\infty)'}
+]} />
+
+<Exam>
+
+“为什么乘子法的对偶步长取 ρ”几乎是必考的推导：答案就是上面 5 步——用 $\nabla_xL_\rho(x^{k+1},y^k)=0$ 展开，括号里出现 $y^k+\rho(Ax^{k+1}-b)$，若步长取 $\rho$，它就是 $y^{k+1}$，从而 $\nabla f(x^{k+1})+A^Ty^{k+1}=0$。换成别的步长 $\alpha\ne\rho$，这个等式就不成立了。
+
+</Exam>
+
+<Prof>
+
+教授（11-17 课 00:27–00:36）：对可微 $f$，等式约束问题的 KKT 条件化简成两组：原可行性和梯度为零（对偶可行性），互补松弛由等式约束自动满足。$x^{k+1}$ 让 $\nabla_xL_\rho=0$，代入 $y^{k+1}$ 的更新，就得到 $\nabla f(x^{k+1})+A^Ty^{k+1}=0$。原可行性呢？迭代足够多步后，罚项的作用让 $Ax^k-b$ 逐渐趋于 0。
+
+</Prof>
+
+### 优点与缺点（讲义 p.9）
+
+- **Pro**：乘子法在比 dual ascent **更一般**的条件下收敛，包括 $f$ 取值 $+\infty$（例如 $f$ 含有指示函数）或 $f$ **不严格凸**的情形。原因：加上 $\frac\rho2\|Ax-b\|^2$ 后，x-子问题“更像”严格凸的，argmin 通常存在且良好；数值上也更稳定。
+- **Con**：二次罚项**破坏了 x-步的可分性**，所以**不能做分解**。
+
+为什么不可分？就算 $f=\sum_if_i(x_i)$ 可分，罚项
+
+$$
+\frac\rho2\Big\|\sum_iA_ix_i-b\Big\|_2^2=\frac\rho2\sum_i\|A_ix_i\|^2+\rho\sum_{i\lt j}(A_ix_i)^T(A_jx_j)-\rho\, b^T\sum_iA_ix_i+\frac\rho2\|b\|^2
+$$
+
+展开后出现了**交叉项** $(A_ix_i)^T(A_jx_j)$：$x_i$ 的最优值依赖于 $x_j$，$N$ 个子问题不再独立，不能并行。
+
+<Prof>
+
+教授（11-17 课 00:36–00:41）：相比 dual ascent，乘子法加了二次罚项，收敛更好、更稳健——即使 $f$ 不严格凸，罚项也让目标“更接近严格凸”；数值稳定性也更好，对参数选择不那么敏感。缺点是二次项把 $x$ 的各分量耦合在一起，不能像对偶分解那样独立更新。ADMM 的目标就是：保持乘子法的鲁棒性，同时支持分解。
+
+</Prof>
+
+<Intuition>
+
+一张表看清三者的取舍：
+
+- dual ascent / dual decomposition：**能分解**，但**不稳健**（要求强条件、步长难调）。
+- method of multipliers：**稳健**，但**不能分解**。
+- ADMM（讲义称它为 “robust dual decomposition” 或 “decomposable method of multipliers”）：**两者兼得**。
+
+</Intuition>
+
+<Quiz q="乘子法中，若把对偶更新改成 y^{k+1} = y^k + α(Ax^{k+1} − b)，α ≠ ρ，下面哪条性质会丢失？" options={['x^{k+1} 仍然是 L_ρ(·, y^k) 的最小点', '(x^{k+1}, y^{k+1}) 每步都精确满足 ∇f + Aᵀy = 0', 'L_ρ 仍是等价问题的 Lagrangian', '对偶问题仍无约束']} answer={1} explain="由 ∇ₓL_ρ = 0 得 ∇f(x^{k+1}) + Aᵀ(y^k + ρ(Ax^{k+1} − b)) = 0。只有步长为 ρ 时括号才等于 y^{k+1}，从而每步对偶可行。" />
+
+## ADMM 算法
+
+### 问题形式
+
+ADMM 处理的标准形式（讲义 p.10）：
+
+$$
+\begin{aligned}
+\text{minimize}\quad & f(x)+g(z)\\
+\text{subject to}\quad & Ax+Bz=c
+\end{aligned}
+$$
+
+$f,g$ 都是凸函数，变量分成**两块** $x$ 和 $z$，目标关于这两块**可分**，约束是两块的线性组合。大白话：把一个问题“劈成两半”，每半有自己的目标，只通过一条线性等式联系起来。（注意这里的 $g$ 是目标的第二部分，**不是**对偶函数。）
+
+增广 Lagrangian：
+
+$$
+L_\rho(x,z,y)=f(x)+g(z)+y^T(Ax+Bz-c)+\frac\rho2\|Ax+Bz-c\|_2^2
+$$
+
+### 三步更新
+
+<Def title="ADMM（unscaled form，讲义 p.10）">
+
+$$
+\begin{aligned}
+x^{k+1}&:=\arg\min_x L_\rho(x,z^k,y^k) && \text{// x-minimization}\\
+z^{k+1}&:=\arg\min_z L_\rho(x^{k+1},z,y^k) && \text{// z-minimization}\\
+y^{k+1}&:=y^k+\rho\,(Ax^{k+1}+Bz^{k+1}-c) && \text{// dual update}
+\end{aligned}
+$$
+
+</Def>
+
+<Figure src="L17/p10_f1.png" caption="讲义 p.10：ADMM 的三步更新。与乘子法相比，原来的“对 (x, z) 联合最小化”被拆成先 x 后 z 各最小化一次。" source="图源：课程讲义 L17" />
+
+```text
+算法  ADMM（非缩放形式）
+输入: z⁰, y⁰, ρ > 0
+for k = 0, 1, 2, ...
+    x^{k+1} ← argmin_x  f(x) + (yᵏ)ᵀ(Ax + Bzᵏ − c) + (ρ/2)‖Ax + Bzᵏ − c‖²       # z 固定在旧值
+    z^{k+1} ← argmin_z  g(z) + (yᵏ)ᵀ(Ax^{k+1} + Bz − c) + (ρ/2)‖Ax^{k+1} + Bz − c‖²  # 用刚算出的新 x
+    y^{k+1} ← yᵏ + ρ (A x^{k+1} + B z^{k+1} − c)
+    检查停止准则（见后文“残差与停止准则”）
+```
+
+逐行大白话：
+- **x-步**：把 $z$ 和 $y$ 冻住，只调 $x$。子问题里只有 $f$ 和一个二次项，$g(z^k)$ 是常数，丢掉。
+- **z-步**：把**刚更新好的** $x^{k+1}$ 和 $y^k$ 冻住，只调 $z$。子问题里只有 $g$ 和二次项。
+- **y-步**：和乘子法一模一样，步长 $\rho$。
+
+和乘子法的唯一区别：乘子法要求 $(x^{k+1},z^{k+1})=\arg\min_{x,z}L_\rho(x,z,y^k)$，**两块一起**最小化（这很难，因为二次项把它们耦合了）；ADMM 只做**一遍**“先 x 再 z”的交替最小化就去更新 $y$。这正是 <T zh="交替方向">alternating direction</T> 名字的由来——两块变量**轮流**更新（类似 Gauss–Seidel 迭代）。
+
+<Prof>
+
+教授（11-17 课 00:44–00:46）：和乘子法的区别是原变量分成两块：先固定 $y$ 和 $z$ 更新 $x$，再固定 $y$ 和 $x^{k+1}$ 更新 $z$；对偶更新和乘子法相同，步长是 $\rho$。所谓 “alternating direction”，就是两块原变量交替地更新，另一块保持固定。
+
+</Prof>
+
+<Intuition title="为什么拆成两块就能“分解”">
+
+$f$ 只在 x-步出现，$g$ 只在 z-步出现。实际应用中，常常是 $f$ 很好处理（比如二次函数→解线性方程）、$g$ 也很好处理（比如 $\ell_1$ 范数→软阈值、指示函数→投影），但 $f+g$ 一起就很难。ADMM 让我们每次只面对一个“好处理”的部分。再进一步，如果 $f$ 本身还可分（后面的 consensus 问题），x-步还能拆成 $N$ 个并行子问题。
+
+</Intuition>
+
+下面的交互在同一个小问题上让三种方法赛跑：minimize $\frac12(x-2)^2+g(z)$ s.t. $x+z=1$。在 $(x,z)$ 平面里，可行集是斜线 $x+z=1$，灰色曲线是经过最优点的目标等高线（它与斜线相切）。
+
+<Ch21MethodRace />
+
+观察要点：
+- “g 严格凸”时三者都收敛，但 dual ascent 对 $\alpha$ 敏感（α 太大发散）。
+- “g 线性”时 dual ascent 的 z-子问题 $\inf_z(0.5+y)z=-\infty$，直接失败；乘子法和 ADMM 因为有二次罚项，子问题总有解——这就是讲义说的“乘子法在更一般的条件下收敛（$f$ 不严格凸）”。
+- 乘子法的每一步都“更准”（每步都精确求解了联合最小化），但每步代价高；ADMM 每步只做两次简单最小化，步数可能多一些，但每步便宜、而且可分解。
+
+<Quiz q="ADMM 与 method of multipliers 的主要区别是什么？" options={['ADMM 的对偶步长不是 ρ', 'ADMM 不使用增广 Lagrangian', 'ADMM 把对 (x, z) 的联合最小化换成先 x 后 z 的一遍交替最小化', 'ADMM 只适用于可微函数']} answer={2} explain="ADMM 仍用 L_ρ、仍以 ρ 为对偶步长；区别只是 x、z 交替各最小化一次，而不是联合最小化。" />
+
+## ADMM 的最优性条件
+
+### 条件（讲义 p.11）
+
+对可微的 $f,g$，问题 minimize $f(x)+g(z)$ s.t. $Ax+Bz=c$ 的 KKT 条件是：
+
+$$
+\begin{aligned}
+&\text{primal feasibility:} && Ax+Bz-c=0\\
+&\text{dual feasibility:} && \nabla f(x)+A^Ty=0,\qquad \nabla g(z)+B^Ty=0
+\end{aligned}
+$$
+
+大白话：Lagrangian 关于 $x$ 和 $z$ **可分**，所以“对原变量梯度为零”拆成了两条，一条管 $x$、一条管 $z$。
+
+<Figure src="pages/L17/p11.png" caption="讲义 p.11：ADMM 的最优性条件；z-步之后第二条 dual feasibility 精确成立，primal feasibility 和第一条 dual feasibility 在 k → ∞ 时达到。" source="图源：课程讲义 L17" />
+
+### z-步保证第二条对偶可行性
+
+<Steps title="由 z-步推出 ∇g(z^{k+1}) + Bᵀy^{k+1} = 0" steps={[
+  {text:'z^{k+1} 最小化 L_ρ(x^{k+1}, z, y^k)，所以对 z 的梯度为零。L_ρ 中含 z 的项：g(z)、yᵀBz、罚项：', math:'0=\\nabla g(z^{k+1})+B^Ty^k+\\rho B^T(Ax^{k+1}+Bz^{k+1}-c)'},
+  {text:'把 Bᵀ 提出来：', math:'0=\\nabla g(z^{k+1})+B^T\\big(y^k+\\rho(Ax^{k+1}+Bz^{k+1}-c)\\big)'},
+  {text:'括号里正好是 y-步的结果（这又是“步长取 ρ”的功劳）：', math:'0=\\nabla g(z^{k+1})+B^Ty^{k+1}'},
+  {text:'结论（讲义原话）：有了 ADMM 的对偶更新，(x^{k+1}, z^{k+1}, y^{k+1}) 满足第二条 dual feasibility；primal feasibility 和第一条 dual feasibility 在 k → ∞ 时达到。', math:'\\text{第二条每步精确成立}'}
+]} />
+
+### x-步为什么只能“渐近”满足第一条（补充，易错）
+
+为什么讲义说第一条（$\nabla f+A^Ty=0$）要到极限才成立？做同样的推导就知道了：
+
+<Steps title="x-步的对偶残差（补充推导）" steps={[
+  {text:'x^{k+1} 最小化 L_ρ(x, z^k, y^k)。注意这里用的是旧的 z^k：', math:'0=\\nabla f(x^{k+1})+A^Ty^k+\\rho A^T(Ax^{k+1}+Bz^k-c)'},
+  {text:'想凑出 y^{k+1} = y^k + ρ(Ax^{k+1} + Bz^{k+1} − c)，就得把 Bz^k 写成 Bz^{k+1} + B(z^k − z^{k+1})：', math:'0=\\nabla f(x^{k+1})+A^T\\underbrace{\\big(y^k+\\rho(Ax^{k+1}+Bz^{k+1}-c)\\big)}_{y^{k+1}}+\\rho A^TB(z^k-z^{k+1})'},
+  {text:'移项得到：', math:'\\nabla f(x^{k+1})+A^Ty^{k+1}=\\rho A^TB(z^{k+1}-z^k)'},
+  {text:'右边记作 s^{k+1}，叫 dual residual（对偶残差）。只有当 z 不再变化（z^{k+1} − z^k → 0）时它才趋于零。原因就是 x-步看到的是“过时的” z^k——这正是交替（而不是联合）最小化的代价。', math:'s^{k+1}=\\rho A^TB(z^{k+1}-z^k)'}
+]} />
+
+<Warn>
+
+课堂上有一句话听起来像“$x$ 和 $y$ 也同样满足第一条对偶可行性”，严格说是错的：第一条每步都差一个 $s^{k+1}=\rho A^TB(z^{k+1}-z^k)$，**只在极限下**为零。考试时以讲义 p.11 为准：“second dual feasibility 每步成立；primal and first dual feasibility are achieved as $k\to\infty$”。
+
+</Warn>
+
+<Exam>
+
+能独立写出：（1）ADMM 的三条最优性条件；（2）由 z-步推出 $\nabla g(z^{k+1})+B^Ty^{k+1}=0$ 的两行推导；（3）说明为什么第一条只能渐近成立。这和乘子法那页是同一个套路：**对子问题求梯度 = 0，把括号凑成 $y^{k+1}$**。
+
+</Exam>
+
+<Quiz q="ADMM 的 z-步之后，哪个条件在每一步都精确成立？" options={['Ax + Bz − c = 0', '∇f(x^{k+1}) + Aᵀy^{k+1} = 0', '∇g(z^{k+1}) + Bᵀy^{k+1} = 0', '三条都只能渐近成立']} answer={2} explain="对 z-子问题求梯度为零，括号里正好凑出 y^{k+1}。第一条对偶可行性差一个 ρAᵀB(z^{k+1} − z^k)，原可行性也只是渐近成立。" />
+
+## 缩放形式 Scaled form
+
+### 用 u = y/ρ 改写
+
+讲义 p.12 定义 <T zh="缩放对偶变量">scaled dual variable</T>
+
+$$
+u=\frac1\rho\,y
+$$
+
+并把增广 Lagrangian 改写成一个“完全平方”的形式：
+
+$$
+L_\rho(x,z,y)=f(x)+g(z)+\frac\rho2\|Ax+Bz-c+u\|_2^2-\frac\rho2\|u\|_2^2
+$$
+
+<MathNote title="配方（completing the square）">
+
+一维的配方：$ay+\frac\rho2r^2$ 想写成 $\frac\rho2(r+\text{something})^2$。因为 $\frac\rho2(r+u)^2=\frac\rho2r^2+\rho ur+\frac\rho2u^2$，所以只要令 $\rho u=a$ 即 $u=a/\rho$，就有 $ar+\frac\rho2r^2=\frac\rho2(r+u)^2-\frac\rho2u^2$。向量版本完全相同，只是把乘法换成内积。
+
+</MathNote>
+
+<Steps title="验证缩放形式的恒等式（可能考）" steps={[
+  {text:'记残差 r = Ax + Bz − c。我们要证的只是线性项 + 二次项这部分：', math:'y^Tr+\\frac\\rho2\\|r\\|_2^2\\ \\overset{?}{=}\\ \\frac\\rho2\\|r+u\\|_2^2-\\frac\\rho2\\|u\\|_2^2'},
+  {text:'展开右边第一项 ‖r + u‖² = ‖r‖² + 2uᵀr + ‖u‖²：', math:'\\frac\\rho2\\|r+u\\|_2^2=\\frac\\rho2\\|r\\|_2^2+\\rho u^Tr+\\frac\\rho2\\|u\\|_2^2'},
+  {text:'减去 (ρ/2)‖u‖²，它刚好抵消：', math:'\\frac\\rho2\\|r+u\\|_2^2-\\frac\\rho2\\|u\\|_2^2=\\frac\\rho2\\|r\\|_2^2+\\rho u^Tr'},
+  {text:'代入 u = y/ρ，ρuᵀr = yᵀr，与左边相同。证毕。', math:'\\rho u^Tr=y^Tr\\quad\\Rightarrow\\quad \\text{两式相等}'}
+]} />
+
+### 缩放形式的算法
+
+在 x-步里，$-\frac\rho2\|u\|^2$ 与 $x$ 无关（是常数），$g(z^k)$ 也是常数，都可以丢掉；z-步同理。于是三步更新变得非常简洁：
+
+<Def title="ADMM（scaled form，讲义 p.12）">
+
+$$
+\begin{aligned}
+x^{k+1}&:=\arg\min_x\Big(f(x)+\frac\rho2\|Ax+Bz^k-c+u^k\|_2^2\Big)\\
+z^{k+1}&:=\arg\min_z\Big(g(z)+\frac\rho2\|Ax^{k+1}+Bz-c+u^k\|_2^2\Big)\\
+u^{k+1}&:=u^k+\big(Ax^{k+1}+Bz^{k+1}-c\big)
+\end{aligned}
+$$
+
+</Def>
+
+<Figure src="L17/p12_f1.png" caption="讲义 p.12：scaled form 的三步更新。线性项被吸收进平方项，对偶更新里不再出现 ρ。" source="图源：课程讲义 L17" />
+
+为什么 u-步没有 $\rho$？把非缩放形式的 y-步两边除以 $\rho$：$\frac{y^{k+1}}\rho=\frac{y^k}\rho+(Ax^{k+1}+Bz^{k+1}-c)$，即 $u^{k+1}=u^k+r^{k+1}$。大白话：$u$ 就是**历次残差的累加**——如果 $u^0=0$，则 $u^k=\sum_{j=1}^kr^j$，像控制里的“积分项”，残差一直偏向一边，$u$ 就越积越大，把后续迭代往可行方向推。
+
+```text
+算法  ADMM（缩放形式）
+输入: z⁰, u⁰, ρ > 0
+for k = 0, 1, 2, ...
+    x^{k+1} ← argmin_x  f(x) + (ρ/2)‖Ax + Bzᵏ − c + uᵏ‖²
+    z^{k+1} ← argmin_z  g(z) + (ρ/2)‖Ax^{k+1} + Bz − c + uᵏ‖²
+    u^{k+1} ← uᵏ + (A x^{k+1} + B z^{k+1} − c)
+```
+
+<Prof>
+
+教授（11-17 课 00:55–00:59）：把 $y$ 换成 $u=y/\rho$，代进去验证即可看出两种写法等价。x、z 子问题里的线性项被 $u$ 吸收，只剩与各自变量相关的部分。对偶更新 $u^{k+1}=u^k+r^{k+1}$ 形式更简单，而且不再显式含 $\rho$。这种形式在处理约束为指示函数这类问题时更方便，后面的例子会用到。
+
+</Prof>
+
+<Quiz q="缩放形式中，若 y^k = (2, −4)、ρ = 2，则 u^k 是多少？" options={['(4, −8)', '(1, −2)', '(2, −4)', '(0.5, −0.25)']} answer={1} explain="u = y/ρ = (2, −4)/2 = (1, −2)。" />
+
+## 收敛性
+
+<Thm title="ADMM 收敛（讲义 p.13）">
+
+**假设**：
+
+1. $f,g$ 是 convex、closed、proper 函数（等价于：它们的 epigraph 是闭的非空凸集）；
+2. 未增广的 Lagrangian $L_0(x,z,y)=f(x)+g(z)+y^T(Ax+Bz-c)$ 有一个 <T zh="鞍点">saddle point</T>。
+
+**结论**：ADMM 收敛，即
+
+$$
+Ax^k+Bz^k-c\to 0\qquad(\text{iterates approach feasibility}),\qquad f(x^k)+g(z^k)\to p^\star\qquad(\text{objective approaches optimal value})
+$$
+
+</Thm>
+
+大白话：条件非常宽——$f,g$ 不需要可微、不需要严格凸，甚至可以取 $+\infty$（例如指示函数），也**不需要对 ρ 做任何限制**（任意 $\rho>0$ 都行）。结论是残差趋于零、目标值趋于最优值。
+
+<MathNote title="closed、proper、saddle point 是什么">
+
+- **closed（闭）**：所有下水平集 $\{x\mid f(x)\le\alpha\}$ 都是闭集；等价地，epigraph $\{(x,t)\mid f(x)\le t\}$ 是闭集。大白话：函数图像“没有缺口”，不会在边界上突然跳上去又取不到。
+- **proper（真）**：$f$ 从不取 $-\infty$，且有效定义域 $\operatorname{dom}f=\{x\mid f(x)\lt+\infty\}$ 非空。大白话：不是“处处 $+\infty$”的废函数，也不会无限往下掉。
+- **saddle point（鞍点）**：存在 $(x^\star,z^\star,y^\star)$ 使得对所有 $x,z,y$，
+
+$$
+L_0(x^\star,z^\star,y)\le L_0(x^\star,z^\star,y^\star)\le L_0(x,z,y^\star)
+$$
+
+  即在 $(x,z)$ 方向它是最小点、在 $y$ 方向它是最大点。第 8 章讲过：Lagrangian 有鞍点 $\iff$ 强对偶成立且原始、对偶最优解都存在。所以这条假设的意思就是“问题有解，且强对偶成立”。
+
+</MathNote>
+
+<Prof>
+
+教授（11-17 课 01:00–01:02）：凸、闭、真的假设保证 epigraph 是闭的非空凸集；再假设 $L_0$ 有鞍点，ADMM 就收敛到原可行，目标值收敛到最优值。
+
+</Prof>
+
+<Warn>
+
+讲义只给了“收敛”的结论，没有给收敛速度，也没有说迭代点 $x^k$ 本身一定收敛。实践中 ADMM 通常很快达到“中等精度”，但要达到很高精度可能很慢——这也是它适合机器学习（不需要 $10^{-10}$ 精度）的原因之一（补充）。
+
+</Warn>
+
+<Quiz q="以下哪一项不是讲义中 ADMM 收敛定理的假设？" options={['f, g 是凸、闭、真函数', '未增广 Lagrangian L₀ 有鞍点', 'f, g 可微且严格凸', '（以上都是假设）']} answer={2} explain="ADMM 的收敛不需要可微或严格凸，这正是它“鲁棒”的地方。可微只是为了在 p.11 写出简单的梯度形式最优性条件。" />
+
+## 残差与停止准则（补充）
+
+讲义和课堂都没有讲停止准则，但实际运行 ADMM 时必须知道“什么时候停”，而且下面的交互要用到，所以这里按 Boyd 等人的 ADMM 综述（讲义参考文献 10）做个简短补充。**这一节不在讲义里，考试以讲义为准。**
+
+上一节的推导自然给出两个残差：
+
+$$
+\underbrace{r^{k+1}=Ax^{k+1}+Bz^{k+1}-c}_{\text{primal residual：违反 primal feasibility 多少}},\qquad \underbrace{s^{k+1}=\rho A^TB(z^{k+1}-z^k)}_{\text{dual residual：违反第一条 dual feasibility 多少}}
+$$
+
+收敛时两者都趋于 0（第二条 dual feasibility 每步自动满足，不用检查）。常用的停止准则：
+
+$$
+\|r^k\|_2\le\epsilon^{\text{pri}},\qquad \|s^k\|_2\le\epsilon^{\text{dual}}
+$$
+
+其中阈值通常取“绝对 + 相对”容差，例如 $\epsilon^{\text{pri}}=\sqrt{p}\,\epsilon^{\text{abs}}+\epsilon^{\text{rel}}\max\{\|Ax^k\|,\|Bz^k\|,\|c\|\}$，$\epsilon^{\text{dual}}=\sqrt{n}\,\epsilon^{\text{abs}}+\epsilon^{\text{rel}}\|A^Ty^k\|$。
+
+**ρ 怎么影响收敛？** 从公式看：
+- $\rho$ **大**：罚项强，迭代被狠狠拉向可行集，$r$ 下降快；但 $s=\rho A^TB(\cdots)$ 带一个大系数 $\rho$，dual residual 偏大，且 $z$ 每步挪得少。
+- $\rho$ **小**：罚项弱，更关注目标函数，$s$ 小但 $r$ 下降慢。
+
+所以 ρ 太大太小都慢，迭代数对 ρ 呈 U 形。下面的交互用 lasso 问题（见本章最后一节）演示：
+
+<Ch21RhoResiduals />
+
+<Intuition>
+
+实际软件常用 “residual balancing”：如果 $\|r\|$ 比 $\|s\|$ 大很多（比如 10 倍），就把 $\rho$ 调大；反之调小。改 $\rho$ 时缩放形式的 $u=y/\rho$ 要同步重新缩放。这些都是工程技巧，了解即可。
+
+</Intuition>
+
+## 应用一：Consensus 优化（分布式训练）
+
+### 问题
+
+讲义 p.14 的问题：
+
+$$
+\text{minimize}\quad\sum_{i=1}^N f_i(x),\qquad x\in\mathbb{R}^n
+$$
+
+注意每个 $f_i$ 都作用在**同一个**变量 $x$ 上（区别于前面可分的 $\sum_if_i(x_i)$）。例子：$f_i$ 是第 $i$ 块训练数据上的损失函数，$x$ 是模型参数。
+
+<Prof>
+
+教授（11-17 课 01:08–01:13）：这类问题理论上叫 consensus optimization，实践中对应大规模神经网络训练：每块 GPU 持有同一个模型，但用不同的数据训练，参数是同一组变量。大语言模型的参数数量巨大，每块 GPU 加载同一模型、不同数据集，全局目标就是所有 GPU 上的损失之和在同一组参数上的最小化。
+
+</Prof>
+
+### 改写成 ADMM 形式
+
+技巧：给每个 $f_i$ 发一份**自己的副本** $x_i$（<T zh="局部变量">local variable</T>），再引入一个 <T zh="全局变量">global variable</T> $z$，要求所有副本都等于它：
+
+$$
+\begin{aligned}
+\text{minimize}\quad & \sum_{i=1}^N f_i(x_i)\\
+\text{subject to}\quad & x_i-z=0,\qquad i=1,\dots,N
+\end{aligned}
+$$
+
+约束 $x_i-z=0$ 叫 <T zh="一致性约束 / 共识约束">consistency / consensus constraints</T>。现在目标关于 $(x_1,\dots,x_N)$ **可分**，正好是 ADMM 的 “$f(x)+g(z)$” 形式（$f(x)=\sum_if_i(x_i)$，$g(z)=0$，约束 $x-[z;\dots;z]=0$）。
+
+增广 Lagrangian（每条约束 $x_i-z=0$ 有自己的乘子 $y_i\in\mathbb{R}^n$）：
+
+$$
+L_\rho(x,z,y)=\sum_{i=1}^N\Big(f_i(x_i)+y_i^T(x_i-z)+\frac\rho2\|x_i-z\|_2^2\Big)
+$$
+
+### 三步更新（讲义 p.15）
+
+$$
+\begin{aligned}
+x_i^{k+1}&:=\arg\min_{x_i}\Big(f_i(x_i)+y_i^{kT}(x_i-z^k)+\frac\rho2\|x_i-z^k\|_2^2\Big),\qquad i=1,\dots,N\\
+z^{k+1}&:=\frac1N\sum_{i=1}^N\Big(x_i^{k+1}+\frac1\rho y_i^k\Big)\\
+y_i^{k+1}&:=y_i^k+\rho\,(x_i^{k+1}-z^{k+1}),\qquad i=1,\dots,N
+\end{aligned}
+$$
+
+x-步：$L_\rho$ 关于 $x_1,\dots,x_N$ 完全可分（罚项是 $\sum_i\|x_i-z\|^2$，没有交叉项！），所以 $N$ 个 $x_i$ **并行**更新。z-步有闭式解：
+
+<Steps title="z-更新的推导" steps={[
+  {text:'L_ρ 中与 z 有关的项（fᵢ(xᵢ) 与 z 无关，丢掉）：', math:'\\sum_{i=1}^N\\Big(-y_i^Tz+\\frac\\rho2\\|x_i-z\\|_2^2\\Big)'},
+  {text:'对 z 求梯度并令其为零（‖xᵢ − z‖² 对 z 的梯度是 −2(xᵢ − z)）：', math:'-\\sum_{i}y_i-\\rho\\sum_{i}(x_i-z)=0'},
+  {text:'整理：ρ N z = ρ Σxᵢ + Σyᵢ，两边除以 ρN：', math:'z^{k+1}=\\frac1N\\sum_{i=1}^N\\Big(x_i^{k+1}+\\frac1\\rho y_i^k\\Big)'}
+]} />
+
+### 关键事实：Σᵢ yᵢᵏ = 0，算法大幅简化
+
+<Steps title="证明 Σᵢ yᵢ^{k+1} = 0" steps={[
+  {text:'把 N 条 y-更新加起来：', math:'\\sum_i y_i^{k+1}=\\sum_i y_i^k+\\rho\\Big(\\sum_i x_i^{k+1}-Nz^{k+1}\\Big)'},
+  {text:'由 z-步，Nz^{k+1} = Σᵢ xᵢ^{k+1} + (1/ρ)Σᵢ yᵢ^k，代入：', math:'\\sum_i y_i^{k+1}=\\sum_i y_i^k+\\rho\\Big(-\\frac1\\rho\\sum_i y_i^k\\Big)'},
+  {text:'两项抵消。所以从第 1 步起（不管初值），对偶变量之和永远为零：', math:'\\sum_{i=1}^N y_i^{k+1}=0'},
+  {text:'于是 z-步里的 (1/ρ)Σyᵢ 消失，z 就是 xᵢ 的平均值，记为 x̄：', math:'z^{k+1}=\\frac1N\\sum_{i=1}^Nx_i^{k+1}=\\bar x^{k+1}'}
+]} />
+
+把 $z^k=\bar x^k$ 代回去，$z$ 就不必单独存了，得到讲义 p.16 的简化算法：
+
+<Def title="Consensus ADMM（简化形式，讲义 p.16）">
+
+$$
+\begin{aligned}
+x_i^{k+1}&:=\arg\min_{x_i}\Big(f_i(x_i)+y_i^{kT}(x_i-\bar x^k)+\frac\rho2\|x_i-\bar x^k\|_2^2\Big)\\
+y_i^{k+1}&:=y_i^k+\rho\,(x_i^{k+1}-\bar x^{k+1})
+\end{aligned}
+\qquad\text{where}\quad \bar x^k=\frac1N\sum_{i=1}^Nx_i^k
+$$
+
+</Def>
+
+<Figure src="L17/p16_f2.png" caption="讲义 p.16：每轮迭代 gather xᵢᵏ 求平均 x̄ᵏ → scatter x̄ᵏ 给各处理器 → 各处理器本地并行更新 yᵢ 和 xᵢ。" source="图源：课程讲义 L17" />
+
+```text
+算法  Consensus ADMM（N 个 worker + 1 个参数服务器）
+初始化: y_i⁰ = 0（满足 Σ y_i = 0），x_i⁰ 任意，x̄⁰ = 平均
+for k = 0, 1, 2, ...
+    worker i（并行）: x_i^{k+1} ← argmin f_i(x_i) + (y_iᵏ)ᵀ(x_i − x̄ᵏ) + (ρ/2)‖x_i − x̄ᵏ‖²
+    服务器: gather 所有 x_i^{k+1}，求平均 x̄^{k+1}，scatter 给每个 worker
+    worker i（并行）: y_i^{k+1} ← y_iᵏ + ρ (x_i^{k+1} − x̄^{k+1})
+```
+
+大白话：每个 worker 在“自己的数据损失”和“别离大家的平均太远”之间权衡（$\frac\rho2\|x_i-\bar x\|^2$ 是把它往平均拉的弹簧，$y_i$ 记录它历来偏离平均有多少，起“纠偏”作用）。服务器唯一的工作就是**求平均**，传输的只是一个参数向量——这就是讲义开头说的“只传递相对较小的消息”。
+
+<Warn>
+
+讲义 p.16 列的顺序是“gather → scatter → 更新 $y_i$ → 更新 $x_i$”，而公式里 $y_i^{k+1}$ 要用 $\bar x^{k+1}$。两者并不矛盾：讲义的列表是从“收集上一轮的 $x_i$”开始数的一轮；上面伪代码是从 x-步开始数的。考试时以公式为准。
+
+</Warn>
+
+<Ch21Consensus />
+
+从交互里能看到两件事：
+- $\bar x$ 收敛到的是**加权**平均（$x^\star=\sum_iw_ia_i/\sum_iw_i$，令 $\sum_i\nabla f_i(x)=0$ 可得），不是目标点的简单平均——ADMM 解的是原问题 minimize $\sum_if_i(x)$，而不只是“求个平均”。
+- 收敛时 $y_i=-\nabla f_i(x^\star)=w_i(a_i-x^\star)$（由 x-步的最优性条件），像四股拉力，$\sum_iy_i=0$ 就是“合力为零”，也就是 $\sum_i\nabla f_i(x^\star)=0$——原问题的最优性条件。
+
+<Prof>
+
+教授（11-17 课 01:35–01:37）：每个处理器（比如 GPU）负责更新自己的 $x_i$ 和 $y_i$；中央节点收集所有 $x_i$，求平均得到 $\bar x$，再分发给各处理器。多块 GPU 各自处理不同数据，得到局部参数 $x_i$，中央节点平均再分发——这就是早期数据并行训练（data parallel training）的基本思想。
+
+</Prof>
+
+<Exam>
+
+Consensus 部分的考点：（1）把 $\sum_if_i(x)$ 改写成局部变量 + 全局变量 + 一致性约束；（2）写出 $L_\rho$ 和三步更新；（3）推导 z-步闭式解；（4）证明 $\sum_iy_i^k=0$ 并得到简化形式 $z^k=\bar x^k$；（5）描述 gather / average / scatter 的分布式流程。
+
+</Exam>
+
+<Quiz q="consensus ADMM 中，为什么 z^{k+1} 可以直接取 x̄^{k+1}？" options={['因为 ρ 很大', '因为 z-步公式中的 (1/ρ)Σᵢyᵢᵏ 恒为零（Σᵢyᵢᵏ = 0）', '因为 fᵢ 都相同', '这是一个近似']} answer={1} explain="把 y-更新求和，并代入 z-步公式，可得 Σᵢ yᵢ^{k+1} = 0，于是 z^{k+1} = (1/N)Σᵢ xᵢ^{k+1}，这是精确等式不是近似。" />
+
+## 应用二：一般约束凸优化（投影）
+
+讲义 p.17（课上留到下一讲，未展开讲解，但属于讲义内容）：
+
+$$
+\text{minimize}\ f(x)\qquad\text{subject to}\ x\in\mathcal C
+$$
+
+$\mathcal C$ 是凸集。技巧：用集合的 <T zh="指示函数">indicator function</T> 把约束搬进目标：
+
+$$
+g(z)=I_{\mathcal C}(z)=\begin{cases}0,& z\in\mathcal C\\ +\infty,&\text{otherwise}\end{cases}
+$$
+
+大白话：在集合里不罚，出了集合罚无穷大——等于不允许出去。于是原问题等价于 ADMM 形式
+
+$$
+\text{minimize}\ f(x)+g(z)\qquad\text{subject to}\ x-z=0
+$$
+
+（$A=I$，$B=-I$，$c=0$。$g$ 取 $+\infty$ 值，不可微——但收敛定理允许！这就是讲义 p.9 “$f$ 取值 $+\infty$” 的用武之地。）
+
+<Def title="一般约束问题的 ADMM（scaled form，讲义 p.17）">
+
+$$
+\begin{aligned}
+x^{k+1}&:=\arg\min_x\Big(f(x)+\frac\rho2\|x-z^k+u^k\|_2^2\Big)\\
+z^{k+1}&:=\Pi_{\mathcal C}\big(x^{k+1}+u^k\big)\\
+u^{k+1}&:=u^k+x^{k+1}-z^{k+1}
+\end{aligned}
+$$
+
+其中 $\Pi_{\mathcal C}(v)=\arg\min_{w\in\mathcal C}\|w-v\|_2^2$ 是到 $\mathcal C$ 的欧氏 <T zh="投影">projection</T>。
+
+</Def>
+
+<Steps title="为什么 z-步是投影" steps={[
+  {text:'套 scaled form 的 z-步，A = I、B = −I、c = 0：', math:'z^{k+1}=\\arg\\min_z\\Big(I_{\\mathcal C}(z)+\\frac\\rho2\\|x^{k+1}-z+u^k\\|_2^2\\Big)'},
+  {text:'z 在 𝒞 外时目标为 +∞，不可能是最小点，所以只在 𝒞 内找；在 𝒞 内指示函数为 0：', math:'z^{k+1}=\\arg\\min_{z\\in\\mathcal C}\\frac\\rho2\\|z-(x^{k+1}+u^k)\\|_2^2'},
+  {text:'“在 𝒞 里找离 v = x^{k+1} + u^k 最近的点”，正是投影的定义（ρ/2 不影响 argmin）：', math:'z^{k+1}=\\Pi_{\\mathcal C}(x^{k+1}+u^k)'}
+]} />
+
+大白话：x-步只管目标 $f$（加一个把 $x$ 拉向 $z-u$ 的弹簧），z-步只管约束（把点投影回集合）。这正是教授说的“scaled form 在约束为指示函数时更方便”。很多集合的投影非常便宜：盒子 $[l,u]$ 就是逐坐标截断，球就是缩放到半径，非负象限就是把负数变 0。
+
+## 应用三：Exchange 问题
+
+讲义 p.18（同样未在课上展开）：
+
+$$
+\text{minimize}\ \sum_{i=1}^Nf_i(x_i)\qquad\text{subject to}\ \sum_{i=1}^Nx_i=0
+$$
+
+例：$N$ 个 agent 交换 $n$ 种商品，$x_i\in\mathbb{R}^n$ 是 agent $i$ 的净交易量（正为买入、负为卖出），$f_i$ 是它的成本；约束说“市场出清”：所有人的净交易加起来为零。把 $x=(x_1,\dots,x_N)$ 看成一个长向量，约束就是 $x\in\mathcal C=\{x\in\mathbb{R}^{nN}\mid x_1+\cdots+x_N=0\}$，正好是上一节的“一般约束”形式。
+
+<Def title="Exchange 问题的 ADMM（scaled form，讲义 p.18）">
+
+$$
+\begin{aligned}
+x_i^{k+1}&:=\arg\min_{x_i}\Big(f_i(x_i)+\frac\rho2\|x_i-x_i^k+\bar x^k+u^k\|_2^2\Big)\\
+u^{k+1}&:=u^k+\bar x^{k+1}
+\end{aligned}
+\qquad\text{where}\quad \bar x^k=\frac1N\sum_{i=1}^Nx_i^k
+$$
+
+</Def>
+
+讲义的说明：x-更新可以对 $i=1,\dots,N$ **独立并行**进行；u-更新需要 gather 所有 $x_i^{k+1}$ 求平均，再把 $\bar x^{k+1}+u^{k+1}$ broadcast 回各处理器。
+
+<Reveal label="补充：从“一般约束”形式推出这个算法">
+
+1. 到 $\mathcal C$ 的投影很简单：每块减去各块的平均，$\Pi_{\mathcal C}(v)_i=v_i-\bar v$（这样各块之和恰好为 0，且是最近的）。
+2. z-步：$z_i^{k+1}=(x_i^{k+1}+u_i^k)-\overline{(x^{k+1}+u^k)}$。
+3. u-步：$u_i^{k+1}=u_i^k+x_i^{k+1}-z_i^{k+1}=\bar x^{k+1}+\bar u^k$。右边与 $i$ 无关，所以所有 $u_i$ 都相同，记作 $u^{k+1}$，并且 $u^{k+1}=u^k+\bar x^{k+1}$——这就是第二行。
+4. 代回 z-步得 $z_i^{k+1}=x_i^{k+1}-\bar x^{k+1}$。于是 x-步里的 $x_i-z_i^k+u^k=x_i-x_i^k+\bar x^k+u^k$——这就是第一行。
+
+经济学解释（补充）：$\rho u$ 收敛到商品的**均衡价格**，$\bar x$ 是“超额需求”，u-更新就是“需求大于供给就涨价”——又一次看到对偶变量 = 价格。
+
+</Reveal>
+
+<Quiz q="一般约束 ADMM（g 为 𝒞 的指示函数）中，z-步做的是什么？" options={['对 f 做一步梯度下降', '把 x^{k+1} + u^k 投影到 𝒞 上', '求所有 xᵢ 的平均', '求解一个线性方程组']} answer={1} explain="argmin_z I_𝒞(z) + (ρ/2)‖x^{k+1} − z + u^k‖² 就是在 𝒞 里找离 x^{k+1} + u^k 最近的点，即欧氏投影 Π_𝒞(x^{k+1} + u^k)。" />
+
+## 应用四：Lasso（补充例子）
+
+讲义没有这个例子，但它是 ADMM 最经典的演示，上面“调 ρ”的交互用的就是它，所以简单交代一下。Lasso 问题：
+
+$$
+\text{minimize}\ \frac12\|Dx-d\|_2^2+\lambda\|x\|_1
+$$
+
+第一项是最小二乘拟合，第二项 $\|x\|_1=\sum_j|x_j|$ 鼓励解**稀疏**（很多分量恰好为 0）。$\|x\|_1$ 不可微，难以直接用梯度法。ADMM 形式：令 $f(x)=\frac12\|Dx-d\|^2$，$g(z)=\lambda\|z\|_1$，约束 $x-z=0$。scaled form 三步：
+
+$$
+\begin{aligned}
+x^{k+1}&:=(D^TD+\rho I)^{-1}\big(D^Td+\rho(z^k-u^k)\big)\\
+z^{k+1}&:=S_{\lambda/\rho}\big(x^{k+1}+u^k\big)\\
+u^{k+1}&:=u^k+x^{k+1}-z^{k+1}
+\end{aligned}
+$$
+
+- x-步：二次函数的最小化，对 $\frac12\|Dx-d\|^2+\frac\rho2\|x-z^k+u^k\|^2$ 求梯度令其为零即得一个线性方程组。
+- z-步：$S_\kappa(v)$ 是逐分量的 <T zh="软阈值">soft thresholding</T>：$S_\kappa(v)=\operatorname{sign}(v)\max\{|v|-\kappa,0\}$——绝对值小于 $\kappa$ 的直接变成 0，其余向 0 收缩 $\kappa$。这就是 $\ell_1$ 产生稀疏解的机制。
+
+<MathNote title="为什么 z-步是软阈值（一维）">
+
+$\arg\min_z\ \lambda|z|+\frac\rho2(z-v)^2$。$z\gt0$ 时求导 $\lambda+\rho(z-v)=0$，$z=v-\lambda/\rho$，需要 $v\gt\lambda/\rho$；$z\lt0$ 时 $z=v+\lambda/\rho$，需要 $v\lt-\lambda/\rho$；其余情况（$|v|\le\lambda/\rho$）由第 14 章的 $0\in\partial(\cdot)$ 得 $z=0$。合起来就是 $S_{\lambda/\rho}(v)$。
+
+</MathNote>
+
+“可微的难题交给 x-步、不可微的部分交给 z-步”，每一步都有闭式解——这是 ADMM 在机器学习中流行的根本原因。
+
+## 小结
+
+<Summary>
+
+- **dual ascent**：$x^{k+1}=\arg\min_xL(x,y^k)$，$y^{k+1}=y^k+\alpha^k(Ax^{k+1}-b)$，因为 $\nabla g(y)=A\tilde x-b$。需要 argmin 存在唯一、步长要调。
+- **dual decomposition**：$f$ 可分 ⇒ $L$ 可分 ⇒ x-步拆成 $N$ 个并行子问题；scatter $y$、gather $A_ix_i$，对偶变量负责协调。
+- **method of multipliers**：$L_\rho=f+y^T(Ax-b)+\frac\rho2\|Ax-b\|^2$，对偶步长取 $\rho$，保证每步 $\nabla f(x^{k+1})+A^Ty^{k+1}=0$。更鲁棒，但罚项耦合变量、不能分解。
+- **ADMM**：minimize $f(x)+g(z)$ s.t. $Ax+Bz=c$；x-步、z-步交替各一次，再 $y^{k+1}=y^k+\rho(Ax^{k+1}+Bz^{k+1}-c)$。兼具鲁棒与可分解。
+- **最优性**：z-步后 $\nabla g(z^{k+1})+B^Ty^{k+1}=0$ 每步成立；primal feasibility 与 $\nabla f+A^Ty=0$ 渐近成立（差 $s^{k+1}=\rho A^TB(z^{k+1}-z^k)$）。
+- **scaled form**：$u=y/\rho$，子问题变成 $f+\frac\rho2\|\cdot+u\|^2$，$u^{k+1}=u^k+r^{k+1}$（不含 $\rho$）。
+- **收敛**：$f,g$ 凸闭真 + $L_0$ 有鞍点 ⇒ $r^k\to0$，$f(x^k)+g(z^k)\to p^\star$。
+- **应用**：consensus（$x_i-z=0$，$\sum_iy_i=0$ ⇒ $z=\bar x$，gather/average/scatter = 数据并行训练）；一般约束（z-步 = 投影）；exchange（$u^{k+1}=u^k+\bar x^{k+1}$）。
+
+</Summary>
+
+<Quiz q="对 min f(x) s.t. Ax = b 用 dual ascent，若 f(x) = cᵀx（线性函数），最可能出现什么问题？" options={['x-步 argmin 往往不存在（L 关于 x 无下界）', '对偶问题变成有约束', '收敛特别快', 'y-步无法计算']} answer={0} explain="L(x, y) = (c + Aᵀy)ᵀx − yᵀb 关于 x 线性，除非 c + Aᵀy = 0，否则 inf = −∞，x-步无解。增广 Lagrangian 加了二次项后子问题就有解，这是乘子法 / ADMM 更鲁棒的原因。" />
+
+<Quiz q="ADMM 中对偶更新的步长为什么是 ρ？" options={['这是经验选择，任何正数都一样', '为了让 z-步之后 ∇g(z^{k+1}) + Bᵀy^{k+1} = 0 精确成立', '为了让 primal residual 每步为零', '为了让 L_ρ 变得可分']} answer={1} explain="对 z-子问题求梯度为零，得到 ∇g(z^{k+1}) + Bᵀ(y^k + ρ(Ax^{k+1} + Bz^{k+1} − c)) = 0；只有步长取 ρ，括号才等于 y^{k+1}。" />
+
+<Quiz q="在 consensus ADMM 中，中心节点每轮需要做的计算是？" options={['求解所有 fᵢ 的联合最小化', '对收集到的 xᵢ 求平均并广播', '更新所有 yᵢ', '计算每个 fᵢ 的梯度']} answer={1} explain="简化后的算法里，中心节点只需 gather xᵢ、计算平均 x̄ 并 scatter；xᵢ 和 yᵢ 的更新都在各 worker 本地并行完成。" />
+
+<Quiz q="把非缩放 ADMM 改写成缩放形式时，下面哪个恒等式是关键？" options={['yᵀr + (ρ/2)‖r‖² = (ρ/2)‖r + u‖² − (ρ/2)‖u‖²，u = y/ρ', '‖r + u‖² = ‖r‖² + ‖u‖²', 'yᵀr = ρ‖r‖²', 'L_ρ = L_0']} answer={0} explain="展开 (ρ/2)‖r + u‖² = (ρ/2)‖r‖² + ρuᵀr + (ρ/2)‖u‖²，再减 (ρ/2)‖u‖²，而 ρuᵀr = yᵀr。" />

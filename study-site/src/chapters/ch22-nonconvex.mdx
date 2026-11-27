@@ -1,0 +1,380 @@
+import { Ch22BranchBound, Ch22LocalSearch, Ch22SCP } from '../widgets/lazy.jsx'
+
+<Warn title="本讲不在期末考试范围内">
+
+官方公告：期末考试范围是 **all materials except Lecture Slide 18**。教授在 11-19 课（01:28:36）也明确说：“I won't test you on the non-convex techniques.” 本章供了解和做 project 参考，复习时间紧张可以跳过。
+
+</Warn>
+
+前面十几章都在解**凸**问题：只要问题是凸的，任何局部最优就是全局最优（第 4 章），内点法等算法能在多项式时间内找到它。可现实中很多问题**不是凸的**——函数有好几个“谷”，或者变量只能取整数。这一章（L18，全课最后一讲）介绍三类处理 <T zh="非凸优化">nonconvex optimization</T> 的方法：一种追求全局最优，两种只求局部的好解。
+
+本章路线：
+
+1. 为什么非凸问题必须做取舍：local 还是 global
+2. <T zh="分支定界">branch and bound</T>：把可行集切成小块，用上下界夹出全局最优
+3. <T zh="局部搜索">local search</T>：邻域、移动规则、起点；多起点与模拟退火
+4. <T zh="序列凸规划">sequential convex programming</T>（SCP）：在信赖域里反复解凸近似问题
+
+## 非凸优化：local 与 global 只能选一个
+
+讲义 p.2 的核心对比：凸优化算法一般同时具备两个优点——
+
+- **global**：找到的就是全局最小值；
+- **fast**：多项式时间内跑完。
+
+对一般的非凸问题，这两样**只能保留一个**：
+
+| | 速度 | 能否找到全局最优 | 能否证明（certify）是全局最优 |
+|---|---|---|---|
+| <T zh="局部优化方法">local optimization methods</T> | 快 | 不一定 | 即使找到了也无法证明 |
+| <T zh="全局优化方法">global optimization methods</T> | 往往很慢（最坏指数时间） | 能 | 能 |
+
+<Figure src="pages/L18/p02.png" caption="讲义 p.2：凸优化“又全局又快”；非凸问题只能在 local（快、无保证）和 global（有保证、慢）之间二选一。" source="课程讲义 L18（改编自 Stanford EE364b）" />
+
+<Prof>
+
+教授（11-19 课 00:56:10）：真正的分界线不是“线性 vs 非线性”，而是“凸 vs 非凸”。在本课的标准形式下（不等式约束凸、等式约束 affine），凸问题的全局最优能在多项式时间内找到；非凸问题要么放弃全局保证（局部方法），要么放弃效率（全局方法，指数时间）。
+
+</Prof>
+
+<MathNote>
+
+**certify（证明）**是什么意思？就是除了给出一个解 $x$，还能给出一个**下界** $L$，满足 $f^\star\ge L$。若 $f(x)-L\le\epsilon$，就能断言 “$x$ 离全局最优不超过 $\epsilon$”。凸问题里 dual 提供了这种下界（第 7–10 章）；下面的 branch and bound 也是靠维护下界来 certify 的。
+
+</MathNote>
+
+## Branch and bound（分支定界）
+
+### 基本思想
+
+<Def title="Branch and bound 的基本思想（讲义 p.3）">
+
+一类求非凸问题**全局最优**的方法：
+
+- 把可行集**划分**（partition）成若干个凸的小集合，对每个小集合求目标函数最小值的**下界和上界**；
+- 维护**全局**下界和上界；两者足够接近就停止；
+- 否则**细化划分**（refine the partition），重复。
+
+通常很慢，最坏情况是**指数时间**；但运气好时，可以（有时）表现得不错。
+
+</Def>
+
+大白话：“branch（分支）”就是把一块区域一分为二，“bound（定界）”就是给每块区域算一个“最好也就这么好”的下界和“至少能做到这么好”的上界。如果某块的下界已经比别处找到的解还差，这块就不用再找了——这叫 <T zh="剪枝">pruning</T>。
+
+<Prof>
+
+教授（00:58:02–00:59:39）：branch and bound 跑够久一定能给出有保证的解，但本质上是**穷举搜索**——在越来越小的区域里找。理论上可能非常慢，实际在合适的问题上可能很有效。
+
+</Prof>
+
+### 无约束问题的 branch and bound 算法
+
+<Def title="问题（讲义 p.4）">
+
+在一个 $m$ 维矩形（box）$\mathcal Q_{\mathrm{init}}$ 上，求函数 $f:\mathbf R^m\to\mathbf R$ 的全局最小值，精度为预设的 $\epsilon$：
+
+$$
+f^\star=\min_{x\in\mathcal Q_{\mathrm{init}}} f(x).
+$$
+
+</Def>
+
+算法需要两个“定界函数”（讲义没有给出具体定义，下面是标准含义）：对任意矩形 $\mathcal Q$，
+
+$$
+\Phi_{\mathrm{lb}}(\mathcal Q)\ \le\ \min_{x\in\mathcal Q} f(x)\ \le\ \Phi_{\mathrm{ub}}(\mathcal Q).
+$$
+
+大白话：$\Phi_{\mathrm{lb}}$（lower bound）是“这块区域里 $f$ 不可能比它更小”的数；$\Phi_{\mathrm{ub}}$（upper bound）最简单的取法是在区域里随便取一个点 $x$，用 $f(x)$——因为最小值肯定不超过任何一个点的函数值。好的定界函数要求：区域越小，上下界越接近。
+
+<Def title="Algorithm sketch（讲义 p.4）">
+
+1. 计算 $f^\star$ 的上下界：令 $L_1=\Phi_{\mathrm{lb}}(\mathcal Q_{\mathrm{init}})$，$U_1=\Phi_{\mathrm{ub}}(\mathcal Q_{\mathrm{init}})$；若 $U_1-L_1\le\epsilon$ 则终止。
+2. 把 $\mathcal Q_{\mathrm{init}}$ 划分（split）成两个矩形：$\mathcal Q_{\mathrm{init}}=\mathcal Q_1\cup\mathcal Q_2$。
+3. 计算 $\Phi_{\mathrm{lb}}(\mathcal Q_i)$ 和 $\Phi_{\mathrm{ub}}(\mathcal Q_i)$，$i=1,2$。
+4. 更新 $f^\star$ 的上下界：
+   - 下界 $L_2=\min\{\Phi_{\mathrm{lb}}(\mathcal Q_1),\Phi_{\mathrm{lb}}(\mathcal Q_2)\}$
+   - 上界 $U_2=\min\{\Phi_{\mathrm{ub}}(\mathcal Q_1),\Phi_{\mathrm{ub}}(\mathcal Q_2)\}$
+   - 若 $U_2-L_2\le\epsilon$ 则终止。
+5. 细化划分：再把 $\mathcal Q_1$ 或 $\mathcal Q_2$ 一分为二，重复第 3、4 步。
+
+</Def>
+
+<Figure src="pages/L18/p04.png" caption="讲义 p.4：矩形上的 branch and bound 算法框架。" source="课程讲义 L18（改编自 Stanford EE364b）" />
+
+为什么上下界**都取 min**？
+
+- $f^\star$ 是整个区域的最小值，等于各小块最小值中最小的那个。每块的最小值 $\ge$ 它的 $\Phi_{\mathrm{lb}}$，所以 $f^\star\ge\min_i\Phi_{\mathrm{lb}}(\mathcal Q_i)$——这是一个合法的全局下界。
+- 每个 $\Phi_{\mathrm{ub}}(\mathcal Q_i)$ 都对应一个真实可达的函数值，挑最小的那个就是目前找到的最好解，$f^\star\le$ 它。
+
+<Prof>
+
+教授（01:00:23，01:04:44–01:05:48）：用矩形是因为它**容易切分、也容易定界**。比较两块的下界时保留小的，比较上界时也保留小的，因为目标是最小化。如果某块不可能包含最优点（下界比当前上界还大），就把它丢掉，只继续搜索另一块。
+
+</Prof>
+
+<Warn title="讲义第 4 步是简化版">
+
+讲义第 4 步只用**刚分出来的两个子块**更新 $L,U$。完整的 branch and bound 里：
+
+- 全局下界 $L$ = 所有**仍活跃**（未被剪枝、未被细分）矩形的 $\Phi_{\mathrm{lb}}$ 的最小值；
+- 全局上界 $U$ = **迄今为止**所有算过的 $\Phi_{\mathrm{ub}}$ 的最小值；
+- 任何 $\Phi_{\mathrm{lb}}(\mathcal Q)>U$ 的矩形都可以剪掉。
+
+下面的交互按完整版实现。
+
+</Warn>
+
+<Example title="一维情形的定界：Lipschitz 下界">
+
+设 $|f'(x)|\le L_f$（$f$ 的斜率不超过 $L_f$，称 $L_f$ 为 <T zh="利普希茨常数">Lipschitz constant</T>）。在区间 $[a,b]$ 上：
+
+$$
+\Phi_{\mathrm{lb}}([a,b])=\frac{f(a)+f(b)}{2}-\frac{L_f(b-a)}{2},\qquad
+\Phi_{\mathrm{ub}}([a,b])=\min\{f(a),f(\tfrac{a+b}{2}),f(b)\}.
+$$
+
+大白话：从两端出发，函数最多以斜率 $L_f$ 往下掉，所以区间里最低也低不过这个数。区间长度 $b-a$ 减半，下界与上界的差距大约也减半——这就是“越切越准”。
+
+</Example>
+
+<Ch22BranchBound />
+
+观察：一开始整个区间的下界极低（远在图外），随着二分，左边那个最深的谷附近的区间下界一路抬高，而远离全局最优的区间下界很快超过 $U$ 而被剪枝。最后剩下的活跃区间都挤在全局最优附近。
+
+<Quiz q="branch and bound 中，某个矩形 Q 的 Φ_lb(Q) = 3.2，当前全局上界 U = 2.9。应该怎么处理 Q？" options={['继续二分 Q，因为它的下界最大', '把 Q 剪枝丢掉，它里面不可能有比 2.9 更好的点', '用 3.2 替换 U', '用 3.2 替换全局下界 L']} answer={1} explain="Q 里所有点的函数值都 ≥ 3.2 > 2.9，而我们已经有一个函数值 2.9 的点，所以 Q 里不可能有最优点，可以剪枝。" />
+
+## Local search（局部搜索）
+
+### 思想：从一个解走到邻近的解
+
+<Def title="Local search（讲义 p.5）">
+
+一种求解计算困难问题的 <T zh="启发式方法">heuristic</T>：在候选解构成的空间（<T zh="搜索空间">search space</T>）中，通过**局部改动**从一个解移动到另一个解，直到找到一个“被认为最优”的解，或达到步数/时间上限。
+
+已应用于：<T zh="最小顶点覆盖">minimum vertex cover</T>、<T zh="旅行商问题">travelling salesman problem</T>（TSP）、<T zh="布尔可满足性问题">Boolean satisfiability</T>（SAT）等。
+
+</Def>
+
+**heuristic（启发式）**：基于直觉和经验，**一般没有**找到全局最优的保证。
+
+<Prof>
+
+教授（01:06:49–01:09:10）在黑板上画了一个有好几个谷的一维函数：从一个可行点出发，每次只移动到附近的点，不会跳得很远。如果起点在第一个谷里，就会掉进局部最优；起点选对了才能走到全局最低点。所以**起点非常重要**，通常要选多个、覆盖整个搜索空间的起点。
+
+</Prof>
+
+### 邻域 neighborhood
+
+<Def title="邻域（讲义 p.6）">
+
+需要在搜索空间里为每个解定义一个 <T zh="邻域">neighborhood</T>：
+
+- **最小顶点覆盖**：顶点覆盖 $c$ 的邻域包含所有与 $c$ **只差一个节点**的顶点覆盖；
+- **TSP**：路线 $f$ 的 <T zh="k-交换邻域">k-change neighborhood</T> 包含所有能由 $f$ **删去 $k$ 条边、再换上 $k$ 条边**得到的路线。
+
+</Def>
+
+<MathNote>
+
+- **顶点覆盖**（vertex cover）：图中选一组节点，使每条边至少有一个端点被选中。最小顶点覆盖就是选的节点最少的那种。
+- **TSP**：给定若干城市和两两之间的距离，找一条经过每个城市恰好一次、回到起点的最短环路（tour）。
+
+用符号写（讲义没有这样写，仅帮助理解）：$\mathcal N_{\mathrm{VC}}(c)=\{c'\text{ 是顶点覆盖}:|c\,\triangle\,c'|=1\}$，其中 $\triangle$ 是对称差（属于其中一个、不同时属于两者的元素）；$\mathcal N_k(f)=\{f'\text{ 是路线}:|E(f)\setminus E(f')|=k\}$，$E(f)$ 是路线 $f$ 的边集。
+
+</MathNote>
+
+<Figure src="pages/L18/p06.png" caption="讲义 p.6：vertex cover 与 TSP k-change 的邻域定义。" source="课程讲义 L18（改编自 Stanford EE364b）" />
+
+<Example title="TSP 的 2-change">
+
+路线 A→B→C→D→E→A 中删掉边 (A,B) 和 (D,E)，换上 (A,D) 和 (B,E)，并把中间一段反向，得到 A→D→C→B→E→A。这就是一个 2-change 邻居。著名的 2-opt 算法就是不断找能让总长度变短的 2-change。
+
+</Example>
+
+### 局部搜索的三个关键设计
+
+讲义 p.7 列出三件要决定的事：
+
+1. **怎么选邻域**：靠直觉，几乎没有理论指导。
+2. **往邻域里的哪个解移动**：只用邻域内的信息来决定，因此可能**卡在局部最优**。对策：从不同的初始点多次运行（multi-start），或更复杂的方法，如 <T zh="迭代局部搜索">iterated local search</T>、<T zh="模拟退火">simulated annealing</T>。
+3. **怎么得到初始可行解**：试多少个起点、怎么分布。
+
+<Prof>
+
+教授（01:13:29–01:14:29）：**模拟退火**在每个点按一个概率分布选择移动，所以有时会**往上坡走**，借此翻过小山；**迭代局部搜索**是对当前的局部最优做扰动（perturbation），改变搜索轨迹。
+
+</Prof>
+
+<Ch22LocalSearch />
+
+观察：单起点时，只有起点落在全局最优那个谷的“集水区”里才能成功；多起点把成功率变成“至少一个起点落进去”的概率；模拟退火的温度 $T_0$ 太低就退化成普通下降，适中时能翻山，太高则像随机游走。
+
+<Quiz q="局部搜索卡在局部最优的根本原因是？" options={['邻域定义错了', '移动规则只用到邻域内的信息，看不到远处更低的谷', '目标函数不可微', '步数上限太小']} answer={1} explain="讲义 p.7：移动只依据邻域里的信息，因此在局部最优处，所有邻居都不更好，算法就停住了。" />
+
+## Sequential convex programming（SCP，序列凸规划）
+
+### 概述
+
+<Def title="SCP（讲义 p.8）">
+
+SCP 是一种求非凸问题的**局部**优化方法，通过求解**一系列凸问题**来推进。它是 heuristic：
+
+- 可能找不到最优点（甚至找不到可行点）；
+- 结果往往依赖起点。
+
+但它常常效果不错：能找到目标值很好（即使不是最优）的可行点。
+
+</Def>
+
+<Prof>
+
+教授（01:15:01–01:16:19）把 SCP 也归入“局部搜索”一类，它和本课的联系在于：每一步要解的子问题是**凸的**，可以直接用前面学的方法。实际中它至少常常能找到一个可行解。
+
+</Prof>
+
+### 问题与基本思想
+
+要解的问题（讲义 p.9）：
+
+$$
+\begin{aligned}
+\text{minimize}\quad & f_0(x)\\
+\text{subject to}\quad & f_i(x)\le 0,\quad i=1,\dots,m\\
+& h_j(x)=0,\quad j=1,\dots,p
+\end{aligned}
+$$
+
+其中 $x\in\mathbf R^n$，$f_0,f_i$ **可能非凸**，$h_j$ **可能不是 affine**——也就是每个函数都可能违反凸规划的要求。（讲义把等式约束写成 $h_i(x)=0,\ j=1,\dots,p$，下标是笔误。）
+
+<Def title="SCP 的基本思想（讲义 p.10）">
+
+- 维护当前解的估计 $x^{(k)}$ 和一个凸的 <T zh="信赖域">trust region</T> $\mathcal T^{(k)}\subset\mathbf R^n$；
+- 在 $\mathcal T^{(k)}$ 上为 $f_i$ 构造**凸近似** $\hat f_i$（$i=0,\dots,m$）；
+- 在 $\mathcal T^{(k)}$ 上为 $h_j$ 构造 **affine 近似** $\hat h_j$；
+- $x^{(k+1)}$ 取为下面这个近似**凸**问题的最优点：
+
+$$
+\begin{aligned}
+\text{minimize}\quad & \hat f_0(x)\\
+\text{subject to}\quad & \hat f_i(x)\le 0,\quad i=1,\dots,m\\
+& \hat h_j(x)=0,\quad j=1,\dots,p\\
+& x\in\mathcal T^{(k)}
+\end{aligned}
+$$
+
+</Def>
+
+大白话：原问题太难，就在当前点附近“画一个凸的替身”，解替身问题，跳到替身的最优点，再在新位置重新画替身。等式约束必须近似成 affine，因为凸问题只允许 affine 等式。
+
+<Figure src="pages/L18/p10.png" caption="讲义 p.10：SCP 的基本思想——在信赖域内用凸近似替换原函数。" source="课程讲义 L18（改编自 Stanford EE364b）" />
+
+### 信赖域 trust region
+
+<Def title="Trust region（讲义 p.11）">
+
+典型的信赖域是以当前点为中心的 box：
+
+$$
+\mathcal T^{(k)}=\{x\mid |x_i-x_i^{(k)}|\le\rho_i,\ i=1,\dots,n\}.
+$$
+
+若 $x_i$ 只出现在凸不等式和 affine 等式中，可以取 $\rho_i=\infty$。
+
+</Def>
+
+大白话：近似只在 $x^{(k)}$ 附近可信，所以只允许在一个小盒子里走。$\rho_i$ 是第 $i$ 个坐标允许走的最远距离。若某个变量所在的函数本来就是凸/affine，就不需要近似，它也就不受限制。
+
+<Prof>
+
+教授（01:18:33–01:19:40）：信赖域通常是 box（$n$ 维矩形），围绕当前点建立，相当于一个局部邻域；只出现在凸不等式和 affine 等式里的变量不需要近似，它的区间可以是无界的。
+
+</Prof>
+
+讲义没有说明 $\rho$ 如何更新、步子是否接受。实际实现中常见做法是：如果真实目标确实下降了，就接受这一步并放大 $\rho$；否则拒绝并缩小 $\rho$。
+
+### Affine 与凸近似
+
+**可微函数**（讲义 p.12）：
+
+- **affine 近似**：一阶 Taylor 展开
+
+$$
+\hat f(x)=f(x^{(k)})+\nabla f(x^{(k)})^T(x-x^{(k)})
+$$
+
+- **凸近似**：二阶 Taylor 展开的**凸部分**
+
+$$
+\hat f(x)=f(x^{(k)})+\nabla f(x^{(k)})^T(x-x^{(k)})+\tfrac12(x-x^{(k)})^TP(x-x^{(k)}),\qquad P=\big(\nabla^2 f(x^{(k)})\big)_+
+$$
+
+其中 $(\cdot)_+$ 表示把 Hessian **投影到半正定（PSD）矩阵集合**上。
+
+<Figure src="pages/L18/p12.png" caption="讲义 p.12：一阶 Taylor 得 affine 近似；二阶 Taylor 中把 Hessian 投影到 PSD 锥，得到凸近似。" source="课程讲义 L18（改编自 Stanford EE364b）" />
+
+<MathNote>
+
+- $\nabla f$ 是梯度（各偏导组成的向量），$\nabla^2 f$ 是 Hessian（二阶偏导组成的对称矩阵）。
+- 二次函数 $\tfrac12 d^TPd$ 是凸的，**当且仅当** $P\succeq 0$（半正定，即所有特征值 $\ge0$）。原 Hessian 可能有负特征值，这时二阶近似是非凸的，所以要“修”一下。
+
+</MathNote>
+
+<Steps title="怎样计算 PSD 投影（教授 01:21:08–01:22:45）" steps={[
+  {text:'对称矩阵可以做特征分解：Q 的列是正交的特征向量，Λ 是特征值对角阵。', math:'\\nabla^2 f(x^{(k)}) = Q\\Lambda Q^T,\\quad \\Lambda=\\mathrm{diag}(\\lambda_1,\\dots,\\lambda_n)'},
+  {text:'把负特征值截成 0，正的保留：', math:'\\big(\\nabla^2 f(x^{(k)})\\big)_+ = Q\\,\\mathrm{diag}\\big(\\max(\\lambda_1,0),\\dots,\\max(\\lambda_n,0)\\big)\\,Q^T'},
+  {text:'例：Hessian = diag(3, −2)。负特征值 −2 截成 0，在“向下弯”的方向上近似就只剩一次项（直线），不再弯：', math:'\\begin{pmatrix}3&0\\\\0&-2\\end{pmatrix}_+ = \\begin{pmatrix}3&0\\\\0&0\\end{pmatrix}'},
+  {text:'这是 Frobenius 范数意义下离原 Hessian 最近的半正定矩阵。', math:'P=\\arg\\min_{X\\succeq 0}\\|X-\\nabla^2 f(x^{(k)})\\|_F'}
+]} />
+
+一维情形更简单：$P=\max(f''(x^{(k)}),0)$。下面的交互就是这个一维版本的 SCP。
+
+<Ch22SCP />
+
+观察：$\rho$ 很小时每步都走得很短，稳但慢；$\rho$ 很大时，若二阶导为负，近似只剩一条直线，最小点会被推到信赖域边界，一步跳很远——可能跳进更好的谷，也可能跳过头。SCP 和局部搜索一样，结果依赖起点。
+
+**不可微（或可微）函数：particle method**（讲义 p.13）：
+
+1. 在信赖域内选一些点 $z_1,\dots,z_K\in\mathcal T^{(k)}$（例如所有顶点、部分顶点、网格点、随机点）；
+2. 计算 $y_i=f(z_i)$；
+3. 用凸优化把数据 $(z_i,y_i)$ **拟合**成一个凸（或 affine）函数。
+
+大白话：不求导数，而是“撒点采样再拟合”。例如拟合 affine 函数 $\hat f(x)=a^Tx+b$，就是解最小二乘问题 $\min_{a,b}\sum_i(a^Tz_i+b-y_i)^2$；拟合凸二次函数则额外要求二次项矩阵 $\succeq0$（一个 SDP 约束）——都是凸问题。因为只用函数值，所以对不可微函数也适用。
+
+<Prof>
+
+教授（01:23:11–01:24:52）：particle method 是一种拟合方法，可以得到凸或 affine 的近似，对不可微函数同样有效，拟合本身是一个最小二乘类型的凸问题。面对非凸问题，全局方法和局部方法是两条路，做 project 时可以从任意一条开始。
+
+</Prof>
+
+<Quiz q="在 SCP 中，为什么等式约束 hⱼ(x) = 0 要用 affine 近似，而不是凸近似？" options={['affine 近似更精确', '凸优化问题只允许 affine 等式约束；凸函数 = 0 的集合一般不是凸集', '因为 hⱼ 一定是可微的', '因为信赖域是 box']} answer={1} explain="凸优化标准形要求等式约束是 affine 的。比如 x² − 1 = 0 的解集 {−1, 1} 不是凸集。" />
+
+## 小结与自测
+
+<Summary>
+
+- 非凸问题：**local** 方法快但无全局保证，**global** 方法有保证但往往指数慢。
+- **Branch and bound**（global）：切分矩形，维护全局下界 $L$（活跃块 $\Phi_{\mathrm{lb}}$ 的最小值）和上界 $U$（找到的最好函数值），下界超过 $U$ 的块剪枝，$U-L\le\epsilon$ 停止。
+- **Local search**（heuristic）：三要素——邻域、移动规则、起点；易卡在局部最优，用 multi-start、iterated local search、simulated annealing 缓解。邻域例子：vertex cover 差一个节点，TSP 的 k-change。
+- **SCP**（local, heuristic）：在 box 信赖域 $\mathcal T^{(k)}$ 内，用凸近似 $\hat f_i$、affine 近似 $\hat h_j$ 构成凸问题，解出 $x^{(k+1)}$；近似可用一阶 Taylor、PSD 投影后的二阶 Taylor（负特征值截为 0），或 particle method 拟合。
+- 本讲**不在期末考试范围**。
+
+</Summary>
+
+<Quiz q="下列哪种方法在跑足够长时间后能 certify 全局最优？" options={['多起点局部搜索', '模拟退火', 'Branch and bound', 'SCP']} answer={2} explain="只有 branch and bound 同时维护全局下界和上界，U − L ≤ ε 就证明了结果离 f* 不超过 ε。其余都是 heuristic。" />
+
+<Quiz q="某点的 Hessian 特征值为 4、−1、0.5。SCP 用的 P = (∇²f)₊ 的特征值是？" options={['4, 1, 0.5', '4, 0, 0.5', '4, −1, 0.5', '0, 0, 0']} answer={1} explain="PSD 投影把负特征值截成 0，其余保持不变，特征向量也不变。" />
+
+<Quiz q="SCP 中，若变量 x₁ 只出现在凸不等式约束和 affine 等式约束里，信赖域在这个坐标上可以怎么取？" options={['ρ₁ = 0', 'ρ₁ = ∞', 'ρ₁ 必须等于其他坐标的 ρ', '必须对 x₁ 做二阶近似']} answer={1} explain="讲义 p.11：这类变量不需要近似，近似误差不存在，所以不必限制其移动范围。" />
+
+<Prof>
+
+**本节课末尾关于期末的说明**（11-19 课，自动转录有识别错误，以 Moodle 公告为准）：
+
+- （01:25:32）期末在本讲约 4 周后的一个周二，2 小时。
+- （01:25:46–01:27:01）不是 open book，但可以带**打印的讲义**（不能带答案、教材摘录），可在打印件上**手写**笔记，建议一页一张幻灯片留出书写空间。
+- （01:27:15–01:28:09）共 5 题：证明集合是凸集、证明函数是凸函数、对偶（推 dual、写 KKT、用基于对偶的算法、做证明），以及一道 convex optimization **建模**题（定义变量、写目标和约束）。
+- （01:28:13）期末占总成绩 **40%**。
+- （01:28:36）范围：除 Lecture Slide 18（本讲非凸方法）外全部内容。
+
+</Prof>

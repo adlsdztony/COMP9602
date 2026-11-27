@@ -1,0 +1,931 @@
+import { Ch23Countdown, Ch23Checklist, Ch23Drill } from '../widgets/lazy.jsx'
+
+这一章不再讲新知识，只解决一个问题：**12 月 15 日那两个小时怎么拿分**。[速查表](#/c/cheatsheet) 是“公式表”，[作业精讲](#/c/practice) 是“作业逐题解答”；本章是“怎么备考 + 模拟考”：考试规则、范围地图、教授原话、题型套路、两套模拟卷和倒计时计划。
+
+本章路线：
+
+- 考试信息与“带讲义”规则：在纸质讲义上该手写什么（按讲义编号列出）。
+- 考试范围地图：L1–L17 每讲必会什么、出题可能性多大、对应网站哪一章。
+- 教授的考试提示汇总（全部回到课堂录音文字稿核对过，注明日期和时间戳）。
+- 9 类高频题型的标准套路：步骤清单 + 小例题 + 易错点。
+- 两套模拟卷（每套 5 题、100 分、限时 2 小时），附完整逐步解答。
+- 考前倒计时计划、复习进度清单、随机抽题小测。
+
+## 考试信息
+
+<Exam title="官方信息（Moodle 公告，2026-11-22）">
+
+- **时间**：2026 年 12 月 15 日（周二）09:30–11:30，共 2 小时。
+- **地点**：Loke Yew Hall，Main Building（陆佑堂，本部大楼）。
+- **题量**：5 道大题。
+- **权重**：占总成绩 40%。
+- **范围**：除第 18 讲（Lecture Slide 18，非凸优化方法）外的全部内容，即 L1–L17。
+- **允许携带**：教师提供的讲义（lecture notes）的**纸质版**，可以在上面**手写笔记**。
+
+</Exam>
+
+<Prof>
+
+(11-19 课 01:25:50–01:27:15) 教授特别澄清：这**不是开卷考试**，只是允许带一些材料。可以把**所有讲义**打印出来带进考场，但**不能带作业题和答案**，只能是讲义。笔记必须是**手写的**，不要从文献或教材里摘抄。纸的正反面都可以写；如果单面打印讲义，可以写在背面。他说这样安排的目的是让大家**真正去复习**，而不是指望在考试的两小时里去查方法。
+
+(11-17 课 01:02:51–01:03:04) 有同学问“考试用的 hard copy 什么时候发”，教授说**不会发**，要自己把 Moodle 上的讲义打印出来带去。
+
+(09-01 课 00:21:39) 考试时**不能带任何电子设备**。
+
+</Prof>
+
+<Warn title="“可以带讲义”不等于“可以现场查”">
+
+5 道大题只有 120 分钟，**平均每题 24 分钟**。翻讲义找公式会占用解题时间。讲义只适合用来**确认**你已经会的东西，比如一个符号、一个公式的正负号；不能指望在考场上**学会**一个方法。你的手写批注越精炼，翻找越快。
+
+</Warn>
+
+### 怎么打印、怎么批注
+
+- **一页一张幻灯片**、单面打印，背面留给手写。教授说过一页印 6 张就没地方写了 (11-19 课 01:26:16)。
+- 每讲第一页顶部写一个**本讲目录**（主题 → 页码），考场上先翻目录再翻页。
+- 批注只写三类东西：**(1) 讲义省略的推导步骤**；**(2) 解题套路的步骤清单**；**(3) 自己常犯的错**。不要整段抄定义，讲义上已经有了。
+- 手写，不抄教材、不抄答案（教授原话要求）。本页的套路请**用自己的话**重新写一遍，写的过程本身就是复习。
+- 贴彩色标签：比如“对偶推导 / KKT / 算法公式”各用一种颜色，翻页更快。
+
+### 按讲义编号的批注清单
+
+| 讲义 | 建议手写的内容 |
+|---|---|
+| 1 Course Intro | 标准形式里 $f_i(x)\le0$、$h_i(x)=0$ 的写法；“建模三步：变量 → 目标 → 约束（每句话一条）”；“凸规划 = 目标凸 + 不等式约束凸 + 等式仿射” |
+| 2 Convex Set | 证明集合凸的三种方法（定义 / 保凸运算 / 写成已知凸集的交）；找反例的“两点 + 中点”模板；凸包最小性的证明（考过）；PSD 锥、范数锥的定义 |
+| 3 Convex Function | 五种判凸方法的流程图；$\tfrac12x^TPx+q^Tx+r$ 的梯度 $Px+q$ 与 Hessian $P$；$A^TA\succeq0$ 的一行证明；复合规则由 $f''=h''(g)g'^2+h'(g)g''$ 推；常见凸 / 凹函数清单；共轭函数 2 个例子 |
+| 4 Convex Programs I | “局部最优即全局最优”的证明思路；可微凸目标的最优性条件 $\nabla f_0(x)^T(y-x)\ge0$ 的几何图；常用等价变换（epigraph、松弛变量、消去等式） |
+| 5 Convex Programs II | 拟凸问题二分法步骤；LP 的几种形式互相转换；Chebyshev center LP；顶点覆盖 / 匹配的 ILP 建模模板 |
+| 6 Convex Programs III | LP ⊂ QP ⊂ QCQP ⊂ SOCP ⊂ SDP 的层级图；鲁棒 LP 化成 SOCP 的步骤（去掉 sup）；GP 的对数变换；$\lambda_{\max}\le t\iff X\preceq tI$ |
+| 7 Duality I | **对偶推导的标准步骤**（见本页“题型 4”）；dual function 凹的原因；标准 LP、仅等式约束问题的对偶结果；共轭函数如何出现在 dual function 中 |
+| 8 Duality II | 弱对偶一行证明；Slater 条件的准确表述（仿射不等式只需可行）；LP primal/dual 状态表；灵敏度 $\partial p^\star/\partial u_i=-\lambda_i^\star$ 的符号 |
+| 9 Duality III | **KKT 四组条件**；“凸 + 可微 + 强对偶 ⇒ KKT 充要”；用 KKT 分情况求解的模板；water-filling 的结论 |
+| 10 Duality IV | KKT 中“推导对偶时产生的约束不算 dual 约束”（教授提醒）；部分 Lagrangian；广义不等式约束的对偶（乘子在对偶锥里）；SDP 对偶 |
+| 11 Unconstrained | GD、backtracking 参数 $\alpha,\beta$；Newton 步 $\Delta x_{nt}=-\nabla^2f^{-1}\nabla f$；Newton decrement $\lambda^2=\nabla f^T\nabla^2f^{-1}\nabla f$；收敛速度对比 |
+| 12 Equality Constrained | KKT 矩阵 $\begin{pmatrix}\nabla^2f&A^T\\A&0\end{pmatrix}$ 与右端项；可行起点 / 不可行起点 Newton 的区别 |
+| 13 Interior Point | log barrier；central path 上的对偶点 $\lambda_i^\star(t)=-1/(tf_i)$；gap $=m/t$；barrier method 外循环 $t:=\mu t$；Phase I |
+| 14 Subgradient | $\lvert x\rvert$、$\max$ 的次微分；$0\in\partial f(x^\star)$；四种步长规则及结论；投影次梯度、对偶次梯度更新式 |
+| 15 Localization | cutting-plane 的方向；椭球法 $x^+,P^+$ 公式；体积缩小因子；停止准则 $\sqrt{g^TPg}$ |
+| 16 Decomposition | 原始分解 vs 对偶分解（复杂变量 / 复杂约束）四个更新公式；速率控制的价格更新 $\lambda:=(\lambda-\alpha(c-Rf))_+$ 与可行化 |
+| 17 ADMM | 对偶上升 / 乘子法 / ADMM 三步更新；scaled form 的恒等式；consensus ADMM 的“求平均”形式；一般约束时 z 步是投影 |
+| 18 Nonconvex | **不考**，不用打印 |
+
+## 考试范围地图
+
+下表的“出题可能性”是根据教授原话（括号里是日期 + 时间戳）和题型分布 (11-19 课 01:27:37) 做出的判断。教授没有说哪种算法一定会考，算法一栏的判断把握较小。
+
+| 讲 | 必会内容 | 网站章节 | 可能性 | 依据 |
+|---|---|---|---|---|
+| L1 | 标准形式、凸规划定义、建模思路 | [第 1 章](#/c/intro) | 中（作为建模题的基础） | 09-01 00:06:37 建模 / 对偶题得分最低 |
+| L2 | 证明集合凸 / 不凸、凸包、常见凸集、广义不等式 | [第 2 章](#/c/convex-sets) | **高** | 11-19 01:27:37 “proving a set is convex”；09-03 01:10:13 凸包考过 |
+| L3 | 证明函数凸 / 不凸、二次函数梯度与 Hessian、保凸运算 | [第 3 章](#/c/convex-functions) | **高** | 11-19 01:27:37 “proving a function is convex”；09-10 00:49:40 |
+| L4 | 凸问题定义、局部 = 全局、最优性条件、等价变换 | [第 4 章](#/c/convex-problems) | 中高（常嵌在建模题里） | 09-17 00:57:12 等式约束必须仿射 |
+| L5 | 拟凸二分法、LP、ILP 建模 | [第 5 章](#/c/lp) | 中高（建模） | 09-22 01:17:42 往年期末学生不会建模 |
+| L6 | QP / SOCP / GP / SDP 识别与转换、鲁棒 LP、多目标 | [第 6 章](#/c/problem-zoo) | 中高（建模） | 09-24 01:25:24 变量和约束要有限个 |
+| L7 | Lagrangian、dual function、共轭、LP 对偶 | [第 7 章](#/c/duality-1) | **很高** | 11-19 01:27:37 “derive the dual”；09-01 00:15:45 唯一核心理论是对偶 |
+| L8 | 对偶问题、弱 / 强对偶、Slater、灵敏度 | [第 8 章](#/c/duality-2) | **高** | 10-08 00:05:13、00:11:23、00:56:32 |
+| L9 | 互补松弛、KKT、用 KKT 求解 | [第 9 章](#/c/duality-3) | **很高** | 11-19 01:27:37 “put out the KKT condition”；10-13 01:21:02 |
+| L10 | 重构后求对偶、部分 Lagrangian、SDP 对偶 | [第 10 章](#/c/duality-4) | 中 | 10-20 00:06:04 KKT 易错点 |
+| L11 | GD、线搜索、Newton 步与 decrement | [第 11 章](#/c/unconstrained) | 中高（算法题） | 10-22 01:13:35 Newton decrement “important quantity” |
+| L12 | 等式约束 Newton、KKT 线性系统 | [第 12 章](#/c/equality) | 中 | 10-27 00:37:39 两个重要量 |
+| L13 | log barrier、central path、m/t | [第 13 章](#/c/interior-point) | 中 | 11-03 00:06:00、00:50:29 |
+| L14 | 次梯度、步长规则、投影 / 对偶次梯度 | [第 14 章](#/c/subgradient) | 中 | 11-05 00:48:36 对偶要转成最小化 |
+| L15 | 定位法、椭球法 | [第 15 章](#/c/localization) | 低中 | 11-10 00:43:21 仅提示回看 Chebyshev center |
+| L16 | 原始 / 对偶分解、速率控制 | [第 16 章](#/c/decomposition) | 中低 | 11-12 00:21:13 对偶次梯度规则“以后推导可以用” |
+| L17 | 乘子法、ADMM、scaled form、consensus | [第 17 章](#/c/admm) | 中 | 11-17 00:22:50；11-19 00:05:56 “remember these formulas” |
+| L18 | 非凸方法 | [第 18 章](#/c/nonconvex) | **不考** | 11-19 01:28:36 |
+
+<Intuition>
+
+把 5 道题按教授描述的分布 (11-19 课 01:27:37–01:28:09) 对号入座，最可能的结构是：
+
+1. 证明某个**集合**凸或不凸（L2）。
+2. 证明某个**函数**凸或不凸（L3）。
+3. **对偶**：推导对偶问题、写 KKT、用 KKT 或强对偶求解（L7–L10）。
+4. **算法**：设计或应用一个优化算法，可能附带证明（L11–L17）。
+5. **建模**：给一段文字，定义变量、目标、约束，判断凸性（L1、L4–L6）。
+
+这只是推测，不是官方题目结构。每一类都要准备，不能押题。
+
+</Intuition>
+
+## 教授的考试提示
+
+下面每条都回到 Zoom 自动转录原文核对过（转录有错字，例如 “KKV / KKD” 是 KKT，“viewer / validation” 多半是 optimization）。只收录能在原文中找到的说法，文字是中文意译。
+
+### 考试结构与题型
+
+<Prof>
+
+**(11-19 课 01:27:15–01:28:09)** “我们有五道题……有证明集合凸或不凸的题，有证明函数凸或不凸的题，当然还有对偶：让你推导对偶、写出 KKT 条件，还会让你设计或应用某个优化算法，以及做一些证明。”“**非常重要的是，还有一道建模题**：我给你一个具体问题，你要定义变量，写出目标函数、约束等等，这就是所谓的凸优化建模题。”
+
+**(11-19 课 01:28:36–01:28:50)** “除了第 18 讲以外全都考，也就是说不考非凸优化技术，但我讲过的其他所有凸优化内容都会考。”
+
+**(09-01 课 00:06:37–00:06:54)** “通常期末考试里有一道题是对一个文字描述的问题做建模 / 写出对偶形式，这通常是五道题中**得分最低**的一道。”
+
+**(09-22 课 01:17:42)** “从往年的教学和期末考试看，我发现学生确实很难把问题建模成优化问题。”
+
+**(09-03 课 01:10:13–01:10:34)** “（凸包是包含 S 的最小凸集）这第二部分曾经出现在早年的一次期末考试里，大多数学生都答对了，因为它很直观。如果你不清楚为什么凸包是最小的凸集，一定要弄明白。”
+
+**(09-01 课 00:15:45)** “这门课只有一个核心理论，那就是对偶理论。”
+
+</Prof>
+
+### 凸集与凸函数
+
+<Prof>
+
+**(09-10 课 00:49:40–00:49:55)** “你真正需要记住的是结果：标准形式的二次函数的 Hessian 和梯度太常用了，你应该记住它们怎么算。”
+
+**(09-10 课 00:59:09)** “不管 A 是什么样（对称或不对称、方阵或非方阵），都可以用半正定的定义轻松证明 $A^TA$ 半正定。”
+
+**(09-17 课 00:57:12)** “记住，在凸规划里，等式约束必须全部是仿射的。”
+
+**(09-24 课 01:25:24)** 做数学证明和建模时，希望**变量个数和约束个数都是有限的**；像鲁棒 LP 那样有无穷多个约束时，要想办法化成有限个。
+
+</Prof>
+
+### 对偶与 KKT
+
+<Prof>
+
+**(10-06 课 00:13:36–00:13:55)** “Lagrangian 就是把原目标加上约束函数的加权和……写 Lagrangian 之前，要先把每个约束都化成标准形式，得到约束函数。”
+
+**(10-06 课 00:32:58)** “这就是共轭函数重要的原因：会推导一个函数的共轭，在推导 Lagrange dual function、最终推导对偶问题时很有用。”
+
+**(10-08 课 00:03:49)** “我们快速复习一下推导对偶问题的所有步骤，后面会一次又一次地用到它。”
+
+**(10-08 课 00:11:23–00:11:57)** “一般来说，线性规划自然满足 Slater 约束规范，所以 LP 的强对偶总是成立……这是一个已证明的理论。”
+
+**(10-08 课 00:56:32)** 局部灵敏度：$\lambda^\star$ 等于最优值对扰动 $u$ 的导数的相反数。
+
+**(10-13 课 00:11:09)** “记住这个好性质：如果原问题只有等式约束、没有不等式约束，那么对偶问题很可能是无约束的。”
+
+**(10-13 课 01:21:02)** “KKT 条件之所以有名、重要，是因为我们常常可以用 KKT 条件来求解给定的优化问题。”
+
+**(10-13 课 01:34:06–01:35:53)** 可微凸问题 + 强对偶（例如 Slater 成立）时，KKT 是最优的充要条件，“这是非常重要的结论，因为可以用它解析地或数值地求解凸优化问题”。
+
+**(10-20 课 00:06:04–00:06:44)** 写 KKT 时，**推导 dual function 过程中出现的显式约束不算进 dual 约束**，“记住这一点”；第四组条件（Lagrangian 对 x 的梯度为零）“往往是求对偶和原始最优解时最重要的一条”。
+
+**(10-27 课 00:30:54)** “$x^\star$ 是 $\lambda^\star,\nu^\star$ 处 Lagrangian 的最小点……这是非常重要的性质。”
+
+</Prof>
+
+### 算法
+
+<Prof>
+
+**(10-22 课 01:13:35)** Newton 步和 Newton decrement 是 Newton 法里两个重要的量。**(10-27 课 00:37:39–00:37:49)** 等式约束 Newton 法里这两个量仍然存在，只是形式不同。
+
+**(11-03 课 00:06:00)** “记住，barrier method 需要一个可行解作为起点。”**(11-03 课 00:50:29)** “记住，barrier method 里 m/t 就是终止条件。”
+
+**(11-05 课 00:48:36–00:49:04)** 对偶问题是最大化；用（次）梯度法解它时通常考虑最小化版本，也就是对 $-g(\lambda)$ 求次梯度。
+
+**(11-10 课 00:43:21–00:44:07)** Chebyshev center 的求法在前面讲过，“可以回去复习之前的讲义”。
+
+**(11-12 课 00:21:13)** 对偶次梯度的规则“你在以后推导算法、应用类似算法时可以直接用”。
+
+**(11-17 课 00:22:50)** 增广 Lagrangian 不仅把 $Ax-b$ 以内积形式乘上乘子加进去，还多了 $\frac\rho2\Vert Ax-b\Vert_2^2$ 这一项。**(11-19 课 00:05:56)** “记住这些（ADMM）公式”，后面一般约束的 ADMM 会用到原始形式或 scaled form。
+
+</Prof>
+
+<Exam title="从这些原话能推出什么">
+
+- **对偶 + KKT** 几乎一定占一道完整大题，而且常常和建模题连在一起（“建模 / 写出对偶”）。
+- **建模题**是往年最难拿分的题：平时就要练“从文字到变量、目标、约束”。
+- **集合凸、函数凸**各一题：重点是写出**严谨的证明**，不只是给结论。
+- **算法题**：要能写出更新公式、手算一两步、说明停止准则和收敛性质。
+
+</Exam>
+
+## 高频题型与标准解题套路
+
+每类给出：步骤清单 → 一个小例题（先自己做，再点开）→ 易错点。小例题与下面的模拟卷不重复。
+
+### 题型 1：证明集合凸 / 不凸
+
+1. 先**化简**集合：能不能写成已知凸集（半空间、球、范数锥、PSD 锥、多面体）的**交**，或已知凸集在**仿射映射**下的像 / 原像？能就直接引用保凸运算。
+2. 不能就用**定义**：任取 $x,y\in C$、$\theta\in[0,1]$，证明 $\theta x+(1-\theta)y\in C$。
+3. 若是某个凸函数的下水平集 $\{x:f(x)\le\alpha\}$，直接说“凸函数的下水平集是凸的”。
+4. 怀疑不凸：找**两个具体点**在集合里、**中点**不在集合里。
+
+<Example title="范数锥是凸的">
+
+证明 $K=\{(x,t)\in\mathbb R^{n}\times\mathbb R:\ \Vert x\Vert\le t\}$ 是凸锥（$\Vert\cdot\Vert$ 是任意范数）。
+
+<Reveal label="看解答">
+
+<Steps title="用定义证明" steps={[
+  {text:'任取 (x, t), (y, s) ∈ K，即 ‖x‖ ≤ t、‖y‖ ≤ s；再取 θ₁, θ₂ ≥ 0（锥组合，包括凸组合）。', math:'\\Vert x\\Vert\\le t,\\qquad \\Vert y\\Vert\\le s'},
+  {text:'用范数的三角不等式和齐次性：', math:'\\Vert\\theta_1x+\\theta_2y\\Vert\\le\\theta_1\\Vert x\\Vert+\\theta_2\\Vert y\\Vert\\le\\theta_1t+\\theta_2s'},
+  {text:'所以 θ₁(x, t) + θ₂(y, s) 仍在 K 中，K 对锥组合封闭，是凸锥。', math:'(\\theta_1x+\\theta_2y,\\ \\theta_1t+\\theta_2s)\\in K'},
+]} />
+
+</Reveal>
+
+</Example>
+
+<Warn>
+
+- 只画图、只说“显然”拿不到证明分；要写出两点、θ 和不等式链。
+- 不凸的反例要**代入数字验证**：两个端点在集合里、中点不在。
+- 并集、补集一般**不保凸**；“凸函数的下水平集凸”**反过来不成立**。
+
+</Warn>
+
+### 题型 2：证明函数凸 / 不凸
+
+1. **先检查定义域是凸集**（教授反复强调，漏掉要扣分）。
+2. 一元或二次型：直接算二阶导 / Hessian，证明 $\nabla^2f\succeq0$。2×2 矩阵半正定 ⇔ 对角元 $\ge0$ 且行列式 $\ge0$。
+3. 复杂表达式：拆成“已知凸函数 + 保凸运算”（非负加权和、仿射复合、逐点 max/sup、复合规则、部分最小化、透视）。
+4. 要求证明一般性质时（如一阶条件）：回到 Jensen 定义。
+5. 不凸：找一条线段使 Jensen 不等式不成立，或找一点使 Hessian 有负特征值。
+
+<Example title="一个复合函数">
+
+判断 $f(x)=\log\big(e^{x_1}+e^{x_2}\big)+\Vert Ax-b\Vert_1$ 是否凸。
+
+<Reveal label="看解答">
+
+**凸。** 第一项 log-sum-exp 是凸函数（讲义 L3 常见凸函数清单）；第二项是范数 $\Vert\cdot\Vert_1$（凸）与仿射映射 $Ax-b$ 的复合，凸；两个凸函数之和凸。定义域是 $\mathbb R^n$，凸。
+
+</Reveal>
+
+</Example>
+
+<Warn>
+
+- $\nabla^2f\succ0$ 推出严格凸，但严格凸**不**推出 $\nabla^2f\succ0$（如 $x^4$ 在 0 处）。
+- 复合规则要看**扩展值**函数的单调性；不确定时直接用 $f''=h''(g)g'^2+h'(g)g''$ 推。
+- 逐点 **min** 不保凸；部分最小化要求 $f$ 对 $(x,y)$ **联合**凸。
+
+</Warn>
+
+### 题型 3：建模成 LP / QP / SOCP / SDP / GP
+
+1. **定义变量**：写清楚每个变量的含义、维度、单位（0-1 变量写明“1 表示……”）。
+2. **目标**：把“最大 / 最小 / 最坏情况”翻译成函数；max 型目标用 epigraph 技巧：引入 $t$，目标改成 $t$，加约束“每一项 $\le t$”。
+3. **约束**：题目里每一句限制写一条约束，别漏非负性、总和、整数性。
+4. **判断类型**：对照问题家族（LP ⊂ QP ⊂ SOCP ⊂ SDP）；乘积 / 比值型正项式用 GP 取对数。
+5. **说明凸性**：目标凸、不等式约束函数凸、等式约束仿射；有 0-1 变量就是 ILP（非凸），可以写 LP 松弛给下界。
+
+<Example title="最大特征值最小化">
+
+对称矩阵 $A(x)=A_0+x_1A_1+\dots+x_kA_k$。把 $\min_x\lambda_{\max}(A(x))$ 写成标准凸问题。
+
+<Reveal label="看解答">
+
+<Steps title="写成 SDP" steps={[
+  {text:'λ_max(X) ≤ t 等价于 X 的所有特征值 ≤ t，即 tI − X 半正定。', math:'\\lambda_{\\max}(X)\\le t\\iff X\\preceq tI'},
+  {text:'引入 epigraph 变量 t，目标改为 t：', math:'\\begin{array}{ll}\\min_{x,t} & t\\\\ \\text{s.t.} & A_0+\\sum_{i=1}^kx_iA_i\\preceq tI\\end{array}'},
+  {text:'约束左右两边都是 (x, t) 的仿射函数，是一个 LMI，所以这是 SDP（凸）。', math:'\\text{LMI}\\ \\Rightarrow\\ \\text{SDP}'},
+]} />
+
+</Reveal>
+
+</Example>
+
+<Warn>
+
+- 变量不定义清楚，后面写得再对也会扣分。
+- 不要在 LP / ILP 里出现**变量乘积**；用 0-1 变量时，“$z_{ij}$ 只能在 $i$ 被选中时取 1”写成线性约束 $z_{ij}\le y_i$。
+- 最终形式里变量和约束必须是**有限个**（教授 09-24 01:25:24），鲁棒约束要把 sup 算出来。
+
+</Warn>
+
+### 题型 4：写 Lagrangian 与对偶问题
+
+1. 把原问题化成**标准形式**：$\min f_0(x)$，$f_i(x)\le0$，$h_j(x)=0$（教授 10-06 00:13:36）。
+2. 写 Lagrangian：$L(x,\lambda,\nu)=f_0(x)+\sum_i\lambda_if_i(x)+\sum_j\nu_jh_j(x)$。
+3. 求 dual function $g(\lambda,\nu)=\inf_xL(x,\lambda,\nu)$：
+   - $L$ 对 $x$ 是线性的：系数为零时 $g$ = 常数项，否则 $g=-\infty$。**分两种情况写**。
+   - $L$ 对 $x$ 是凸可微的：令 $\nabla_xL=0$ 解出 $x(\lambda,\nu)$ 再代回。
+   - 能写成共轭：$\inf_x(f_0(x)+y^Tx)=-f_0^*(-y)$。
+4. 写对偶问题：$\max g(\lambda,\nu)$ s.t. $\lambda\succeq0$，再把“$g$ 有限”的条件写成显式约束。
+5. 讨论强对偶：凸问题 + Slater ⇒ $p^\star=d^\star$。
+
+<Example title="最小范数解（仅等式约束）">
+
+求 $\min\ x^Tx$ s.t. $Ax=b$ 的对偶问题（$A$ 行满秩）。
+
+<Reveal label="看解答">
+
+<Steps title="三步推导" steps={[
+  {text:'只有等式约束，乘子 ν 没有符号限制：', math:'L(x,\\nu)=x^Tx+\\nu^T(Ax-b)'},
+  {text:'L 对 x 是严格凸二次函数，令梯度为零：', math:'\\nabla_xL=2x+A^T\\nu=0\\ \\Rightarrow\\ x=-\\tfrac12A^T\\nu'},
+  {text:'代回得到 dual function（对所有 ν 有限，所以对偶问题无约束，正是教授 10-13 00:11:09 说的性质）：', math:'g(\\nu)=-\\tfrac14\\nu^TAA^T\\nu-b^T\\nu,\\qquad d^\\star=\\max_\\nu g(\\nu)'},
+  {text:'令 ∇g = 0 得 ν* = −2(AAᵀ)⁻¹b，x* = Aᵀ(AAᵀ)⁻¹b；仅仿射约束且可行，强对偶成立。', math:'d^\\star=b^T(AA^T)^{-1}b=p^\\star'},
+]} />
+
+</Reveal>
+
+</Example>
+
+<Warn>
+
+- 不等式乘子 $\lambda\succeq0$，等式乘子 $\nu$ **无符号约束**。$\ge$ 型约束要先改成 $\le0$ 的形式再配乘子。
+- $g=-\infty$ 的情况必须写出来，并把“有限”条件转成对偶问题的约束。
+- 原问题是 max 时，先改成 min（目标取负），最后再换回来。
+
+</Warn>
+
+### 题型 5：用 KKT 求解析解
+
+1. 确认问题**凸、可微、Slater 成立**，从而 KKT 充要（教授 10-13 01:34–01:35）。
+2. 写四组条件：原始可行、对偶可行 $\lambda\succeq0$、互补松弛 $\lambda_if_i(x)=0$、stationarity $\nabla_xL=0$。
+3. 从 stationarity 解出 $x$ 关于乘子的表达式。
+4. 按互补松弛**分情况**：每个不等式“紧（$f_i=0$）”或“$\lambda_i=0$”。
+5. 每种情况检查**所有**条件（可行性、$\lambda\ge0$），留下唯一满足的那组，再算 $p^\star$。
+
+<Example title="一维小题">
+
+$\min\ (x-3)^2$ s.t. $x\le1$。
+
+<Reveal label="看解答">
+
+KKT：$2(x-3)+\lambda=0$，$\lambda\ge0$，$\lambda(x-1)=0$，$x\le1$。
+
+- 情况 $\lambda=0$：$x=3$，违反 $x\le1$，舍去。
+- 情况 $x=1$：$\lambda=-2(1-3)=4\ge0$，全部满足。
+
+所以 $x^\star=1$，$\lambda^\star=4$，$p^\star=4$。
+
+</Reveal>
+
+</Example>
+
+<Warn>
+
+- 推导 dual function 时产生的约束（如 “$c+A^T\nu\succeq0$”）**不算**进 KKT 的 dual feasibility（教授 10-20 00:06:21）。
+- 不要只检查 stationarity 就停：$\lambda$ 为负、或 $x$ 不可行的情况必须排除。
+- 非凸问题里 KKT 只是必要条件（在强对偶下），不能直接说“满足 KKT 所以最优”。
+
+</Warn>
+
+### 题型 6：强对偶与 Slater
+
+1. 先判断原问题是否**凸**。
+2. 找一个**严格可行点**：所有非仿射不等式严格成立（仿射不等式只需成立），等式成立，且点在定义域的相对内部。
+3. 找到了 ⇒ 强对偶成立，且对偶最优可达。找不到 ⇒ 不能下结论，要直接算 $p^\star,d^\star$ 比较。
+
+<Example title="Slater 不成立且有对偶间隙">
+
+$\min\ e^{-x}$ s.t. $x^2/y\le0$，定义域 $y>0$。
+
+<Reveal label="看解答">
+
+可行集：$x^2/y\le0$ 且 $y>0$ ⇒ $x=0$，所以 $p^\star=e^0=1$。Slater 要求 $x^2/y<0$，不可能，**不满足**。
+
+Dual function：$g(\lambda)=\inf_{x,\,y>0}\big(e^{-x}+\lambda x^2/y\big)$。取 $y=x^3$、$x\to+\infty$：$e^{-x}\to0$，$\lambda x^2/y=\lambda/x\to0$，而被积式恒正，所以 $g(\lambda)=0$，$d^\star=0$。**对偶间隙为 1**。这说明凸问题在 Slater 不成立时可能没有强对偶。
+
+</Reveal>
+
+</Example>
+
+<Warn>
+
+Slater 是**充分不必要**条件：例如 $\min x$ s.t. $x^2\le0$ 不满足 Slater，但 $p^\star=d^\star=0$（对偶最优不可达）。
+
+</Warn>
+
+### 题型 7：灵敏度分析
+
+1. 扰动问题：$f_i(x)\le u_i$，$h_j(x)=v_j$，记最优值 $p^\star(u,v)$。
+2. 全局不等式（强对偶下）：$p^\star(u,v)\ge p^\star(0,0)-\lambda^{\star T}u-\nu^{\star T}v$。
+3. 局部（可微时）：$\partial p^\star/\partial u_i=-\lambda_i^\star$。$\lambda_i^\star$ 大 ⇒ 这条约束“很贵”，放松一点收益大。
+
+<Example title="接题型 5 的小题">
+
+把约束改成 $x\le1+u$，$p^\star(u)$ 约为多少？
+
+<Reveal label="看解答">
+
+$\lambda^\star=4$，所以 $p^\star(u)\approx4-4u$。精确值 $(1+u-3)^2=(2-u)^2=4-4u+u^2$，一阶项一致。
+
+</Reveal>
+
+</Example>
+
+<Warn>
+
+符号：约束写成 $f_i\le u_i$ 时，$u_i>0$ 是**放松**。若题目约束是 $\ge$ 形式（如 $a^Tx\ge b$），右端 $b$ 增大是**收紧**，$p^\star$ 的变化率是 $+\lambda^\star$。
+
+</Warn>
+
+### 题型 8：手算一步算法
+
+| 算法 | 一步更新 | 停止 / 收敛要点 |
+|---|---|---|
+| 梯度下降 GD | $x^+=x-t\nabla f(x)$；精确线搜索 $t=\arg\min_s f(x-s\nabla f)$ | 线性收敛，受条件数影响 |
+| Newton | $x^+=x-t\,\nabla^2f(x)^{-1}\nabla f(x)$ | $\lambda^2/2\le\epsilon$；近最优处二次收敛 |
+| 等式约束 Newton | 解 $\begin{pmatrix}\nabla^2f&A^T\\A&0\end{pmatrix}\begin{pmatrix}\Delta x\\w\end{pmatrix}=\begin{pmatrix}-\nabla f\\0\end{pmatrix}$ | 需可行起点 $Ax=b$ |
+| Barrier | 对 $tf_0+\phi$ 做 Newton（中心化），再 $t:=\mu t$ | gap $=m/t$，$m/t\lt\epsilon$ 停 |
+| 次梯度 | $x^+=x-\alpha g$，$g\in\partial f(x)$ | 不是下降法，记 $f_{\text{best}}$ |
+| 椭球法 | $\tilde g=g/\sqrt{g^TPg}$，$x^+=x-\frac{1}{n+1}P\tilde g$，$P^+=\frac{n^2}{n^2-1}\big(P-\frac{2}{n+1}P\tilde g\tilde g^TP\big)$ | $\sqrt{g^TPg}\le\epsilon$ |
+| 对偶分解 | 子问题并行求 $x_i$，$\lambda:=(\lambda+\alpha h)_+$ | 迭代点一般不可行，需可行化 |
+| ADMM（scaled） | $x$ 步、$z$ 步、$u:=u+Ax+Bz-c$ | 残差 $\to0$，目标 $\to p^\star$ |
+
+<Example title="椭球法一步（n = 2）">
+
+$\mathcal E=\{x:x^TP^{-1}x\le1\}$，$P=I$（单位圆，中心 0），在中心处得到 cut 方向 $g=(1,0)$。求 $x^+$、$P^+$ 和体积比。
+
+<Reveal label="看解答">
+
+<Steps title="代公式" steps={[
+  {text:'归一化：gᵀPg = 1，所以 g̃ = g。', math:'\\tilde g=(1,0)'},
+  {text:'新中心沿 −P g̃ 移动 1/(n+1) = 1/3：', math:'x^+=0-\\tfrac13(1,0)=(-\\tfrac13,\\,0)'},
+  {text:'新矩阵（n²/(n²−1) = 4/3，2/(n+1) = 2/3）：', math:'P^+=\\tfrac43\\Big(I-\\tfrac23e_1e_1^T\\Big)=\\begin{pmatrix}\\frac49&0\\\\0&\\frac43\\end{pmatrix}'},
+  {text:'体积比 = √det P⁺ / √det P。半轴长 2/3 与 2/√3：被切方向压扁，另一方向稍微放大。', math:'\\sqrt{\\tfrac49\\cdot\\tfrac43}=\\tfrac{4}{3\\sqrt3}\\approx0.770\\ \\le\\ e^{-1/4}\\approx0.779'},
+]} />
+
+</Reveal>
+
+</Example>
+
+<Warn>
+
+- 对偶问题是 max：梯度 / 次梯度**上升**（或对 $-g$ 下降），乘子更新是“$+\alpha\cdot$残差”，再投影到 $\lambda\succeq0$（教授 11-05 00:48:36）。
+- Barrier method 需要**严格可行**起点（教授 11-03 00:06:00），否则先做 Phase I。
+- Newton decrement 的定义里是 Hessian 的**逆**：$\lambda^2=\nabla f^T\nabla^2f^{-1}\nabla f$。
+
+</Warn>
+
+### 题型 9：分解方法
+
+1. 识别耦合：**复杂变量**（多个子问题共享 $y$）还是**复杂约束**（如 $h_1(x_1)+h_2(x_2)\preceq0$）。
+2. 对偶分解：只对耦合约束写**部分 Lagrangian**，$L$ 对 $x_1,x_2$ 可分，子问题各自最小化。
+3. 主问题：价格更新 $\lambda:=(\lambda+\alpha(h_1(x_1)+h_2(x_2)))_+$。
+4. 说明：$g(\lambda)$ 给 $p^\star$ 的下界；迭代点可能不可行，需要构造可行点得到上界。
+
+<Example title="两个子问题共享一个预算">
+
+$\min\ (x_1-1)^2+(x_2-2)^2$ s.t. $x_1+x_2\le1$。用对偶分解，从 $\lambda=0$、步长 $\alpha=0.5$ 迭代两步。
+
+<Reveal label="看解答">
+
+<Steps title="对偶分解" steps={[
+  {text:'部分 Lagrangian 可以按 x₁、x₂ 拆开：', math:'L=\\big[(x_1-1)^2+\\lambda x_1\\big]+\\big[(x_2-2)^2+\\lambda x_2\\big]-\\lambda'},
+  {text:'两个子问题各自令导数为零：', math:'x_1(\\lambda)=1-\\tfrac{\\lambda}{2},\\qquad x_2(\\lambda)=2-\\tfrac{\\lambda}{2}'},
+  {text:'第 1 步：λ = 0 时 x = (1, 2)，超用 h = 1 + 2 − 1 = 2，涨价：', math:'\\lambda=(0+0.5\\cdot2)_+=1'},
+  {text:'第 2 步：x = (0.5, 1.5)，h = 1，继续涨价：', math:'\\lambda=(1+0.5\\cdot1)_+=1.5'},
+  {text:'继续下去 λ → 2（每步超用量减半）。λ* = 2 时 x* = (0, 1)，恰好满足 x₁ + x₂ = 1，p* = 1 + 1 = 2。', math:'\\lambda^\\star=2,\\quad x^\\star=(0,1),\\quad p^\\star=2'},
+]} />
+
+</Reveal>
+
+</Example>
+
+<Warn>
+
+- 对偶分解的迭代点在收敛前通常**不可行**（这里总和大于 1），不能直接当答案。
+- 原始分解更新的是**资源分配 / 耦合变量**，对偶分解更新的是**价格**，两者别混。
+
+</Warn>
+
+<Ch23Drill />
+
+## 模拟卷 A
+
+**说明**：5 题，每题 20 分，共 100 分，限时 120 分钟。先完整做完再看解答。题目难度参照作业 A1、A2。
+
+### A1（20 分）凸集
+
+(a)（6 分）设 $a\ne b\in\mathbb R^n$。证明 $S=\{x:\ \Vert x-a\Vert_2\le\Vert x-b\Vert_2\}$ 是凸集，并说明它的几何意义。
+
+(b)（8 分）对任意集合 $S\subseteq\mathbb R^n$，证明：$\operatorname{conv}S$ 是凸集，并且任何包含 $S$ 的凸集 $D$ 都满足 $\operatorname{conv}S\subseteq D$。
+
+(c)（6 分）$T=\{(x,y)\in\mathbb R^2:\ xy\ge1\}$ 是否凸？如果加上 $x>0$ 呢？
+
+<Reveal label="看 A1 解答">
+
+**(a)**
+
+<Steps title="A1(a)" steps={[
+  {text:'两边都非负，平方不改变不等号：', math:'\\Vert x-a\\Vert_2^2\\le\\Vert x-b\\Vert_2^2'},
+  {text:'展开，xᵀx 两边抵消：', math:'x^Tx-2a^Tx+a^Ta\\le x^Tx-2b^Tx+b^Tb'},
+  {text:'整理成一个线性不等式；a ≠ b 所以法向量非零，是半空间，半空间是凸集。', math:'2(b-a)^Tx\\le b^Tb-a^Ta'},
+  {text:'几何意义：离 a 比离 b 更近（或一样近）的点，边界是 a、b 连线的垂直平分面。', math:'\\text{halfspace}\\Rightarrow\\text{convex}'},
+]} />
+
+**(b)**
+
+<Steps title="A1(b)" steps={[
+  {text:'凸包的定义：S 中有限个点的所有凸组合。', math:'\\operatorname{conv}S=\\Big\\{\\textstyle\\sum_{i=1}^k\\theta_ix_i:\\ x_i\\in S,\\ \\theta_i\\ge0,\\ \\sum_i\\theta_i=1\\Big\\}'},
+  {text:'凸：取两个凸组合 u = Σθᵢxᵢ、v = Σμⱼyⱼ，对 α ∈ [0,1]，αu + (1−α)v 是点 xᵢ, yⱼ 的组合，系数 αθᵢ、(1−α)μⱼ 非负且和为 1，所以还在 conv S 中。', math:'\\alpha u+(1-\\alpha)v=\\textstyle\\sum_i\\alpha\\theta_ix_i+\\sum_j(1-\\alpha)\\mu_jy_j'},
+  {text:'最小性的关键引理：凸集 D 包含它任意 k 个点的凸组合。对 k 归纳：k = 2 是定义；设对 k−1 成立，θₖ 小于 1 时把前 k−1 项归一化：', math:'\\sum_{i=1}^k\\theta_ix_i=(1-\\theta_k)\\underbrace{\\sum_{i=1}^{k-1}\\tfrac{\\theta_i}{1-\\theta_k}x_i}_{\\in D\\ (\\text{归纳假设})}+\\theta_kx_k\\in D'},
+  {text:'（θₖ = 1 时组合就是 xₖ 本身，显然在 D 中。）反证：若存在 z ∈ conv S 但 z ∉ D，则 z = Σθᵢxᵢ，xᵢ ∈ S ⊆ D，由引理 z ∈ D，矛盾。', math:'\\operatorname{conv}S\\subseteq D'},
+]} />
+
+**(c)**
+
+<Steps title="A1(c)" steps={[
+  {text:'整个平面上不凸：(1, 1) 与 (−1, −1) 都满足 xy = 1 ≥ 1，中点 (0, 0) 不满足。', math:'0\\cdot0=0\\lt1'},
+  {text:'加上 x > 0：xy ≥ 1 等价于 y ≥ 1/x（两边除以正数）。', math:'T_+=\\{(x,y):\\ x>0,\\ y\\ge1/x\\}'},
+  {text:'1/x 在 x > 0 上二阶导 2/x³ > 0，是凸函数；T₊ 是它的 epigraph，凸函数的 epigraph 是凸集。', math:'T_+=\\operatorname{epi}(1/x)\\ \\Rightarrow\\ \\text{convex}'},
+]} />
+
+</Reveal>
+
+### A2（20 分）凸函数
+
+(a)（5 分）$f(x)=x_1^2-x_1x_2+x_2^2$。写成 $\tfrac12x^TPx$ 的形式，求梯度和 Hessian，判断凸性。
+
+(b)（4 分）$g(x)=\max_{i=1,\dots,m}(a_i^Tx+b_i)+\Vert x\Vert_2$ 是否凸？说明理由。
+
+(c)（5 分）$h(x)=-\log(1-x^2)$，定义域 $(-1,1)$。用两种方法证明 $h$ 凸。
+
+(d)（6 分）$q(x)=x_1x_2$，定义域 $\mathbb R^2_{++}$。证明 $q$ 既不凸也不凹。
+
+<Reveal label="看 A2 解答">
+
+<Steps title="A2(a)" steps={[
+  {text:'交叉项 −x₁x₂ 平分到两个非对角元上：', math:'f(x)=\\tfrac12x^T\\begin{pmatrix}2&-1\\\\-1&2\\end{pmatrix}x'},
+  {text:'用二次函数公式（∇f = Px，∇²f = P）：', math:'\\nabla f(x)=\\begin{pmatrix}2x_1-x_2\\\\-x_1+2x_2\\end{pmatrix},\\qquad\\nabla^2f=\\begin{pmatrix}2&-1\\\\-1&2\\end{pmatrix}'},
+  {text:'特征值：det(P − μI) = (2 − μ)² − 1 = 0，得 μ = 1, 3，都为正，所以 P 正定，f 严格凸。', math:'\\mu_1=1,\\ \\mu_2=3\\ \\Rightarrow\\ \\nabla^2f\\succ0'},
+]} />
+
+**(b) 凸。** 每个 $a_i^Tx+b_i$ 是仿射函数（凸），有限个凸函数的逐点最大值是凸的；$\Vert x\Vert_2$ 是范数，凸；两个凸函数之和凸。定义域 $\mathbb R^n$ 凸。
+
+<Steps title="A2(c)" steps={[
+  {text:'方法一（二阶导）：先求一阶导。', math:'h\'(x)=\\frac{2x}{1-x^2}'},
+  {text:'商的求导：分子 2(1 − x²) − 2x·(−2x) = 2 + 2x²。', math:'h\'\'(x)=\\frac{2(1-x^2)+4x^2}{(1-x^2)^2}=\\frac{2+2x^2}{(1-x^2)^2}>0'},
+  {text:'方法二（复合规则）：h = φ(u(x))，φ(u) = −log u 凸且递减，u(x) = 1 − x² 凹。“凸递减 ∘ 凹 = 凸”。', math:'\\varphi\'\'=\\frac1{u^2}>0,\\quad\\varphi\'=-\\frac1u\\lt0,\\quad u\'\'=-2\\lt0'},
+  {text:'定义域 (−1, 1) 是区间，凸。两种方法都说明 h 凸。', math:'h\\ \\text{convex on}\\ (-1,1)'},
+]} />
+
+<Steps title="A2(d)" steps={[
+  {text:'Hessian 是常数矩阵，特征值 +1 和 −1，不定，所以既不是凸（需要 ⪰ 0）也不是凹（需要 ⪯ 0）。', math:'\\nabla^2q=\\begin{pmatrix}0&1\\\\1&0\\end{pmatrix},\\quad\\mu=\\pm1'},
+  {text:'也可以用具体点验证。不凸：(1, 2)、(2, 1) 的函数值都是 2，中点 (1.5, 1.5) 的值 2.25 大于 2。', math:'q(1.5,1.5)=2.25>\\tfrac12(2+2)'},
+  {text:'不凹：(1, 1)、(3, 3) 的值为 1、9，中点 (2, 2) 的值 4 小于平均值 5。', math:'q(2,2)=4\\lt\\tfrac12(1+9)=5'},
+]} />
+
+</Reveal>
+
+### A3（20 分）建模
+
+一家公司要在平面上建仓库。$m$ 个客户位于 $c_1,\dots,c_m\in\mathbb R^2$。可用地块是多边形 $\{x:\ Gx\preceq h\}$。
+
+(a)（8 分）选仓库位置 $x$，使**最远**客户的距离最小。写出优化问题，说明它是哪类凸问题。
+
+(b)（4 分）改成最小化加权运输成本 $\sum_jw_j\Vert x-c_j\Vert_2$（$w_j>0$），写成 SOCP 标准形式。
+
+(c)（8 分）现在只能在 $n$ 个候选地点中选。开设地点 $i$ 的固定成本为 $F_i$，从地点 $i$ 给客户 $j$ 供货的成本为 $d_{ij}$。每个客户必须且只能由一个已开设的仓库供货，最多开 $K$ 个仓库，使总成本最小。写出整数线性规划，并写出它的 LP 松弛及其作用。
+
+<Reveal label="看 A3 解答">
+
+**(a)** 变量：仓库位置 $x\in\mathbb R^2$，辅助变量 $t\in\mathbb R$（最远距离的上界）。
+
+$$
+\begin{array}{ll}
+\min_{x,t} & t\\
+\text{s.t.} & \Vert x-c_j\Vert_2\le t,\quad j=1,\dots,m\\
+& Gx\preceq h
+\end{array}
+$$
+
+为什么等价：原目标 $\max_j\Vert x-c_j\Vert_2$ 不可微；引入 $t$ 后，在最优处 $t$ 一定等于最大距离（否则还能把 $t$ 调小）。约束 $\Vert x-c_j\Vert_2\le t$ 是二阶锥约束（$(x-c_j,t)$ 属于二阶锥），$Gx\preceq h$ 是线性约束，目标线性，所以是 **SOCP**，凸。
+
+**(b)** 每个客户一个 epigraph 变量 $s_j$：
+
+$$
+\min_{x,s}\ \sum_{j=1}^mw_js_j\quad\text{s.t.}\quad\Vert x-c_j\Vert_2\le s_j\ (j=1,\dots,m),\quad Gx\preceq h
+$$
+
+因为 $w_j>0$，最优时每个 $s_j$ 都等于对应距离，所以与原问题等价。
+
+**(c)** 变量：$y_i\in\{0,1\}$（1 表示开设地点 $i$），$z_{ij}\in\{0,1\}$（1 表示由 $i$ 给客户 $j$ 供货）。
+
+$$
+\begin{array}{ll}
+\min & \sum_{i=1}^nF_iy_i+\sum_{i=1}^n\sum_{j=1}^md_{ij}z_{ij}\\
+\text{s.t.} & \sum_{i=1}^nz_{ij}=1,\quad j=1,\dots,m\quad(\text{每个客户恰好一个供货方})\\
+& z_{ij}\le y_i,\quad\forall i,j\quad(\text{只能由已开设的仓库供货})\\
+& \sum_{i=1}^ny_i\le K\quad(\text{最多开 }K\text{ 个})\\
+& y_i,\ z_{ij}\in\{0,1\}
+\end{array}
+$$
+
+所有约束和目标都是线性的，只有整数性约束使它**非凸**（ILP）。**LP 松弛**：把 $\{0,1\}$ 换成 $0\le y_i\le1$、$0\le z_{ij}\le1$。松弛后的可行域更大，所以松弛问题的最优值是原 ILP 最优值的**下界**；若松弛解恰好是 0-1 的，它就是原问题的最优解；否则可以舍入得到可行解（上界）。
+
+评分要点：变量含义写清楚（2 分）、目标（2 分）、三类约束（3 分）、松弛与下界（1 分）。
+
+</Reveal>
+
+### A4（20 分）对偶与 KKT
+
+$$
+\begin{array}{ll}
+\min & x_1^2+2x_2^2\\
+\text{s.t.} & x_1+x_2\ge3\\
+& x_1\le1
+\end{array}
+$$
+
+(a)（4 分）化成标准形式并写出 Lagrangian。(b)（6 分）求 dual function 和对偶问题。(c)（3 分）验证 Slater 条件。(d)（7 分）用 KKT 求 $x^\star,\lambda^\star,\mu^\star$，并验证 $p^\star=d^\star$。
+
+<Reveal label="看 A4 解答">
+
+<Steps title="A4(a)(b)" steps={[
+  {text:'把两个约束都写成 ≤ 0：f₁ = 3 − x₁ − x₂ ≤ 0（乘子 λ），f₂ = x₁ − 1 ≤ 0（乘子 μ）。', math:'L(x,\\lambda,\\mu)=x_1^2+2x_2^2+\\lambda(3-x_1-x_2)+\\mu(x_1-1)'},
+  {text:'L 对 x 是严格凸二次函数，按 x₁、x₂ 分开求导：', math:'\\frac{\\partial L}{\\partial x_1}=2x_1-\\lambda+\\mu=0,\\qquad\\frac{\\partial L}{\\partial x_2}=4x_2-\\lambda=0'},
+  {text:'解出最小点：', math:'x_1=\\frac{\\lambda-\\mu}{2},\\qquad x_2=\\frac{\\lambda}{4}'},
+  {text:'代回：x₁² − (λ − μ)x₁ 的最小值是 −(λ − μ)²/4；2x₂² − λx₂ 的最小值是 −λ²/8；常数项 3λ − μ。', math:'g(\\lambda,\\mu)=-\\frac{(\\lambda-\\mu)^2}{4}-\\frac{\\lambda^2}{8}+3\\lambda-\\mu'},
+  {text:'对偶问题（g 对所有 λ, μ 有限，只剩符号约束）：', math:'\\max_{\\lambda,\\mu}\\ g(\\lambda,\\mu)\\quad\\text{s.t.}\\quad\\lambda\\ge0,\\ \\mu\\ge0'},
+]} />
+
+**(c)** 取 $x=(0.5,3)$：$x_1+x_2=3.5>3$，$x_1=0.5\lt1$，两个约束都严格成立；问题凸（目标凸二次，约束仿射）。Slater 成立 ⇒ 强对偶成立，KKT 充要。
+
+<Steps title="A4(d)：KKT 分情况" steps={[
+  {text:'KKT：stationarity 2x₁ − λ + μ = 0、4x₂ − λ = 0；λ, μ ≥ 0；λ(3 − x₁ − x₂) = 0，μ(x₁ − 1) = 0；原始可行。', math:'\\text{4 cases: }\\lambda\\gtrless0,\\ \\mu\\gtrless0'},
+  {text:'情况 λ = μ = 0：x = (0, 0)，违反 x₁ + x₂ ≥ 3。舍去。', math:'x=(0,0)\\ \\text{infeasible}'},
+  {text:'情况 λ = 0, μ > 0：x₂ = 0，x₁ = 1，x₁ + x₂ = 1 小于 3，不可行。舍去。', math:'x=(1,0)\\ \\text{infeasible}'},
+  {text:'情况 λ > 0, μ = 0：第一个约束紧。x₁ = λ/2、x₂ = λ/4，代入 x₁ + x₂ = 3 得 λ = 4，x = (2, 1)，违反 x₁ ≤ 1。舍去。', math:'x=(2,1),\\ x_1=2>1'},
+  {text:'情况 λ > 0, μ > 0：两个约束都紧，x₁ = 1、x₂ = 2。由 stationarity：λ = 4x₂ = 8，μ = λ − 2x₁ = 6，都为正，全部条件满足。', math:'x^\\star=(1,2),\\quad\\lambda^\\star=8,\\quad\\mu^\\star=6'},
+  {text:'验证：p* = 1 + 2·4 = 9；g(8, 6) = −(2)²/4 − 64/8 + 24 − 6 = −1 − 8 + 18 = 9。对偶间隙为 0。', math:'p^\\star=9=g(8,6)=d^\\star'},
+]} />
+
+</Reveal>
+
+### A5（20 分）算法
+
+设 $f(x)=\tfrac12(x_1^2+4x_2^2)$。
+
+(a)（6 分）从 $x^{(0)}=(4,1)$ 用**精确线搜索**的梯度下降走一步，求步长、$x^{(1)}$ 和 $f(x^{(1)})$。
+(b)（4 分）从同一点走一步纯 Newton 法（$t=1$），求 $x^{(1)}$ 和 Newton decrement $\lambda(x^{(0)})^2$，并解释结果。
+(c)（4 分）对 $\phi(x)=\lvert x_1\rvert+2\lvert x_2\rvert$，在 $x=(1,0)$ 写出次微分，取次梯度 $g=(1,2)$、步长 $\alpha=0.5$ 走一步，说明现象。
+(d)（6 分）对 $\min\ x$ s.t. $x\ge1$，写出 barrier 问题，求中心路径 $x^\star(t)$、对应的对偶点和对偶间隙。
+
+<Reveal label="看 A5 解答">
+
+<Steps title="A5(a) 梯度下降" steps={[
+  {text:'梯度：∇f = (x₁, 4x₂)，在 (4, 1) 处为 (4, 4)；f(x⁽⁰⁾) = ½(16 + 4) = 10。', math:'\\nabla f(x^{(0)})=(4,4)'},
+  {text:'沿负梯度的一元函数：', math:'\\varphi(s)=f(x^{(0)}-s\\nabla f)=\\tfrac12\\big[(4-4s)^2+4(1-4s)^2\\big]'},
+  {text:'求导令零：φ′(s) = −4(4 − 4s) − 16(1 − 4s) = −32 + 80s。', math:'s^\\star=\\frac{32}{80}=0.4'},
+  {text:'更新：', math:'x^{(1)}=(4,1)-0.4\\,(4,4)=(2.4,\\,-0.6),\\quad f(x^{(1)})=\\tfrac12(5.76+1.44)=3.6'},
+  {text:'检查：误差比 3.6/10 = 0.36 = ((κ−1)/(κ+1))²，κ = 4 是 Hessian 的条件数。', math:'\\Big(\\frac{4-1}{4+1}\\Big)^2=0.36'},
+]} />
+
+<Steps title="A5(b) Newton" steps={[
+  {text:'Hessian = diag(1, 4)，Newton 步：', math:'\\Delta x_{nt}=-\\nabla^2f^{-1}\\nabla f=-\\begin{pmatrix}1&0\\\\0&\\frac14\\end{pmatrix}\\begin{pmatrix}4\\\\4\\end{pmatrix}=\\begin{pmatrix}-4\\\\-1\\end{pmatrix}'},
+  {text:'一步就到最优点 (0, 0)：二次函数的二阶近似就是它自己。', math:'x^{(1)}=(0,0)=x^\\star'},
+  {text:'Newton decrement：', math:'\\lambda^2=\\nabla f^T\\nabla^2f^{-1}\\nabla f=4\\cdot4+4\\cdot\\tfrac14\\cdot4=20'},
+  {text:'λ²/2 = 10 正好等于 f(x⁽⁰⁾) − p* = 10 − 0（对二次函数精确成立），所以它是“离最优还差多少”的估计。', math:'\\tfrac12\\lambda^2=f(x^{(0)})-p^\\star'},
+]} />
+
+<Steps title="A5(c) 次梯度" steps={[
+  {text:'可分开算：|x₁| 在 1 处可微，导数 1；2|x₂| 在 0 处不可微，次微分为区间 [−2, 2]。', math:'\\partial\\phi(1,0)=\\{1\\}\\times[-2,2]'},
+  {text:'g = (1, 2) 在次微分里。走一步：', math:'x^+=(1,0)-0.5\\,(1,2)=(0.5,\\,-1)'},
+  {text:'函数值从 1 变成 2.5，反而上升了。次梯度方向不一定是下降方向，所以次梯度法要记录目前最好的值 f_best。', math:'\\phi(x^+)=0.5+2=2.5>\\phi(1,0)=1'},
+]} />
+
+<Steps title="A5(d) Barrier" steps={[
+  {text:'约束写成 f₁(x) = 1 − x ≤ 0，m = 1。barrier 问题（x > 1）：', math:'\\min_x\\ t\\,x-\\log(x-1)'},
+  {text:'令导数为零：', math:'t-\\frac{1}{x-1}=0\\ \\Rightarrow\\ x^\\star(t)=1+\\frac1t'},
+  {text:'对偶点：', math:'\\lambda^\\star(t)=-\\frac{1}{t\\,f_1(x^\\star(t))}=-\\frac{1}{t\\,(-1/t)}=1'},
+  {text:'间隙：p* = 1，f₀(x*(t)) − p* = 1/t = m/t。（这里 λ = 1 恰好就是真正的对偶最优，g(1) = 1。）', math:'f_0(x^\\star(t))-g(\\lambda^\\star(t))=\\Big(1+\\frac1t\\Big)-1=\\frac{m}{t}'},
+]} />
+
+</Reveal>
+
+## 模拟卷 B
+
+**说明**：同样 5 题、100 分、120 分钟。B 卷的建模题和对偶分解结合，算法题包含等式约束 Newton、ADMM 和椭球法。
+
+### B1（20 分）凸集
+
+(a)（5 分）证明 $\{X\in\mathbb S^n:\ X\succeq0,\ \operatorname{tr}X=1\}$ 是凸集。
+(b)（5 分）$A_1,\dots,A_k,B\in\mathbb S^m$。证明 $\{x\in\mathbb R^k:\ x_1A_1+\dots+x_kA_k\preceq B\}$ 是凸集。
+(c)（4 分）$c\in\mathbb R^n$。证明 $\{x:\ \Vert x\Vert_2\le c^Tx\}$ 是凸集。
+(d)（3 分）$\{x\in\mathbb R^2:\ x_1^2+x_2^2\ge1\}$ 是否凸？
+(e)（3 分）两个凸集的并集是否一定凸？
+
+<Reveal label="看 B1 解答">
+
+<Steps title="B1(a)" steps={[
+  {text:'取 X, Y 在集合中，θ ∈ [0, 1]，Z = θX + (1 − θ)Y（仍对称）。对任意向量 v：', math:'v^TZv=\\theta\\,v^TXv+(1-\\theta)\\,v^TYv\\ge0\\ \\Rightarrow\\ Z\\succeq0'},
+  {text:'迹是线性的：', math:'\\operatorname{tr}Z=\\theta\\operatorname{tr}X+(1-\\theta)\\operatorname{tr}Y=\\theta+1-\\theta=1'},
+  {text:'所以 Z 在集合中，集合凸。（也可以说：PSD 锥与超平面 tr X = 1 的交。）', math:'\\mathbb S^n_+\\cap\\{X:\\operatorname{tr}X=1\\}'},
+]} />
+
+<Steps title="B1(b)" steps={[
+  {text:'定义 F(x) = B − Σxᵢ Aᵢ，它是 x 的仿射映射（ℝᵏ 到 𝕊ᵐ）。', math:'F(x)=B-\\textstyle\\sum_{i=1}^kx_iA_i'},
+  {text:'集合就是 PSD 锥在仿射映射下的原像，PSD 锥凸，仿射原像保凸。', math:'\\{x:\\ F(x)\\succeq0\\}=F^{-1}(\\mathbb S^m_+)'},
+  {text:'等价的初等写法：对每个 v，vᵀF(x)v ≥ 0 是 x 的线性不等式（半空间），集合是无穷多个半空间的交。', math:'\\bigcap_{v\\in\\mathbb R^m}\\Big\\{x:\\ \\textstyle\\sum_ix_i\\,v^TA_iv\\le v^TBv\\Big\\}'},
+]} />
+
+**(c)** 令 $\psi(x)=\Vert x\Vert_2-c^Tx$：范数凸、$-c^Tx$ 线性，$\psi$ 凸。集合是 $\psi$ 的 0-下水平集 $\{x:\psi(x)\le0\}$，凸函数的下水平集是凸集。
+
+**(d) 不凸。** $(1,0)$ 与 $(-1,0)$ 都满足 $x_1^2+x_2^2=1\ge1$，中点 $(0,0)$ 满足 $0\lt1$，不在集合里。
+
+**(e) 不一定。** 例如 $[0,1]\cup[2,3]$：两个区间都凸，$1$ 和 $2$ 在并集里，中点 $1.5$ 不在。
+
+</Reveal>
+
+### B2（20 分）凸函数
+
+(a)（4 分）证明 $f(x)=\log(1+e^x)$ 在 $\mathbb R$ 上凸。
+(b)（6 分）证明 $f(x,y)=x^2/y$ 在 $\{y>0\}$ 上凸（用 Hessian）。
+(c)（4 分）证明 $f(x)=\Vert Ax-b\Vert_2+\max_ix_i$ 凸。
+(d)（6 分）设 $f$ 可微、凸。由 Jensen 定义证明一阶条件 $f(y)\ge f(x)+\nabla f(x)^T(y-x)$。
+
+<Reveal label="看 B2 解答">
+
+<Steps title="B2(a)" steps={[
+  {text:'一阶导是 logistic 函数：', math:'f\'(x)=\\frac{e^x}{1+e^x}'},
+  {text:'二阶导：', math:'f\'\'(x)=\\frac{e^x(1+e^x)-e^x\\cdot e^x}{(1+e^x)^2}=\\frac{e^x}{(1+e^x)^2}>0'},
+]} />
+
+<Steps title="B2(b)" steps={[
+  {text:'逐个求偏导：', math:'f_x=\\frac{2x}{y},\\quad f_y=-\\frac{x^2}{y^2},\\quad f_{xx}=\\frac2y,\\quad f_{xy}=-\\frac{2x}{y^2},\\quad f_{yy}=\\frac{2x^2}{y^3}'},
+  {text:'提出公因子 2/y³，Hessian 是一个向量的外积：', math:'\\nabla^2f=\\frac{2}{y^3}\\begin{pmatrix}y^2&-xy\\\\-xy&x^2\\end{pmatrix}=\\frac{2}{y^3}\\begin{pmatrix}y\\\\-x\\end{pmatrix}\\begin{pmatrix}y\\\\-x\\end{pmatrix}^T'},
+  {text:'对任意 v：vᵀ∇²f v = (2/y³)(yv₁ − xv₂)² ≥ 0（y > 0）。定义域 {y > 0} 凸，所以 f 凸。', math:'v^T\\nabla^2f\\,v=\\frac{2}{y^3}(yv_1-xv_2)^2\\ge0'},
+]} />
+
+**(c)** $\Vert Ax-b\Vert_2$ 是范数与仿射映射的复合，凸；$\max_ix_i$ 是线性函数 $x_i$ 的逐点最大，凸；和凸。
+
+<Steps title="B2(d)" steps={[
+  {text:'对 t ∈ (0, 1]，点 x + t(y − x) = (1 − t)x + ty 在定义域中（定义域凸）。由 Jensen：', math:'f(x+t(y-x))\\le(1-t)f(x)+tf(y)'},
+  {text:'两边减 f(x) 再除以 t > 0：', math:'\\frac{f(x+t(y-x))-f(x)}{t}\\le f(y)-f(x)'},
+  {text:'令 t → 0⁺，左边是 f 在 x 处沿方向 y − x 的方向导数，等于梯度与方向的内积（教授 09-17 00:44:46 要求记住）：', math:'\\nabla f(x)^T(y-x)\\le f(y)-f(x)'},
+  {text:'移项即得一阶条件：切线（切平面）是全局下估计。', math:'f(y)\\ge f(x)+\\nabla f(x)^T(y-x)'},
+]} />
+
+</Reveal>
+
+### B3（20 分）建模 + 对偶分解
+
+网络有 $m$ 条链路，容量 $c\in\mathbb R^m_{++}$；有 $n$ 条数据流，流 $j$ 走固定路径。路由矩阵 $R\in\{0,1\}^{m\times n}$：$R_{lj}=1$ 表示流 $j$ 经过链路 $l$。流 $j$ 的速率 $f_j>0$ 带来效用 $w_j\log f_j$（$w_j>0$）。
+
+(a)（5 分）建模“在不超过链路容量的前提下最大化总效用”，说明为什么是凸问题。
+(b)（6 分）只对容量约束引入乘子 $\lambda$，推导 dual function 与对偶问题。
+(c)（4 分）写出对偶分解（对偶次梯度）算法，并解释“价格”的含义。
+(d)（5 分）数值例：2 条链路、3 条流，流 1 经过两条链路，流 2 只经过链路 1，流 3 只经过链路 2；$c=(1,1)$，$w=\mathbf 1$。从 $\lambda=(1,1)$、步长 $\alpha=0.5$ 走一步；对这一步的速率做可行化；再用 KKT 验证 $f^\star=(\tfrac13,\tfrac23,\tfrac23)$、$\lambda^\star=(\tfrac32,\tfrac32)$。
+
+<Reveal label="看 B3 解答">
+
+**(a)** 变量 $f\in\mathbb R^n_{++}$。
+
+$$
+\max_f\ \sum_{j=1}^nw_j\log f_j\quad\text{s.t.}\quad Rf\preceq c
+$$
+
+$(Rf)_l$ 是经过链路 $l$ 的总流量。等价于最小化 $-\sum_jw_j\log f_j$：$-\log$ 凸、$w_j>0$，非负加权和凸；约束线性。所以是凸问题。
+
+<Steps title="B3(b) dual function" steps={[
+  {text:'用最小化形式写 Lagrangian（λ ⪰ 0 是链路价格）：', math:'L(f,\\lambda)=-\\sum_jw_j\\log f_j+\\lambda^T(Rf-c)'},
+  {text:'λᵀRf = Σⱼ Λⱼ fⱼ，其中 Λⱼ = (Rᵀλ)ⱼ 是流 j 路径上的价格之和。L 按流拆开：', math:'L=\\sum_j\\big(-w_j\\log f_j+\\Lambda_jf_j\\big)-c^T\\lambda'},
+  {text:'每个子问题：Λⱼ > 0 时令导数 −wⱼ/fⱼ + Λⱼ = 0；Λⱼ = 0 时 fⱼ → ∞ 使值趋于 −∞。', math:'f_j(\\lambda)=\\frac{w_j}{\\Lambda_j},\\qquad \\min_{f_j>0}(\\cdot)=w_j-w_j\\log w_j+w_j\\log\\Lambda_j'},
+  {text:'dual function 与对偶问题（定义域要求每条流的路径价格为正）：', math:'g(\\lambda)=\\sum_j\\big(w_j-w_j\\log w_j+w_j\\log(R^T\\lambda)_j\\big)-c^T\\lambda,\\qquad\\max_{\\lambda\\succeq0}\\ g(\\lambda)'},
+  {text:'Slater：取所有 fⱼ 足够小，Rf 严格小于 c，成立，所以强对偶成立。', math:'p^\\star=d^\\star'},
+]} />
+
+**(c)** 算法（对 $-g$ 做投影次梯度，等价于价格“超用就涨”）：
+
+1. 给定价格 $\lambda^{(k)}$，每条流**独立**计算 $f_j=w_j/(R^T\lambda^{(k)})_j$（只需要知道自己路径上的价格之和）。
+2. 每条链路**独立**更新价格：$\lambda_l:=\big(\lambda_l-\alpha(c_l-(Rf)_l)\big)_+$，即超出容量时涨价、空闲时降价。
+
+$\lambda_l$ 是链路 $l$ 的“单位带宽价格”，$\lambda_l^\star$ 也是灵敏度：链路 $l$ 容量增加一点，最优总效用约增加 $\lambda_l^\star$ 倍。
+
+<Steps title="B3(d) 数值" steps={[
+  {text:'路由矩阵（行 = 链路，列 = 流）和初始路径价格：', math:'R=\\begin{pmatrix}1&1&0\\\\1&0&1\\end{pmatrix},\\quad R^T\\lambda=(2,1,1)'},
+  {text:'各流速率与链路负载：', math:'f=(\\tfrac12,1,1),\\qquad Rf=(1.5,\\,1.5)\\ \\succ c'},
+  {text:'价格更新（两条链路都超用 0.5）：', math:'\\lambda=(1,1)-0.5\\,\\big((1,1)-(1.5,1.5)\\big)=(1.25,\\,1.25)'},
+  {text:'可行化：链路利用率 η = Rf/c = (1.5, 1.5)，每条流除以其路径上最大的 η：', math:'f^{\\text{feas}}=(\\tfrac12,1,1)/1.5=(\\tfrac13,\\tfrac23,\\tfrac23)'},
+  {text:'（新价格下下一步 f = (0.4, 0.8, 0.8)，Rf = (1.2, 1.2)，仍超用，价格继续上涨，趋于 1.5。）KKT 验证 stationarity −1/fⱼ + Λⱼ = 0：', math:'\\Lambda^\\star=R^T\\lambda^\\star=(3,\\tfrac32,\\tfrac32),\\quad\\tfrac1{f^\\star}=(3,\\tfrac32,\\tfrac32)\\ \\checkmark'},
+  {text:'原始可行且两条链路都紧：Rf* = (1/3 + 2/3, 1/3 + 2/3) = (1, 1)；λ* ⪰ 0，互补松弛成立。最优总效用：', math:'U^\\star=\\log\\tfrac13+2\\log\\tfrac23=\\log\\tfrac{4}{27}\\approx-1.910'},
+]} />
+
+这个例子是对称的，所以第一步的可行化恰好就得到最优速率，这是巧合，一般不会这样。
+
+</Reveal>
+
+### B4（20 分）LP 对偶与互补松弛
+
+$$
+\begin{array}{ll}
+\min & 2x_1+3x_2\\
+\text{s.t.} & x_1+x_2\ge2\\
+& x_1+3x_2\ge3\\
+& x_1,x_2\ge0
+\end{array}
+$$
+
+(a)（6 分）用 Lagrangian（不要直接套公式）推导对偶问题。
+(b)（3 分）不解原问题，用 $y=(1,0)$ 给出 $p^\star$ 的一个下界。
+(c)（7 分）已知原问题最优解满足 $x_1^\star,x_2^\star>0$，用互补松弛求 $x^\star$、$y^\star$，并验证强对偶。
+(d)（4 分）第一个约束右端从 2 改成 2.1，用灵敏度估计新的最优值，并精确验证。
+
+<Reveal label="看 B4 解答">
+
+<Steps title="B4(a)" steps={[
+  {text:'约束化成 ≤ 0：2 − x₁ − x₂ ≤ 0（y₁），3 − x₁ − 3x₂ ≤ 0（y₂），−x ≤ 0（s ⪰ 0）。', math:'L=2x_1+3x_2+y_1(2-x_1-x_2)+y_2(3-x_1-3x_2)-s_1x_1-s_2x_2'},
+  {text:'按 x 合并同类项：', math:'L=2y_1+3y_2+x_1(2-y_1-y_2-s_1)+x_2(3-y_1-3y_2-s_2)'},
+  {text:'L 对 x 线性：系数全为零时 inf 等于常数项，否则为 −∞。', math:'g(y,s)=\\begin{cases}2y_1+3y_2,& s_1=2-y_1-y_2,\\ s_2=3-y_1-3y_2\\\\-\\infty,&\\text{otherwise}\\end{cases}'},
+  {text:'s ⪰ 0 消去，得到对偶 LP：', math:'\\begin{array}{ll}\\max & 2y_1+3y_2\\\\ \\text{s.t.} & y_1+y_2\\le2,\\quad y_1+3y_2\\le3,\\quad y\\succeq0\\end{array}'},
+]} />
+
+**(b)** $y=(1,0)$：$1+0\le2$，$1+0\le3$，$y\succeq0$，对偶可行。弱对偶：$p^\star\ge2\cdot1+3\cdot0=2$。
+
+<Steps title="B4(c)" steps={[
+  {text:'互补松弛（对偶约束 ↔ 原始变量）：x₁ > 0 ⇒ 对偶第一个约束紧；x₂ > 0 ⇒ 第二个紧。', math:'y_1+y_2=2,\\qquad y_1+3y_2=3'},
+  {text:'解得：', math:'y_2=\\tfrac12,\\quad y_1=\\tfrac32\\quad(\\succeq0\\ \\checkmark)'},
+  {text:'y₁, y₂ > 0 ⇒ 两个原始约束都紧：', math:'x_1+x_2=2,\\quad x_1+3x_2=3\\ \\Rightarrow\\ x^\\star=(\\tfrac32,\\tfrac12)'},
+  {text:'验证：x* ⪰ 0 可行；原始目标 2·1.5 + 3·0.5 = 4.5；对偶目标 2·1.5 + 3·0.5 = 4.5，相等，所以都是最优（也可以比较顶点 (3,0)、(0,2)，目标都是 6）。', math:'p^\\star=d^\\star=4.5'},
+]} />
+
+<Steps title="B4(d)" steps={[
+  {text:'约束 x₁ + x₂ ≥ 2 + δ 是收紧，最优值增加率是 y₁* = 1.5：', math:'p^\\star(\\delta)\\approx4.5+1.5\\times0.1=4.65'},
+  {text:'精确：新的顶点 x₁ + x₂ = 2.1，x₁ + 3x₂ = 3 ⇒ x₂ = 0.45，x₁ = 1.65，目标 3.3 + 1.35 = 4.65。LP 的最优值在同一个基内是线性的，所以估计是精确的。', math:'2(1.65)+3(0.45)=4.65'},
+]} />
+
+</Reveal>
+
+### B5（20 分）算法
+
+(a)（8 分）$\min\ \tfrac12x_1^2+x_2^2$ s.t. $x_1+x_2=3$。从可行点 $x^{(0)}=(3,0)$ 走一步等式约束 Newton 法（$t=1$）：写出 KKT 线性系统，求 $\Delta x$、$w$、$x^{(1)}$ 和 $\lambda(x^{(0)})^2$。
+
+(b)（8 分）用 scaled ADMM 解 $\min\ \tfrac12(x-1)^2+\lvert z\rvert$ s.t. $x-z=0$，$\rho=1$，$z^{0}=u^{0}=0$。推导三步更新公式，算两次迭代，并说明极限。
+
+(c)（4 分）椭球法在 $n$ 维时每一步体积最多缩小到原来的多少？为什么高维时它很慢？
+
+<Reveal label="看 B5 解答">
+
+<Steps title="B5(a)" steps={[
+  {text:'梯度和 Hessian，A = (1, 1)：', math:'\\nabla f=(x_1,\\,2x_2)=(3,0),\\qquad\\nabla^2f=\\operatorname{diag}(1,2)'},
+  {text:'KKT 系统（第三行保证 AΔx = 0，即走完仍满足等式）：', math:'\\begin{pmatrix}1&0&1\\\\0&2&1\\\\1&1&0\\end{pmatrix}\\begin{pmatrix}\\Delta x_1\\\\\\Delta x_2\\\\w\\end{pmatrix}=\\begin{pmatrix}-3\\\\0\\\\0\\end{pmatrix}'},
+  {text:'由第三行 Δx₂ = −Δx₁；第二行 w = −2Δx₂ = 2Δx₁；代入第一行 Δx₁ + 2Δx₁ = −3。', math:'\\Delta x=(-1,\\,1),\\qquad w=-2'},
+  {text:'新点（二次目标 + 线性等式：一步到最优）。检验：最优条件 x₁ = ν、2x₂ = ν 与 x₁ + x₂ = 3 给出 (2, 1)。', math:'x^{(1)}=(2,1),\\quad f(x^{(1)})=2+1=3'},
+  {text:'Newton decrement：λ² = Δxᵀ∇²f Δx = 1 + 2 = 3，λ²/2 = 1.5 = f(x⁽⁰⁾) − p* = 4.5 − 3。', math:'\\lambda(x^{(0)})^2=3'},
+]} />
+
+<Steps title="B5(b) scaled ADMM" steps={[
+  {text:'一般形式：f(x) = ½(x − 1)²，g(z) = |z|，A = 1，B = −1，c = 0。scaled 更新：', math:'\\begin{aligned}x^{k+1}&=\\arg\\min_x\\ \\tfrac12(x-1)^2+\\tfrac\\rho2(x-z^k+u^k)^2\\\\ z^{k+1}&=\\arg\\min_z\\ \\lvert z\\rvert+\\tfrac\\rho2(x^{k+1}-z+u^k)^2\\\\ u^{k+1}&=u^k+x^{k+1}-z^{k+1}\\end{aligned}'},
+  {text:'x 步：令导数 (x − 1) + ρ(x − zᵏ + uᵏ) = 0：', math:'x^{k+1}=\\frac{1+\\rho(z^k-u^k)}{1+\\rho}'},
+  {text:'z 步：记 v = xᵏ⁺¹ + uᵏ。最优性 0 ∈ ∂|z| + ρ(z − v)。若 |v| ≤ 1/ρ，z = 0 满足（∂|0| = [−1, 1]）；否则 z = v − sign(v)/ρ。这就是软阈值：', math:'z^{k+1}=S_{1/\\rho}(v)=\\operatorname{sign}(v)\\max\\{\\lvert v\\rvert-1/\\rho,\\,0\\}'},
+  {text:'第 1 次迭代（ρ = 1）：', math:'x^1=\\tfrac{1+0}{2}=0.5,\\quad z^1=S_1(0.5)=0,\\quad u^1=0+0.5-0=0.5'},
+  {text:'第 2 次迭代：', math:'x^2=\\tfrac{1+(0-0.5)}{2}=0.25,\\quad z^2=S_1(0.75)=0,\\quad u^2=0.5+0.25=0.75'},
+  {text:'规律：xᵏ = 2⁻ᵏ → 0，uᵏ = 1 − 2⁻ᵏ → 1。极限 x* = z* = 0，对偶变量 y* = ρu* = 1，正好满足 x 的最优性 (x* − 1) + y* = 0 与 y* ∈ ∂|0|。', math:'x^\\star=z^\\star=0,\\qquad y^\\star=\\rho u^\\star=1'},
+]} />
+
+**(c)** 每步 $\operatorname{vol}(\mathcal E^{(k+1)})\le e^{-1/(2n)}\operatorname{vol}(\mathcal E^{(k)})$。体积缩小因子 $e^{-1/(2n)}$ 随 $n$ 增大越来越接近 1：要把体积缩小 $e$ 倍需要约 $2n$ 步，且每步要更新 $n\times n$ 矩阵 $P$，所以高维时很慢；它的优点是可靠、适用于不可微问题。
+
+</Reveal>
+
+## 考前倒计时复习计划
+
+从今天（11 月 27 日，周五）到考试（12 月 15 日，周二）共 18 天。前 12 天按讲复习（中间要完成 12 月 4 日截止的作业三），后 6 天做模拟卷、订正、批注讲义。每天 3 小时左右即可。
+
+| 日期 | 任务 |
+|---|---|
+| 11-27 五 | 打印讲义 L1–L17；用下面的进度清单自评；复习 L1–L2 |
+| 11-28 六 | L3 凸函数：五种判凸方法、二次函数梯度 / Hessian |
+| 11-29 日 | L4–L5：凸问题定义、最优性条件、等价变换、LP、二分法 |
+| 11-30 一 | L6：ILP / QP / SOCP / GP / SDP 识别与转换；重做 A1 |
+| 12-01 二 | L7：Lagrangian、dual function、共轭；作业三 Q1–Q2 |
+| 12-02 三 | L8：弱 / 强对偶、Slater、LP 对偶、灵敏度；重做 A2 Q1–Q3 |
+| 12-03 四 | L9：互补松弛、KKT 解题；作业三 Q3 编程收尾 |
+| 12-04 五 | 提交作业三（23:59）；完成 SFTL 评教；L10 快速过一遍 |
+| 12-05 六 | L11–L12：GD、Newton、等式约束 Newton |
+| 12-06 日 | L13 barrier、central path；L14 次梯度 |
+| 12-07 一 | L15 定位法 / 椭球法；L16 分解方法 |
+| 12-08 二 | L17 ADMM |
+| 12-09 三 | **模拟卷 A**：限时 2 小时，只带打印讲义 |
+| 12-10 四 | 订正 A；薄弱讲回炉；开始手写批注讲义 |
+| 12-11 五 | **模拟卷 B**：限时 2 小时 |
+| 12-12 六 | 订正 B；重做 A2 Q4–Q5 与 A1 难题 |
+| 12-13 日 | 完成讲义批注；随机抽题刷到每类连对 5 题 |
+| 12-14 一 | 只看批注和错题；准备文具和讲义；早睡 |
+| 12-15 二 | 09:30 开考，Loke Yew Hall |
+
+<Ch23Countdown />
+
+<Prof>
+
+(11-19 课 01:27:15) 教授提醒：5 道题都要做，你对每个主题的熟悉程度不同，花的时间也会不同。所以模拟时要**计时**，发现某类题超过 30 分钟，就是需要重点回炉的薄弱讲。
+
+</Prof>
+
+## 复习进度清单
+
+每一讲列出必会知识点。**能不看讲义讲清楚、写出来**才打勾。勾选会保存在当前浏览器里。
+
+<Ch23Checklist />
+
+<Summary>
+
+- 考试：12-15 周二 09:30–11:30，Loke Yew Hall；5 题、40%；考 L1–L17；可带**打印讲义 + 手写笔记**，不能带作业答案和电子设备。
+- 题型（教授原话）：证明集合凸、证明函数凸、对偶（推导对偶 + KKT）、算法（设计或应用 + 证明）、**建模**（往年得分最低）。
+- 对偶是唯一核心理论：Lagrangian → $\inf_x$ → 对偶问题 → Slater → KKT 分情况求解，要练到不看讲义能写。
+- 算法题至少会：GD 精确线搜索一步、Newton 步与 decrement、barrier 的 $m/t$、次梯度一步、椭球一步、对偶分解与 ADMM 的更新式。
+- 讲义批注只写省略的推导、解题套路和自己的易错点，用自己的话手写。
+
+</Summary>
+
+<Quiz q="下面哪种材料可以带进期末考场？" options={['打印的讲义，上面有自己的手写笔记', '打印的作业参考答案', '从教材复印的证明', '平板电脑里的讲义 PDF']} answer={0} explain="公告与教授 11-19 课 01:25:50–01:26:50 的说明：只能带讲义的纸质版，可以手写笔记；不能带作业答案、不要抄教材；不能带电子设备。" />
+
+<Quiz q="对凸问题，用 KKT 条件求出的点一定是最优解，需要什么前提？" options={['函数可微且强对偶成立（例如 Slater 成立）', '目标函数严格凸', '约束都是线性的', '不需要前提']} answer={0} explain="10-13 课 01:34–01:35：可微凸问题且强对偶成立时，KKT 是最优的充要条件。" />
+
+<Quiz q="写 KKT 的 dual feasibility 时，推导 dual function 中出现的条件（如 c + Aᵀν ⪰ 0）要不要算进去？" options={['不算，dual feasibility 只是 λ ⪰ 0', '要算', '只在 LP 里算', '只在非凸问题里算']} answer={0} explain="教授 10-20 课 00:06:21 特别提醒：这些由推导产生的约束不计入 KKT 的 dual 约束。" />
+
+<Quiz q="对偶问题 max g(λ), λ ⪰ 0 用投影次梯度法求解时，λ 的更新方向是？" options={['沿约束残差 h(x(λ)) 增大 λ，再投影到 λ ⪰ 0', '沿 −h(x(λ)) 减小 λ', '固定不动', '沿目标梯度']} answer={0} explain="对 −g 做次梯度下降等价于对 g 上升；−g 的一个次梯度是 −h(x(λ))，所以 λ := (λ + α h)₊。" />

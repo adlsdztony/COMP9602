@@ -118,3 +118,8 @@ export const Ch16QPDual = deferredWidget(ch16, 'Ch16QPDual')
 const ch17 = () => import('./ch17.jsx')
 export const Ch17ConvexityDrill = deferredWidget(ch17, 'Ch17ConvexityDrill')
 export const Ch17RateCompare = deferredWidget(ch17, 'Ch17RateCompare')
+
+export * from './lazy-ch20.jsx'
+export * from './lazy-ch21.jsx'
+export * from './lazy-ch22.jsx'
+export * from './lazy-ch23.jsx'

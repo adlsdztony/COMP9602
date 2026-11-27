@@ -194,7 +194,7 @@ button { font-family: inherit; cursor: pointer; }
 .btn.primary { background: var(--ink); color: #fff; }
 .btn.primary:hover { background: #000; }
 .roadmap h2, .legend h2 { font-size: 24px; margin: 72px 0 16px; font-weight: 700; letter-spacing: -.02em; }
-.road { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.road { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
 .road-step { display: flex; gap: 12px; background: var(--bg2); border-radius: 16px; padding: 18px; }
 .road-step b { font-weight: 600; }
 .road-step p { margin: 4px 0 0; font-size: 13.5px; color: var(--ink2); line-height: 1.55; }

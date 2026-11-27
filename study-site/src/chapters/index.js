@@ -18,8 +18,12 @@ export const chapters = [
   { slug: 'interior-point', num: '13', part: '算法', title: '内点法', en: 'Interior-Point Methods', lecture: 'L13', load: () => import('./ch13-ipm.mdx') },
   { slug: 'subgradient', num: '14', part: '算法', title: '次梯度法', en: 'Subgradient Methods', lecture: 'L14', load: () => import('./ch14-subgrad.mdx') },
   { slug: 'localization', num: '15', part: '算法', title: '定位法：割平面与椭球法', en: 'Localization Methods', lecture: 'L15', load: () => import('./ch15-localization.mdx') },
-  { slug: 'practice', num: '★', part: '练习', title: '作业精讲', en: 'Worked Assignments', lecture: 'A1/A2', load: () => import('./ch16-practice.mdx') },
+  { slug: 'decomposition', num: '16', part: '分布式与扩展', title: '分解方法', en: 'Decomposition Methods', lecture: 'L16', load: () => import('./ch20-decomposition.mdx') },
+  { slug: 'admm', num: '17', part: '分布式与扩展', title: 'ADMM 交替方向乘子法', en: 'ADMM', lecture: 'L17', load: () => import('./ch21-admm.mdx') },
+  { slug: 'nonconvex', num: '18', part: '分布式与扩展', title: '非凸优化方法（不考）', en: 'Nonconvex Methods', lecture: 'L18', load: () => import('./ch22-nonconvex.mdx') },
+  { slug: 'practice', num: '★', part: '练习', title: '作业精讲', en: 'Worked Assignments', lecture: 'A1–A3', load: () => import('./ch16-practice.mdx') },
   { slug: 'cheatsheet', num: '★', part: '练习', title: '总复习速查表', en: 'Cheat Sheet', lecture: '全部', load: () => import('./ch17-cheatsheet.mdx') },
+  { slug: 'final-review', num: '★', part: '练习', title: '期末复习', en: 'Final Exam Review', lecture: '考试', load: () => import('./ch23-final-review.mdx') },
 ]
 
 chapters.forEach((c) => { c.Component = lazy(c.load) })

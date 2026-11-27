@@ -6,6 +6,7 @@ const MAP = [
   { k: '建模', d: '把实际问题写成标准形式，认识 LP / QP / SOCP / GP / SDP 这一家子。' },
   { k: '对偶', d: '拉格朗日对偶、强弱对偶、KKT —— 本课的理论核心，也是考试重点。' },
   { k: '算法', d: '梯度下降、牛顿法、内点法、次梯度法、椭球法 —— 怎么真的把最优解算出来。' },
+  { k: '分布式与扩展', d: '分解方法、ADMM —— 把大问题拆给很多机器并行求解；以及非凸问题怎么办。' },
 ]
 
 export default function Home({ done }) {
@@ -15,7 +16,7 @@ export default function Home({ done }) {
       <section className="hero">
         <div className="hero-eyebrow">COMP9602 Optimization · HKU · Fall 2026</div>
         <h1>把凸优化<br />一次学明白</h1>
-        <p>按讲义 L1–L15 与 18 节课堂录音整理。每个知识点配讲义原图、可拖动的交互图和自测题。默认你数学基础薄弱：遇到需要的数学，会先给你补。</p>
+        <p>按讲义 L1–L18 与 22 节课堂录音整理。每个知识点配讲义原图、可拖动的交互图和自测题。默认你数学基础薄弱：遇到需要的数学，会先给你补。</p>
         <div className="hero-cta">
           <Link className="btn primary" to={`/c/${first.slug}`}>{Object.keys(done).some((k) => done[k]) ? '继续学习：' : '从这里开始：'}{first.title} →</Link>
           <Link className="btn" to="/c/cheatsheet">速查表</Link>
