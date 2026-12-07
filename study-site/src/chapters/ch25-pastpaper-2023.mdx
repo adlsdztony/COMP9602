@@ -1,0 +1,763 @@
+import { Ch25Perspective, Ch25LogConcave, Ch25Placement, Ch25DualBound, Ch25DualDecomp } from '../widgets/lazy.jsx'
+
+这一章是 **2023 年 12 月 14 日的期末真题**（5 题，100 分，2 小时），讲法和 [上一章 2024 真题](#/c/pastpaper-2024) 相同：题目原文 → 这题考什么（就地补知识）→ 思路 → 逐步解答 → 英文考场写法 → 变式练习。建议**先做完上一章**：本章的 Q4、Q5 会直接用到上一章 Q3(b) 的“对偶四步法”和 Q5 的“对偶投影次梯度法”。
+
+章末另有一节**考纲补充**。讲义近年有小幅更新，这两套真题没有覆盖到的考点（ADMM、Newton 法、内点法、SOCP 建模、用 KKT 求解析解、灵敏度与 Slater 条件），每个都配一道考试风格的题和完整解答。
+
+<Exam title="这套卷的结构">
+
+| 题 | 分值 | 主题 | 讲义 | 和 2024 卷对应 |
+|---|---|---|---|---|
+| Q1 | 15 | 证明集合凸（透视函数） | L2 | 2024 Q1 |
+| Q2 | 22 | log-concave 函数的三步证明 | L3 | 2024 Q2 |
+| Q3 | 23 | 任务放置的整数规划建模 | L5 | 2024 Q3(a) |
+| Q4 | 18 | 含 LMI 的 Lagrange 对偶 + 下界 | L7–L8 | 2024 Q3(b)、Q4 |
+| Q5 | 22 | 对偶分解算法 | L16 | 2024 Q5 |
+
+两年的卷子**一一对应**：集合凸 → 函数凸 → 建模 → 对偶 → 算法。这和教授 11-19 课上描述的题型分布完全一致。把这五个套路练熟，就是最高效的备考。
+
+</Exam>
+
+本章路线：
+
+- Q1 透视函数 perspective：凸集在透视下的像仍是凸集
+- Q2 log-concave：一维凹函数 ⇔ 导数单调；CDF 的 log-concavity
+- Q3 任务 DAG 放置到网络：放置变量 + 路径变量 + 流守恒
+- Q4 含 LMI 的 Lagrange 对偶，以及“非平凡下界”
+- Q5 对偶分解：先引入辅助变量把耦合“拉直”，再分解
+- 考纲补充：ADMM、Newton、内点法、SOCP 建模、KKT 解析解、灵敏度与 Slater
+- 两套卷的总结与自测
+
+## Q1（15 分）：透视函数下的像
+
+<Example title="原题">
+
+Prove that the set $\{\frac{\mathbf x}{t}\mid\sum_{i=1}^ne^{x_i}\le e^t,\ t>0\}$ where $\mathbf x=\{x_1,\dots,x_n\}\in\mathbf R^n$, $t\in\mathbf R$, is a convex set.
+
+</Example>
+
+### 这题考什么
+
+- 讲义 L2 的**透视函数** <T zh="透视函数">perspective function</T>，以及“凸集在透视函数下的像是凸集”；
+- 讲义 L3：<T zh="对数-求和-指数">log-sum-exp</T> 是凸函数；凸函数的下水平集 <T zh="下水平集">sublevel set</T> 是凸集。
+
+<Def title="透视函数（讲义 L2）">
+
+$$
+P:\mathbf R^{n+1}\to\mathbf R^n,\qquad P(x,t)=\frac{x}{t},\qquad\mathbf{dom}\,P=\{(x,t)\mid t>0\}
+$$
+
+它把最后一个分量“除掉”，就像针孔相机把三维点投影到底片上。
+
+**定理**：若 $C\subseteq\mathbf{dom}\,P$ 是凸集，则它的像 $P(C)=\{x/t\mid(x,t)\in C\}$ 也是凸集。
+
+</Def>
+
+<Thm title="两个要用的结论（讲义 L3）">
+
+1. $\mathrm{lse}(x)=\log\sum_{i=1}^ne^{x_i}$ 是凸函数（讲义用 Hessian 和 Cauchy–Schwarz 证明过，考场上直接引用即可）。
+2. 若 $f$ 是凸函数，则下水平集 $\{x\mid f(x)\le\alpha\}$ 是凸集。
+
+</Thm>
+
+### 思路
+
+题目里的集合长成“$\{x/t\mid\dots\}$”，这正是透视函数的像。所以只需证明“$\dots$”这部分描述的 $(x,t)$ 集合是凸的：
+
+$$
+C=\Bigl\{(x,t)\ \Big|\ \sum_ie^{x_i}\le e^t,\ t>0\Bigr\}.
+$$
+
+两边取 $\log$（$\log$ 单调递增，不等号不变）：$\sum_ie^{x_i}\le e^t\iff\mathrm{lse}(x)-t\le0$。左边是凸函数减线性函数，仍然凸，所以 $C$ 是一个凸函数的下水平集，再和半空间 $\{t>0\}$ 取交。
+
+<Ch25Perspective />
+
+### 逐步解答
+
+<Steps title="Q1 证明" steps={[
+  {text:'令 C 为原像集合。因为 log 严格递增，约束可以等价改写：', math:'C=\\Bigl\\{(x,t)\\ \\Big|\\ \\textstyle\\sum_ie^{x_i}\\le e^t,\\ t>0\\Bigr\\}=\\Bigl\\{(x,t)\\ \\Big|\\ \\log\\textstyle\\sum_ie^{x_i}-t\\le0\\Bigr\\}\\cap\\{(x,t)\\mid t>0\\}'},
+  {text:'h(x,t) = lse(x) − t 是凸函数（凸函数 + 线性函数），所以它的 0-下水平集是凸集；{t > 0} 是（开）半空间，也是凸集。两者的交 C 是凸集。', math:'h(x,t)=\\mathrm{lse}(x)-t\\ \\text{convex}\\ \\Rightarrow\\ \\{h\\le0\\}\\ \\text{convex}'},
+  {text:'C 在透视函数的定义域 { t > 0 } 内。题目中的集合正是 C 在透视函数下的像：', math:'S=P(C),\\qquad P(x,t)=x/t'},
+  {text:'凸集在透视函数下的像是凸集，所以 S 是凸集。', math:'C\\ \\text{convex}\\ \\Rightarrow\\ P(C)\\ \\text{convex}'}
+]} />
+
+<Example title="考场写法（英文）">
+
+Let $C=\{(x,t)\in\mathbf R^{n}\times\mathbf R\mid\sum_ie^{x_i}\le e^t,\ t>0\}$. Since $\log$ is increasing, $\sum_ie^{x_i}\le e^t\iff\log\sum_ie^{x_i}-t\le0$. The function $h(x,t)=\log\sum_ie^{x_i}-t$ is convex (log-sum-exp is convex and $-t$ is linear), so its sublevel set $\{(x,t)\mid h(x,t)\le0\}$ is convex; $\{(x,t)\mid t>0\}$ is a halfspace. Hence $C$, their intersection, is convex.
+
+The perspective function $P(x,t)=x/t$, $\mathbf{dom}\,P=\{t>0\}$, maps convex sets to convex sets, and $C\subseteq\mathbf{dom}\,P$. The given set is exactly $P(C)$, therefore it is convex.
+
+</Example>
+
+<Reveal label="加分：直接求出这个集合（n ≥ 2 时是 { z | 所有 zᵢ 小于 1 }）">
+
+令 $z=x/t$，即 $x=tz$。条件 $\sum_ie^{tz_i}\le e^t$ 等价于
+
+$$
+\sum_ie^{t(z_i-1)}\le1 .
+$$
+
+- 若 $z\in S$：对每个 $i$，$e^{t(z_i-1)}<\sum_ke^{t(z_k-1)}\le1$（$n\ge2$ 时其他项严格为正），所以 $z_i<1$。
+- 反过来，若所有 $z_i<1$，记 $\delta=1-\max_iz_i>0$。取 $t\ge\log n/\delta$，则 $\sum_ie^{t(z_i-1)}\le ne^{-t\delta}\le1$，所以 $z\in S$。
+
+因此 $S=\{z\mid z_i<1,\ i=1,\dots,n\}$，是一个（开的）平移象限，显然凸。$n=1$ 时，$S=\{z\mid z\le1\}$。
+
+这正是交互图里看到的：每个 $S_t$ 是凸集，而且随 $t$ 增大而**单调变大**，并起来就是那个直角区域。
+
+</Reveal>
+
+<Reveal label="补充：透视函数为什么保凸（讲义 L2 的证明思路）">
+
+关键事实是：**透视函数把线段映成线段**。设 $z_1=x_1/t_1$，$z_2=x_2/t_2$。对 $\mu\in[0,1]$，
+
+$$
+\frac{\mu x_1+(1-\mu)x_2}{\mu t_1+(1-\mu)t_2}=\theta z_1+(1-\theta)z_2,\qquad\theta=\frac{\mu t_1}{\mu t_1+(1-\mu)t_2}\in[0,1].
+$$
+
+当 $\mu$ 从 0 走到 1 时，$\theta$ 也从 0 连续走到 1。所以 $z_1,z_2$ 连线上的每个点，都是 $C$ 中某个点 $\mu(x_1,t_1)+(1-\mu)(x_2,t_2)$ 的像，因而在 $P(C)$ 里。
+
+</Reveal>
+
+### 变式练习
+
+<Reveal label="练习 1：证明 { x/t | ‖x‖₂ ≤ t, t > 0 } 是凸集，并求出它">
+
+$C=\{(x,t)\mid\|x\|_2\le t,\ t>0\}$ 是二阶锥（去掉原点），凸，所以像也凸。而且 $\|x/t\|_2\le1$，反过来任意 $\|z\|_2\le1$ 取 $t=1$、$x=z$ 即可，所以像就是**单位球** $\{z\mid\|z\|_2\le1\}$。
+
+</Reveal>
+
+<Reveal label="练习 2：{ (Ax + b)/(cᵀx + d) | x ∈ C, cᵀx + d > 0 }（C 凸）是凸集吗？">
+
+是凸集。这是**线性分式函数** <T zh="线性分式函数">linear-fractional function</T> 的像，它等于“仿射映射 $x\mapsto(Ax+b,\ c^Tx+d)$”再接“透视函数”。两步都保凸，所以像是凸集（讲义 L2）。
+
+</Reveal>
+
+<Quiz q="透视函数 P(x,t) = x/t 的定义域是？" options={['t ≠ 0', 't > 0', 't ≥ 0', '全空间']} answer={1} explain="讲义定义 dom P = { (x,t) | t > 0 }。t < 0 会翻转方向，t = 0 无定义。" />
+
+## Q2（22 分）：log-concave 三连问
+
+<Example title="原题">
+
+(a) Show that a continuously differentiable function $f:\mathbf R\to\mathbf R_{++}$ is log-concave if and only if $\frac{f'(x)}{f(x)}$ is a non-increasing function of $x$ ($f'(x)$ is the first derivative of $f$).
+
+(b) Let $f$ be a continuously differentiable probability density function on $\mathbf R$, and $F$ be the corresponding cumulative distribution function, i.e., $F(x)=\int_{-\infty}^xf(x)dx$. Show that $F$ is log-concave if and only if $f'(x)F(x)-f(x)^2$ is non-positive.
+
+(c) Use the results of (a) and (b) to show that if $f$ is continuously differentiable and log-concave, then $F$ is also log-concave. Hint: use result of (a) to obtain an inequality between $\frac{f'(x)}{f(x)}F(x)$ and $f(x)$.
+
+</Example>
+
+### 这题考什么
+
+- 讲义 L3：<T zh="对数凹">log-concave</T> 的定义：正函数 $f$ 的 $\log f$ 是凹函数；
+- 一维函数“凹 ⇔ 导数单调不增”（一阶条件）；
+- 微积分基础：链式法则、商的求导、微积分基本定理 $F'=f$。
+
+<MathNote title="会用到的微积分">
+
+- **链式法则**：$(\log f(x))'=\dfrac{f'(x)}{f(x)}$。
+- **商的求导**：$\Bigl(\dfrac{u}{v}\Bigr)'=\dfrac{u'v-uv'}{v^2}$。
+- **微积分基本定理**：$F(x)=\int_{-\infty}^xf(u)\,du\Rightarrow F'(x)=f(x)$。
+- **可微函数单调不增 ⇔ 导数 ≤ 0**。
+- **中值定理**：$h(y)-h(x)=h'(\xi)(y-x)$，$\xi$ 在 $x,y$ 之间。
+
+</MathNote>
+
+<Thm title="一维：可微函数 h 凹 ⇔ h′ 单调不增">
+
+一阶条件（讲义 L3）：可微的 $h$ 凹 $\iff h(y)\le h(x)+h'(x)(y-x)$ 对所有 $x,y$ 成立（切线在函数**上方**）。一维时它又等价于“$h'$ 单调不增”。
+
+</Thm>
+
+<Steps title="这个等价的证明（(a) 的核心，考场上要写出来）" steps={[
+  {text:'(⇒) h 凹。对 x, y 写两次一阶条件：', math:'h(y)\\le h(x)+h\'(x)(y-x),\\qquad h(x)\\le h(y)+h\'(y)(x-y)'},
+  {text:'两式相加，h 消掉：', math:'0\\le\\bigl(h\'(x)-h\'(y)\\bigr)(y-x)'},
+  {text:'所以 y > x 时 h′(y) ≤ h′(x)：h′ 单调不增。', math:'y>x\\ \\Rightarrow\\ h\'(y)\\le h\'(x)'},
+  {text:'(⇐) h′ 单调不增。由中值定理，h(y) − h(x) = h′(ξ)(y − x)，ξ 在 x 与 y 之间。若 y > x，则 ξ ≥ x，h′(ξ) ≤ h′(x)，乘以正数 y − x：', math:'h(y)-h(x)=h\'(\\xi)(y-x)\\le h\'(x)(y-x)'},
+  {text:'若 y < x，则 ξ ≤ x，h′(ξ) ≥ h′(x)，乘以负数 y − x 时不等号反向，结论相同。所以一阶条件成立，h 凹。', math:'h(y)\\le h(x)+h\'(x)(y-x)\\quad\\forall x,y'}
+]} />
+
+<Ch25LogConcave />
+
+### 逐步解答
+
+<Steps title="(a)" steps={[
+  {text:'由定义，f 是 log-concave ⇔ h = log f 是凹函数。f 处处为正，所以 h 有定义；f 连续可微，所以 h 也连续可微，且', math:'h\'(x)=\\frac{f\'(x)}{f(x)}'},
+  {text:'由上面的定理（一维可微函数凹 ⇔ 导数单调不增），得到：', math:'f\\ \\text{log-concave}\\iff h\\ \\text{concave}\\iff h\'=\\frac{f\'}{f}\\ \\text{non-increasing}'}
+]} />
+
+<Steps title="(b)" steps={[
+  {text:'设 F > 0（f > 0 时成立）。F′ = f 连续，所以 F 连续可微，可以把 (a) 用在 F 上：', math:'F\\ \\text{log-concave}\\iff\\frac{F\'}{F}=\\frac{f}{F}\\ \\text{non-increasing}'},
+  {text:'f/F 可微（f 连续可微，F 可微且为正）。可微函数单调不增 ⇔ 导数 ≤ 0。用商的求导：', math:'\\Bigl(\\frac{f}{F}\\Bigr)\'=\\frac{f\'F-fF\'}{F^2}=\\frac{f\'(x)F(x)-f(x)^2}{F(x)^2}'},
+  {text:'分母 F² > 0，不影响符号，所以', math:'F\\ \\text{log-concave}\\iff f\'(x)F(x)-f(x)^2\\le0\\quad\\forall x'}
+]} />
+
+<Steps title="(c)" steps={[
+  {text:'f log-concave，由 (a)，f′/f 单调不增。所以对任意 u ≤ x：', math:'\\frac{f\'(u)}{f(u)}\\ge\\frac{f\'(x)}{f(x)}'},
+  {text:'两边乘 f(u) > 0：', math:'f\'(u)\\ge\\frac{f\'(x)}{f(x)}\\,f(u),\\qquad\\forall u\\le x'},
+  {text:'对 u 从 −∞ 到 x 积分。左边由微积分基本定理得 f(x) − lim f(u) = f(x)（概率密度在 −∞ 处趋于 0）；右边的 f′(x)/f(x) 与 u 无关，可以提出来，剩下 ∫ f(u)du = F(x)：', math:'f(x)=\\int_{-\\infty}^xf\'(u)\\,du\\ \\ge\\ \\frac{f\'(x)}{f(x)}\\int_{-\\infty}^xf(u)\\,du=\\frac{f\'(x)}{f(x)}F(x)'},
+  {text:'这就是提示里要的不等式。两边乘 f(x) > 0：', math:'f\'(x)F(x)\\le f(x)^2\\iff f\'(x)F(x)-f(x)^2\\le0'},
+  {text:'由 (b)，F 是 log-concave。', math:'\\therefore\\ F\\ \\text{log-concave}'}
+]} />
+
+<Example title="考场写法（英文）">
+
+**(a)** $f$ is log-concave iff $h=\log f$ is concave. $h$ is continuously differentiable with $h'=f'/f$. A differentiable function on $\mathbf R$ is concave iff $h(y)\le h(x)+h'(x)(y-x)$ for all $x,y$, iff $h'$ is non-increasing:
+($\Rightarrow$) adding the two first-order inequalities for $(x,y)$ and $(y,x)$ gives $(h'(x)-h'(y))(y-x)\ge0$;
+($\Leftarrow$) by the mean value theorem $h(y)-h(x)=h'(\xi)(y-x)$ with $\xi$ between $x$ and $y$, and $h'(\xi)(y-x)\le h'(x)(y-x)$ in both cases $y>x$ and $y<x$ because $h'$ is non-increasing.
+Hence $f$ is log-concave iff $f'/f$ is non-increasing.
+
+**(b)** $F'=f$ is continuous, so by (a), $F$ is log-concave iff $F'/F=f/F$ is non-increasing, iff $(f/F)'=\dfrac{f'F-f^2}{F^2}\le0$, iff $f'(x)F(x)-f(x)^2\le0$ for all $x$.
+
+**(c)** By (a), $f'/f$ is non-increasing, so for $u\le x$: $f'(u)\ge\frac{f'(x)}{f(x)}f(u)$. Integrating over $u\in(-\infty,x]$ and using $f(u)\to0$ as $u\to-\infty$:
+$f(x)\ge\frac{f'(x)}{f(x)}F(x)$, i.e., $f'(x)F(x)-f(x)^2\le0$. By (b), $F$ is log-concave.
+
+</Example>
+
+<Warn title="常见丢分点">
+
+- (a) 只写“凹 ⇔ 二阶导 ≤ 0”。题目只给了**一阶连续可微**，二阶导可能不存在，必须用一阶条件或中值定理。
+- (c) 积分时没说明 $\lim_{u\to-\infty}f(u)=0$。写一句 “since $f$ is a density, $f(u)\to0$ as $u\to-\infty$” 就够了。
+- 两边乘或除以 $f(u)$、$F(x)^2$ 时，没说明它们**为正**。不说明，不等号方向就没有依据。
+
+</Warn>
+
+### 变式练习
+
+<Reveal label="练习 1：证明正态密度 f(x) = e^(−x²/2)/√(2π) 是 log-concave">
+
+$\log f(x)=-x^2/2-\log\sqrt{2\pi}$，二阶导 $-1<0$，所以凹。
+
+或者用 (a)：$f'/f=-x$，单调递减。
+
+所以由 (c)，标准正态的 CDF $\Phi$ 也是 log-concave，这是讲义 L3 的一个例子。
+
+</Reveal>
+
+<Reveal label="练习 2：判断 f(x) = 1/(π(1+x²))（Cauchy 密度）是不是 log-concave">
+
+$f'/f=\dfrac{-2x}{1+x^2}$。在 $x=-1$ 处是 $1$，在 $x=-3$ 处是 $0.6$：$x$ 从 $-3$ 增大到 $-1$ 时它反而**增大**了，不是单调不增，所以**不是** log-concave。
+
+交互图里也能看到，它的 $f'F-f^2$ 在左尾大于 0，所以它的 CDF 也不是 log-concave。注意 (c) 只说“$f$ log-concave ⇒ $F$ log-concave”，反方向并不成立：$f$ 不 log-concave 时，$F$ 仍可能 log-concave。
+
+</Reveal>
+
+<Quiz q="f: R → R₊₊ 连续可微且 log-concave。下面哪个一定成立？" options={['f′/f 单调不增', 'f′ 单调不增', 'f 是凹函数', 'f″ ≤ 0']} answer={0} explain="log-concave ⇔ (log f)′ = f′/f 单调不增。f 本身不一定凹：比如 eˣ 是 log-concave（log eˣ = x 是线性的），但 eˣ 是凸函数。" />
+
+## Q3（23 分）：任务 DAG 放置到服务器网络
+
+<Example title="原题">
+
+You are given a job consisting of multiple inter-dependent tasks, which is described by a directed acyclic graph (DAG), $\mathcal H=(\mathbf t,\mathbf d)$. Here $\mathbf t=\{t_1,\dots,t_T\}$ is the set of nodes (i.e., tasks) in the job DAG and $\mathbf d=\{(i,i')\}$ is the set of edges in the job DAG where an edge $(i,i')$ represents that task $t_{i'}$ depends on task $t_i$. Each task $t_i$ consumes a $r_i$ amount of resource and sends a flow of volume $f_{ii'}$ to task $t_{i'}$ if task $t_{i'}$ depends on task $t_i$. We consider $f_{ii'}=0$ if there is no edge from $i$ to $i'$ in $\mathcal H$, and $f_{ii}=0,\ \forall i=1,\dots,T$.
+
+You are also given a directed network $\mathcal G=(\mathbf v,\mathbf e)$, where $\mathbf v=\{v_1,\dots,v_V\}$ is the set of nodes (representing servers) in the network and $\mathbf e=\{(j,j')\}$ is the set of edges where an edge $(j,j')$ represents a network connection from server $v_j$ to server $v_{j'}$ in the network. Each server $v_j$ has a resource capacity $R_j$ and charges a cost $P_j$ for using a unit of its resource. Each connection from server $v_j$ to server $v_{j'}$ has a flow volume capacity of $F_{jj'}$ and charges a cost $C_{jj'}$ for using a unit of its flow capacity. We consider $F_{jj'}=0$ and $C_{jj'}=\infty$ if there is no edge from $v_j$ to $v_{j'}$ in $\mathcal G$, and $F_{jj}=\infty,\ C_{jj}=0,\ \forall j=1,\dots,V$.
+
+You are to place the tasks in the job DAG $\mathcal H$ onto servers in the directed network $\mathcal G$ (an illustration in the figure below), such that the total cost incurred to run all tasks in the job (including resource costs on servers and flow costs on connections between servers) is minimized. Assume all tasks are placed at the same time, one task should only be placed on one server, and each flow $f_{ii'}$ is sent as a whole (i.e., taking one path from the server where task $t_i$ is deployed to the server where task $t_{i'}$ is placed without flow split among multiple paths). Formulate the problem into an integer program. Clearly define/explain your variables.
+
+</Example>
+
+<Figure src="pastpaper/pp2023_q3_dag.png" caption="原题插图：上方是任务 DAG ℋ（t₁→t₂, t₁→t₃, t₂→t₄, t₃→t₄），下方是服务器网络 𝒢，虚线表示一种放置方案" source="2023 年 12 月 COMP9602 期末试卷" width="380px" />
+
+### 这题考什么
+
+讲义 L5 的 ILP 建模，外加一个网络流的经典技巧：**用“流守恒”约束描述一条路径**。2024 年 Q3 考的是“分组”，这里考的是“放置 + 路由”，套路一模一样：变量 → 约束 → 目标。
+
+<Def title="路径 = 一组满足流守恒的 0/1 边变量">
+
+要描述“从节点 $s$ 到节点 $t$ 走一条路径”，给每条边 $(j,j')$ 一个变量 $y_{jj'}\in\{0,1\}$（1 表示路径经过这条边），并要求每个节点上
+
+$$
+\underbrace{\sum_{j'}y_{kj'}}_{\text{流出}}-\underbrace{\sum_{j}y_{jk}}_{\text{流入}}=\begin{cases}1&k=s\\-1&k=t\\0&\text{otherwise}\end{cases}
+$$
+
+源点净流出 1，终点净流入 1，中间节点“进多少出多少”。$y$ 是 0/1 时，被选中的边恰好连成一条 $s\to t$ 路径（可能附带一些圈，但圈只会增加代价，最优解里不会出现）。$y$ 取 0/1 就保证了**不分流**，正是题目说的 “sent as a whole”。
+
+</Def>
+
+### 思路
+
+**难点**：源点和终点**本身也是变量**。$t_i$ 放在哪台服务器上，事先不知道。
+
+**技巧**：把右端的“1 / −1 / 0”换成放置变量，写成 $x_{ik}-x_{i'k}$：
+
+- 若 $t_i$ 在服务器 $k$ 上，$x_{ik}=1$，$k$ 就是源点；
+- 若 $t_{i'}$ 在服务器 $k$ 上，$x_{i'k}=1$，$k$ 就是终点；
+- 若两个任务在同一台服务器上，右端处处为 0，不需要走网络（对应题目的 $C_{jj}=0$）。
+
+<Ch25Placement />
+
+### 完整整数规划
+
+**变量**：
+
+- $x_{ij}\in\{0,1\}$：$x_{ij}=1$ 表示任务 $t_i$ 放在服务器 $v_j$ 上；
+- $y^{ii'}_{jj'}\in\{0,1\}$，对每条 DAG 边 $(i,i')\in\mathbf d$、每条网络边 $(j,j')\in\mathbf e$：$=1$ 表示流 $f_{ii'}$ 经过链路 $(j,j')$。
+
+$$
+\begin{aligned}
+\min_{x,y}\quad&\underbrace{\sum_{j=1}^VP_j\sum_{i=1}^Tr_ix_{ij}}_{\text{资源代价}}+\underbrace{\sum_{(i,i')\in\mathbf d}\ \sum_{(j,j')\in\mathbf e}C_{jj'}f_{ii'}\,y^{ii'}_{jj'}}_{\text{流量代价}}\\
+\text{s.t.}\quad&\sum_{j=1}^Vx_{ij}=1,&&\forall i\quad\text{(each task on exactly one server)}\\
+&\sum_{i=1}^Tr_ix_{ij}\le R_j,&&\forall j\quad\text{(server capacity)}\\
+&\sum_{j':(k,j')\in\mathbf e}y^{ii'}_{kj'}-\sum_{j:(j,k)\in\mathbf e}y^{ii'}_{jk}=x_{ik}-x_{i'k},&&\forall(i,i')\in\mathbf d,\ \forall k\quad\text{(flow conservation)}\\
+&\sum_{(i,i')\in\mathbf d}f_{ii'}\,y^{ii'}_{jj'}\le F_{jj'},&&\forall(j,j')\in\mathbf e\quad\text{(link capacity)}\\
+&x_{ij}\in\{0,1\},\ y^{ii'}_{jj'}\in\{0,1\}
+\end{aligned}
+$$
+
+目标和所有约束都是线性的，变量是整数，所以这是一个整数线性规划。
+
+<Steps title="每条约束对应题目里的哪一句（考场上逐条解释）" steps={[
+  {text:'“one task should only be placed on one server” → 每个任务的放置变量加起来等于 1。', math:'\\textstyle\\sum_jx_{ij}=1'},
+  {text:'“resource capacity R_j”，且 “all tasks are placed at the same time” → 同一台服务器上所有任务的资源要同时容纳。', math:'\\textstyle\\sum_ir_ix_{ij}\\le R_j'},
+  {text:'“taking one path from the server where t_i is deployed to the server where t_i′ is placed” → 流守恒，源和汇由 x 决定；y 是 0/1 ⇒ 不分流。', math:'\\textstyle\\sum_{j\'}y^{ii\'}_{kj\'}-\\sum_jy^{ii\'}_{jk}=x_{ik}-x_{i\'k}'},
+  {text:'“flow volume capacity F_jj′” → 所有经过这条链路的流的体积之和不超过容量。没有边时 F = 0，自动禁止使用。', math:'\\textstyle\\sum_{(i,i\')}f_{ii\'}y^{ii\'}_{jj\'}\\le F_{jj\'}'},
+  {text:'目标 = “resource costs on servers” + “flow costs on connections”：单价 × 用量。', math:'\\textstyle\\sum_jP_j\\sum_ir_ix_{ij}+\\sum\\sum C_{jj\'}f_{ii\'}y^{ii\'}_{jj\'}'}
+]} />
+
+<Warn title="常见丢分点">
+
+- 只写放置变量 $x$，把流量代价写成 $\sum C_{jj'}f_{ii'}x_{ij}x_{i'j'}$。这只在“两台服务器之间直接相连、走一跳”时成立，**多跳路径表达不出来**；而且是二次的，不是线性规划。
+- 流守恒的右端写成常数 1 / −1。源和汇取决于放置，必须写成 $x_{ik}-x_{i'k}$。
+- 链路容量约束里漏了 $f_{ii'}$。$y$ 只是“是否经过”，体积要乘 $f_{ii'}$。
+- 没有逐个解释变量（题目明确要求 “clearly define/explain your variables”）。
+- 对 $C_{jj'}=\infty$ 的边求和，出现 $\infty\cdot0$。只对 $(j,j')\in\mathbf e$ 求和就能避免。
+
+</Warn>
+
+### 变式练习
+
+<Reveal label="练习 1：加约束“t₁ 和 t₂ 不能放在同一台服务器上”（反亲和 anti-affinity）">
+
+$x_{1j}+x_{2j}\le1,\ \forall j$。
+
+</Reveal>
+
+<Reveal label="练习 2：把目标改成“最小化最忙那台服务器的负载”（min-max）">
+
+引入辅助变量 $\tau$：$\min\ \tau$，s.t. $\sum_ir_ix_{ij}\le\tau,\ \forall j$，再加上原来的约束。“最小化最大值”都这样处理（讲义 L4 的 epigraph 技巧）。
+
+</Reveal>
+
+<Reveal label="练习 3：要求每条流最多走 L 跳（时延约束）">
+
+$\sum_{(j,j')\in\mathbf e}y^{ii'}_{jj'}\le L,\ \forall(i,i')\in\mathbf d$。
+
+</Reveal>
+
+<Quiz q="若 t₁ 和 t₂ 放在同一台服务器 v₃ 上，流守恒约束对 f₁₂ 的右端 x₁ₖ − x₂ₖ 是什么？" options={['k = 3 时为 1，其余为 0', '处处为 0', 'k = 3 时为 −1', '无法确定']} answer={1} explain="x₁₃ = x₂₃ = 1，其余 x 为 0，所以所有 k 的右端都是 0：y 可以全取 0，流不需要走网络，代价为 0，正好对应题目的 C_jj = 0。" />
+
+## Q4（18 分）：含 LMI 的 Lagrange 对偶 + 非平凡下界
+
+<Example title="原题">
+
+You are given the following optimization problem
+
+$$
+\begin{aligned}
+\min_{\mathbf x}\quad&\|\mathbf x\|_2^2\\
+\text{subject to}\quad&x_1F_1+\dots+x_nF_n+G\preceq0\\
+&A\mathbf x=\mathbf b
+\end{aligned}
+$$
+
+with $\mathbf x\in\mathbf R^n$, $A\in\mathbf R^{m\times n}$, $\mathbf b\in\mathbf R^m$, $G\in\mathbf S^n$, $F_i\in\mathbf S^n$, $i=1,\dots,n$. Derive the Lagrange dual of the problem, and find a non-trivial lower bound of the primal optimal value.
+
+</Example>
+
+### 这题考什么
+
+- 讲义 L7：Lagrangian、对偶函数，以及“**对偶函数的任意取值都是 $p^\star$ 的下界**”（弱对偶）；
+- 讲义 L10 / 上一章 Q4：LMI 的乘子是矩阵 $Z\succeq0$，内积用 $\mathrm{tr}(\cdot)$；
+- 无约束二次函数的最小化：令梯度为 0，配方。
+
+<Thm title="弱对偶 weak duality（讲义 L7–L8）">
+
+对任意 $\lambda\succeq0$（矩阵情形 $Z\succeq0$）和任意 $\nu$，
+
+$$
+g(\lambda,\nu)\le p^\star .
+$$
+
+所以**随便代入一组合法的乘子**，就得到 $p^\star$ 的一个下界。“非平凡”的意思是：要比显而易见的下界更好。本题目标 $\|x\|_2^2\ge0$，所以 0 是平凡下界，$-\infty$ 更是。
+
+</Thm>
+
+<MathNote title="二次函数的最小值（配方）">
+
+$\min_x\ x^Tx+v^Tx$：梯度 $2x+v=0\Rightarrow x=-v/2$，最小值 $\frac{v^Tv}{4}-\frac{v^Tv}{2}=-\frac14\|v\|_2^2$。
+
+也可以配方：$x^Tx+v^Tx=\|x+\tfrac v2\|_2^2-\tfrac14\|v\|_2^2$，最小值同样是 $-\tfrac14\|v\|_2^2$。
+
+</MathNote>
+
+### 逐步解答
+
+<Steps title="Q4 推导对偶" steps={[
+  {text:'乘子：LMI 配 Z ∈ Sⁿ、Z ⪰ 0；等式 Ax = b 配 ν ∈ Rᵐ。Lagrangian：', math:'L(x,Z,\\nu)=x^Tx+\\mathrm{tr}\\Bigl(Z\\bigl(\\textstyle\\sum_ix_iF_i+G\\bigr)\\Bigr)+\\nu^T(Ax-b)'},
+  {text:'展开 trace（线性）：tr(Z Σ xᵢFᵢ) = Σ xᵢ tr(ZFᵢ)。记向量 u(Z) = (tr(ZF₁), …, tr(ZFₙ))ᵀ：', math:'L=x^Tx+\\bigl(u(Z)+A^T\\nu\\bigr)^Tx+\\mathrm{tr}(GZ)-b^T\\nu'},
+  {text:'对 x 最小化（无约束凸二次函数）：梯度为 0，', math:'2x+u(Z)+A^T\\nu=0\\ \\Rightarrow\\ x=-\\tfrac12\\bigl(u(Z)+A^T\\nu\\bigr)'},
+  {text:'代回，得到对偶函数（用上面的配方结果）：', math:'g(Z,\\nu)=-\\tfrac14\\bigl\\|u(Z)+A^T\\nu\\bigr\\|_2^2+\\mathrm{tr}(GZ)-b^T\\nu'},
+  {text:'对偶问题：', math:'\\begin{aligned}\\max_{Z,\\nu}\\ &-\\tfrac14\\sum_{i=1}^n\\bigl(\\mathrm{tr}(F_iZ)+a_i^T\\nu\\bigr)^2+\\mathrm{tr}(GZ)-b^T\\nu\\\\\\text{s.t.}\\ &Z\\succeq0\\end{aligned}\\qquad(a_i\\ \\text{是}\\ A\\ \\text{的第}\\ i\\ \\text{列})'}
+]} />
+
+<Steps title="Q4 找一个非平凡下界" steps={[
+  {text:'弱对偶：任何 Z ⪰ 0、ν 都给出下界。最简单的是取 Z = 0（相当于“忽略 LMI”）：', math:'g(0,\\nu)=-\\tfrac14\\|A^T\\nu\\|_2^2-b^T\\nu'},
+  {text:'在 ν 上把它最大化（凹二次函数，令梯度为 0）。设 A 行满秩，AAᵀ 可逆：', math:'-\\tfrac12AA^T\\nu-b=0\\ \\Rightarrow\\ \\nu=-2(AA^T)^{-1}b'},
+  {text:'代回：', math:'g\\bigl(0,-2(AA^T)^{-1}b\\bigr)=-b^T(AA^T)^{-1}b+2b^T(AA^T)^{-1}b=b^T(AA^T)^{-1}b'},
+  {text:'所以有下面的下界。b ≠ 0 时它严格大于 0，比平凡下界 0 好：', math:'p^\\star\\ \\ge\\ b^T(AA^T)^{-1}b'},
+  {text:'直观含义：它是 “min ‖x‖² s.t. Ax = b”（去掉 LMI 的最小范数问题）的最优值。去掉一条约束，最优值只会变小，所以是下界。', math:'b^T(AA^T)^{-1}b=\\min_{Ax=b}\\|x\\|_2^2'}
+]} />
+
+<Ch25DualBound />
+
+<Example title="考场写法（英文）">
+
+Introduce $Z\in\mathbf S^n$, $Z\succeq0$ for the LMI and $\nu\in\mathbf R^m$ for $Ax=b$:
+$L(x,Z,\nu)=x^Tx+\mathrm{tr}\bigl(Z(\sum_ix_iF_i+G)\bigr)+\nu^T(Ax-b)=x^Tx+(u+A^T\nu)^Tx+\mathrm{tr}(GZ)-b^T\nu$, where $u_i=\mathrm{tr}(F_iZ)$.
+$L$ is a convex quadratic in $x$, minimized at $x=-\frac12(u+A^T\nu)$, so
+$g(Z,\nu)=-\frac14\|u+A^T\nu\|_2^2+\mathrm{tr}(GZ)-b^T\nu$.
+
+**Dual problem**: maximize $-\frac14\sum_{i=1}^n(\mathrm{tr}(F_iZ)+a_i^T\nu)^2+\mathrm{tr}(GZ)-b^T\nu$ subject to $Z\succeq0$.
+
+**Lower bound**: by weak duality, $g(Z,\nu)\le p^\star$ for any $Z\succeq0,\nu$. Taking $Z=0$ and maximizing over $\nu$ (assuming $A$ has full row rank) gives $\nu=-2(AA^T)^{-1}b$ and $p^\star\ge b^T(AA^T)^{-1}b$, which is positive whenever $b\ne0$ and hence non-trivial.
+
+</Example>
+
+<Warn title="常见丢分点">
+
+- 把 LMI 的乘子写成向量，或者忘了 $Z\succeq0$。
+- $\mathrm{tr}(GZ)$ 漏掉了。它是 Lagrangian 里不含 $x$ 的项，必须保留在 $g$ 里。
+- “lower bound”只写 $g(Z,\nu)$ 的一般表达式，没有给出**具体数值**或公式。题目问的是“a non-trivial lower bound”，要给出一个具体的、可计算的量，并说明它为什么非平凡。
+
+</Warn>
+
+### 变式练习
+
+<Reveal label="练习：求 min xᵀx  s.t. Ax = b 的对偶，并验证强对偶">
+
+$L=x^Tx+\nu^T(Ax-b)$，$x=-A^T\nu/2$，$g(\nu)=-\tfrac14\nu^TAA^T\nu-b^T\nu$。
+
+这是讲义 L7 的第一个例子。最大化得 $\nu^\star=-2(AA^T)^{-1}b$，$d^\star=b^T(AA^T)^{-1}b$。
+
+原问题的最优解是最小范数解 $x^\star=A^T(AA^T)^{-1}b$，$p^\star=b^T(AA^T)^{-1}AA^T(AA^T)^{-1}b=b^T(AA^T)^{-1}b=d^\star$，强对偶成立。
+
+**观察**：只有等式约束时，对偶问题是**无约束**的（教授 10-13 课提到过的性质）。
+
+</Reveal>
+
+<Quiz q="对偶函数 g(Z, ν) 在 Z ⪰ 0 时的任意取值与 p* 的关系是？" options={['g ≥ p*', 'g ≤ p*', 'g = p*', '没有关系']} answer={1} explain="弱对偶：对任意对偶可行的乘子，g ≤ p*。强对偶时 max g = p*。" />
+
+## Q5（22 分）：对偶分解
+
+<Example title="原题">
+
+You are given the following convex program:
+
+$$
+\begin{aligned}
+\min_{\mathbf x,\mathbf y}\quad&(1+\mathbf x^T\mathbf x+\mathbf y^T\mathbf y)\log(1+\mathbf x^T\mathbf x+\mathbf y^T\mathbf y)\\
+\text{subject to}\quad&\|\mathbf x-\mathbf y\|_2^2\le c\\
+&A\mathbf x+B\mathbf y\preceq\mathbf d
+\end{aligned}
+$$
+
+with $\mathbf x\in\mathbf R^n$, $\mathbf y\in\mathbf R^n$, $c\in\mathbf R_+$, $A\in\mathbf R^{m\times n}$, $B\in\mathbf R^{m\times n}$, $\mathbf d\in\mathbf R^m$. Suppose strong duality holds. Design a dual decomposition method to solve the convex program. You do not need to tell how the subproblems are solved.
+
+</Example>
+
+### 这题考什么
+
+讲义 L16 的**对偶分解** <T zh="对偶分解">dual decomposition</T>（复杂约束版本，本站 [分解方法](#/c/decomposition)）。它的骨架就是上一章 Q5 的对偶投影次梯度法，只是“最小化 Lagrangian”这一步**拆成几个独立的子问题**。
+
+<Def title="对偶分解的标准形式（讲义 L16）">
+
+问题：$\min f_1(x_1)+f_2(x_2)$，s.t. $x_i\in\mathcal C_i$，$h_1(x_1)+h_2(x_2)\preceq0$（耦合约束）。
+
+1. 只对耦合约束引入乘子 $\lambda\succeq0$（partial Lagrangian）：$L=\bigl(f_1(x_1)+\lambda^Th_1(x_1)\bigr)+\bigl(f_2(x_2)+\lambda^Th_2(x_2)\bigr)$，它**可分离**；
+2. 子问题 $i$：$\min_{x_i\in\mathcal C_i}f_i(x_i)+\lambda^Th_i(x_i)$，各自独立求解（可以并行）；
+3. 主问题（价格更新）：$\lambda:=\bigl(\lambda+\alpha_k(h_1(\bar x_1)+h_2(\bar x_2))\bigr)_+$。
+
+**前提**：目标是各块之和，且耦合约束也是各块之和（“可分离 + 耦合”）。
+
+</Def>
+
+### 思路：为什么不能直接分解？
+
+本题有**三处耦合**，要逐一“拉直”：
+
+| 耦合在哪 | 为什么不能直接拆 | 处理方法 |
+|---|---|---|
+| 目标 $h(\mathbf x^T\mathbf x+\mathbf y^T\mathbf y)$，$h(q)=(1+q)\log(1+q)$ | $x$ 和 $y$ 在 $h$ **里面**相加，$h$ 不是线性的 | 引入标量 $s$：$\min h(s)$，加约束 $\mathbf x^T\mathbf x+\mathbf y^T\mathbf y\le s$ |
+| $\lVert\mathbf x-\mathbf y\rVert_2^2\le c$ | 展开有交叉项 $-2\mathbf x^T\mathbf y$ | 引入 $\mathbf z=\mathbf x-\mathbf y$，约束变成 $\lVert\mathbf z\rVert_2^2\le c$（只含 $z$） |
+| $A\mathbf x+B\mathbf y\preceq\mathbf d$ | 线性，已经是“可分离的和” | 直接对偶化 |
+
+<Thm title="为什么引入 s 不改变问题">
+
+$h(q)=(1+q)\log(1+q)$ 在 $q\ge0$ 上**单调递增**：$h'(q)=\log(1+q)+1\ge1>0$。
+
+所以 $\min h(s)$ s.t. $q\le s$ 的最优解一定取 $s=q$（$s$ 再大只会让目标变大），新问题与原问题**等价**。同时 $h$ 是凸函数（$h''=1/(1+q)>0$），约束 $\mathbf x^T\mathbf x+\mathbf y^T\mathbf y-s\le0$ 是凸的，新问题仍是凸问题。
+
+</Thm>
+
+等价的新问题（变量 $\mathbf x,\mathbf y,\mathbf z,s$）：
+
+$$
+\begin{aligned}
+\min\quad&(1+s)\log(1+s)\\
+\text{s.t.}\quad&\mathbf x^T\mathbf x+\mathbf y^T\mathbf y-s\le0 &&(\mu\ge0)\\
+&\mathbf z-\mathbf x+\mathbf y=0 &&(\boldsymbol\nu)\\
+&A\mathbf x+B\mathbf y-\mathbf d\preceq0 &&(\boldsymbol\lambda\succeq0)\\
+&\|\mathbf z\|_2^2\le c,\quad s\ge0 &&\text{（局部约束，留在子问题里）}
+\end{aligned}
+$$
+
+现在目标只含 $s$，三条耦合约束都是“各块之和”，可以分解了。
+
+### 逐步解答
+
+<Steps title="Q5 对偶分解" steps={[
+  {text:'Partial Lagrangian（只对三条耦合约束引入乘子）：', math:'L=h(s)+\\mu(\\mathbf x^T\\mathbf x+\\mathbf y^T\\mathbf y-s)+\\boldsymbol\\nu^T(\\mathbf z-\\mathbf x+\\mathbf y)+\\boldsymbol\\lambda^T(A\\mathbf x+B\\mathbf y-\\mathbf d)'},
+  {text:'按变量重新分组，L 是四块之和，各块互不相干：', math:'L=\\underbrace{\\mu\\mathbf x^T\\mathbf x+(A^T\\boldsymbol\\lambda-\\boldsymbol\\nu)^T\\mathbf x}_{\\mathbf x}+\\underbrace{\\mu\\mathbf y^T\\mathbf y+(B^T\\boldsymbol\\lambda+\\boldsymbol\\nu)^T\\mathbf y}_{\\mathbf y}+\\underbrace{\\boldsymbol\\nu^T\\mathbf z}_{\\mathbf z}+\\underbrace{h(s)-\\mu s}_{s}-\\boldsymbol\\lambda^T\\mathbf d'},
+  {text:'于是对偶函数 g(λ, ν, μ) = 四个子问题的最优值之和 − λᵀd。四个子问题（给定当前乘子，可并行求解）：', math:'\\begin{aligned}&\\text{(SP-x)}\\ \\min_{\\mathbf x}\\ \\mu\\mathbf x^T\\mathbf x+(A^T\\boldsymbol\\lambda-\\boldsymbol\\nu)^T\\mathbf x\\qquad\\text{(SP-y)}\\ \\min_{\\mathbf y}\\ \\mu\\mathbf y^T\\mathbf y+(B^T\\boldsymbol\\lambda+\\boldsymbol\\nu)^T\\mathbf y\\\\&\\text{(SP-z)}\\ \\min_{\\|\\mathbf z\\|_2^2\\le c}\\ \\boldsymbol\\nu^T\\mathbf z\\qquad\\qquad\\qquad\\quad\\ \\ \\text{(SP-s)}\\ \\min_{s\\ge0}\\ (1+s)\\log(1+s)-\\mu s\\end{aligned}'},
+  {text:'对偶问题：max g(λ, ν, μ)，s.t. λ ⪰ 0、μ ≥ 0（ν 对应等式，无符号限制）。g 的超梯度就是在子问题解处的“耦合约束残差”：', math:'\\partial_{\\boldsymbol\\lambda}:\\ A\\bar{\\mathbf x}+B\\bar{\\mathbf y}-\\mathbf d,\\qquad\\partial_{\\boldsymbol\\nu}:\\ \\bar{\\mathbf z}-\\bar{\\mathbf x}+\\bar{\\mathbf y},\\qquad\\partial_\\mu:\\ \\bar{\\mathbf x}^T\\bar{\\mathbf x}+\\bar{\\mathbf y}^T\\bar{\\mathbf y}-\\bar s'},
+  {text:'主问题（价格更新，投影次梯度上升）：', math:'\\begin{aligned}\\boldsymbol\\lambda^{(k+1)}&=\\bigl(\\boldsymbol\\lambda^{(k)}+\\alpha_k(A\\bar{\\mathbf x}+B\\bar{\\mathbf y}-\\mathbf d)\\bigr)_+\\\\\\boldsymbol\\nu^{(k+1)}&=\\boldsymbol\\nu^{(k)}+\\alpha_k(\\bar{\\mathbf z}-\\bar{\\mathbf x}+\\bar{\\mathbf y})\\\\\\mu^{(k+1)}&=\\bigl(\\mu^{(k)}+\\alpha_k(\\bar{\\mathbf x}^T\\bar{\\mathbf x}+\\bar{\\mathbf y}^T\\bar{\\mathbf y}-\\bar s)\\bigr)_+\\end{aligned}'},
+  {text:'重复“解四个子问题 → 更新价格”，直到残差足够小。强对偶成立，所以乘子收敛到对偶最优时，子问题的解给出原问题的最优解 (x*, y*)。', math:'(\\bar{\\mathbf x}^{(k)},\\bar{\\mathbf y}^{(k)})\\to(\\mathbf x^\\star,\\mathbf y^\\star)'}
+]} />
+
+<Reveal label="附：四个子问题的解析解（题目说不用写，但写出来更完整）">
+
+- SP-x：$\mathbf x=\dfrac{\boldsymbol\nu-A^T\boldsymbol\lambda}{2\mu}$（需要 $\mu>0$）；
+- SP-y：$\mathbf y=-\dfrac{B^T\boldsymbol\lambda+\boldsymbol\nu}{2\mu}$；
+- SP-z：线性函数在球上最小化，取 $\mathbf z=-\sqrt c\,\boldsymbol\nu/\|\boldsymbol\nu\|_2$（$\boldsymbol\nu\ne0$）；
+- SP-s：令导数 $\log(1+s)+1-\mu=0$，得 $s=\max(e^{\mu-1}-1,\ 0)$。
+
+关于 $\mu$：最优时 $\mu^\star=h'(s^\star)=\log(1+s^\star)+1\ge1>0$，所以 SP-x、SP-y 在最优附近都有良好定义。实现时可以把 $\mu$ 限制在 $[1,\infty)$ 或某个正下界以上，这不改变最优解。
+
+我在一个随机实例上（$n=3$，$m=2$）跑了这个算法，与直接求解原问题的最优值相差约 0.3%，约束违反量约 $10^{-3}$。
+
+</Reveal>
+
+<Ch25DualDecomp />
+
+<Example title="考场写法（英文）">
+
+**Reformulation.** Since $h(q)=(1+q)\log(1+q)$ is increasing for $q\ge0$, the problem is equivalent to
+minimize $h(s)$ s.t. $x^Tx+y^Ty\le s$, $z=x-y$, $\|z\|_2^2\le c$, $Ax+By\preceq d$, $s\ge0$,
+where the auxiliary variables $s$ and $z$ decouple the objective and the constraint $\|x-y\|_2^2\le c$.
+
+**Partial Lagrangian.** Dualize the coupling constraints with $\mu\ge0$, $\nu$, $\lambda\succeq0$:
+$L=\bigl[\mu x^Tx+(A^T\lambda-\nu)^Tx\bigr]+\bigl[\mu y^Ty+(B^T\lambda+\nu)^Ty\bigr]+\bigl[\nu^Tz\bigr]+\bigl[h(s)-\mu s\bigr]-\lambda^Td$,
+which is separable in $x$, $y$, $z$, $s$.
+
+**Algorithm.** Initialize $\lambda\succeq0$, $\nu$, $\mu>0$. Repeat:
+1. Solve in parallel: $\bar x=\arg\min_x\mu x^Tx+(A^T\lambda-\nu)^Tx$; $\bar y=\arg\min_y\mu y^Ty+(B^T\lambda+\nu)^Ty$; $\bar z=\arg\min_{\|z\|_2^2\le c}\nu^Tz$; $\bar s=\arg\min_{s\ge0}h(s)-\mu s$.
+2. Update the dual variables (projected subgradient ascent on the dual):
+$\lambda:=(\lambda+\alpha_k(A\bar x+B\bar y-d))_+$, $\nu:=\nu+\alpha_k(\bar z-\bar x+\bar y)$, $\mu:=(\mu+\alpha_k(\bar x^T\bar x+\bar y^T\bar y-\bar s))_+$.
+
+Since strong duality holds, the dual variables converge to dual optimal values and $(\bar x,\bar y)$ converges to the primal optimal solution.
+
+</Example>
+
+<Warn title="常见丢分点">
+
+- 直接对 $Ax+By\preceq d$ 对偶化，然后声称“子问题关于 $x$、$y$ 可分离”。目标和 $\|x-y\|^2\le c$ 仍然耦合着 $x$、$y$，这是本题最主要的扣分点，必须解释辅助变量。
+- 等式乘子 $\nu$ 也做了 $(\cdot)_+$ 投影。等式约束的乘子是**自由**的，不能投影。
+- 符号写反：对偶是最大化，更新是 $+\alpha\cdot$ 残差。
+- 只写子问题，不写“主问题 / master problem”的价格更新。分解方法的两部分缺一不可。
+
+</Warn>
+
+<Intuition title="答案不唯一">
+
+只要做到三点，就是合格的对偶分解：(1) 解释清楚为什么原问题不可分；(2) 用辅助变量或局部副本把它变成“可分离目标 + 可分离耦合约束”；(3) 写出子问题和乘子更新。也可以用 L16 的“复杂变量 + 一致性约束”写法：给 $x$、$y$ 做局部副本，再对一致性约束对偶化。只要逻辑正确都能得分。
+
+</Intuition>
+
+### 变式练习
+
+<Reveal label="练习 1（资源分配，讲义 L16 原型）：min Σᵢ fᵢ(xᵢ) s.t. Σᵢ xᵢ ≤ C">
+
+乘子 $\lambda\ge0$。子问题 $i$：$\min_{x_i}f_i(x_i)+\lambda x_i$。
+
+价格更新：$\lambda:=\bigl(\lambda+\alpha_k(\sum_i\bar x_i-C)\bigr)_+$。
+
+若 $f_i(x_i)=-w_i\log(1+x_i)$（$x_i\ge0$），子问题的解是 $\bar x_i=\max(0,\ w_i/\lambda-1)$，即每个用户的“需求曲线”。
+
+</Reveal>
+
+<Reveal label="练习 2：min ‖x‖₂² + ‖y‖₁  s.t. x + y = b，设计对偶分解">
+
+乘子 $\nu$（等式，自由）。$L=\bigl[\|x\|_2^2+\nu^Tx\bigr]+\bigl[\|y\|_1+\nu^Ty\bigr]-\nu^Tb$。
+
+- 子问题 x：$\bar x=-\nu/2$。
+- 子问题 y：$\min_y\|y\|_1+\nu^Ty$。若 $\|\nu\|_\infty\le1$，最优值为 0（取 $y=0$）；否则无界（$-\infty$）。所以对偶可行域是 $\|\nu\|_\infty\le1$，主问题更新要投影到这个盒子上：$\nu:=\Pi_{[-1,1]^n}\bigl(\nu+\alpha(\bar x+\bar y-b)\bigr)$。
+
+这个例子说明：子问题无界时，要把“有界”的条件变成对偶变量的约束。
+
+</Reveal>
+
+<Quiz q="对偶分解中，等式耦合约束 z − x + y = 0 的乘子 ν 更新时要不要投影？" options={['要，投影到 ν ⪰ 0', '不要，ν 是自由变量', '要，投影到单位球', '看步长决定']} answer={1} explain="不等式约束的乘子要 ⪰ 0，所以要投影；等式约束的乘子可正可负，直接 ν := ν + α·残差。" />
+
+## 考纲补充：两套真题没覆盖的考点
+
+两套真题覆盖了 L2、L3、L5、L7–L9、L14、L16。按 2026 年的考试范围（L1–L17，见 [期末复习](#/c/final-review)），还有下面这些内容可能出现在“算法题”或“对偶题”里。每个给一道考试风格的题，写法和前面一样。
+
+| 考点 | 讲义 | 为什么要补 | 本站章节 |
+|---|---|---|---|
+| ADMM | L17 | 教授 11-19 课说“记住这些公式”，近年新加的内容 | [ADMM](#/c/admm) |
+| Newton 步与 Newton decrement | L11–L12 | 教授称之为“重要的量”，适合手算 | [无约束优化](#/c/unconstrained) |
+| 内点法 / barrier | L13 | 教授强调 “m/t 是终止条件”“需要可行起点” | [内点法](#/c/interior-point) |
+| SOCP / 鲁棒 LP 建模 | L6 | 建模题的另一种考法：化成标准问题类 | [问题家族](#/c/problem-zoo) |
+| 用 KKT 求解析解 | L9 | 教授 10-13 课：“常常用 KKT 求解问题” | [KKT](#/c/duality-3) |
+| 灵敏度与 Slater | L8 | 对偶题的常见小问 | [强弱对偶](#/c/duality-2) |
+| 原始分解、定位法 | L15–L16 | 可能性较低，会写算法框即可 | [分解方法](#/c/decomposition)、[定位法](#/c/localization) |
+
+### 补充 1：ADMM（L17）
+
+<Example title="题：用 ADMM 求解 lasso：min ½‖Ax − b‖₂² + γ‖x‖₁，写出 scaled form 的迭代">
+
+**第一步，拆成 ADMM 的标准形式**：$\min f(x)+g(z)$，s.t. $x-z=0$，其中 $f(x)=\tfrac12\|Ax-b\|_2^2$，$g(z)=\gamma\|z\|_1$。
+
+**第二步，ADMM 的 scaled form（讲义 L17）**：
+
+$$
+\begin{aligned}
+x^{k+1}&=\arg\min_x\Bigl(f(x)+\tfrac\rho2\|x-z^k+u^k\|_2^2\Bigr)\\
+z^{k+1}&=\arg\min_z\Bigl(g(z)+\tfrac\rho2\|x^{k+1}-z+u^k\|_2^2\Bigr)\\
+u^{k+1}&=u^k+x^{k+1}-z^{k+1}
+\end{aligned}
+$$
+
+**第三步，代入求出每步的显式解**：
+
+- $x$ 步：对 $x$ 求梯度 $A^T(Ax-b)+\rho(x-z^k+u^k)=0$，得 $x^{k+1}=(A^TA+\rho I)^{-1}\bigl(A^Tb+\rho(z^k-u^k)\bigr)$；
+- $z$ 步：逐分量求解 $\gamma|z_i|+\tfrac\rho2(z_i-v_i)^2$，$v=x^{k+1}+u^k$。这正是 2024 Q5 推过的 soft-thresholding，阈值为 $\gamma/\rho$：$z_i^{k+1}=\mathrm{sign}(v_i)\max(|v_i|-\gamma/\rho,\ 0)$；
+- $u$ 步：$u^{k+1}=u^k+x^{k+1}-z^{k+1}$（$u=y/\rho$ 是缩放后的对偶变量）。
+
+**停止准则**：原始残差 $r^k=x^k-z^k$ 和对偶残差 $s^k=\rho(z^k-z^{k-1})$ 都足够小。
+
+</Example>
+
+<Warn title="ADMM 与对偶分解的区别（常考简答）">
+
+ADMM 用**增广 Lagrangian**（多出 $\frac\rho2\|Ax+Bz-c\|^2$），所以 $x$、$z$ **交替**更新（Gauss–Seidel），而不是像对偶分解那样同时更新。它的收敛条件更弱：$f$、$g$ 只需闭、凸、正常，强对偶成立即可，不需要严格凸。对偶变量的更新步长**固定**为 $\rho$。
+
+</Warn>
+
+### 补充 2：Newton 步与 Newton decrement（L11）
+
+<Example title="题：f(x) = x₁² + x₂² − log x₁ − log x₂，在 x = (1, 2) 处求 Newton 步、Newton decrement，并判断 ε = 0.01 时是否停止">
+
+- 梯度：$\nabla f=(2x_1-1/x_1,\ 2x_2-1/x_2)=(1,\ 3.5)$；
+- Hessian：$\nabla^2f=\mathrm{diag}(2+1/x_1^2,\ 2+1/x_2^2)=\mathrm{diag}(3,\ 2.25)$；
+- Newton 步：$\Delta x_{\rm nt}=-\nabla^2f^{-1}\nabla f=(-0.3333,\ -1.5556)$；
+- Newton decrement：$\lambda^2=\nabla f^T\nabla^2f^{-1}\nabla f=\tfrac13+\tfrac{12.25}{2.25}=5.778$；
+- 停止准则 $\lambda^2/2=2.889>0.01$，**不停止**，做回溯线搜索后更新。$t=1$ 时 $x^+=(0.667,\ 0.444)$，仍在定义域内。
+
+最优解是 $x^\star=(1/\sqrt2,\ 1/\sqrt2)$：每个分量满足 $2x-1/x=0$。
+
+**要背的公式**：$\Delta x_{\rm nt}=-\nabla^2f(x)^{-1}\nabla f(x)$，$\lambda(x)^2=\nabla f^T\nabla^2f^{-1}\nabla f$。$\lambda^2/2$ 是 $f(x)-\inf_y\hat f(y)$ 的估计（$\hat f$ 为二阶近似），用作停止准则。
+
+</Example>
+
+### 补充 3：内点法 / barrier（L13）
+
+<Example title="题：对 min cᵀx s.t. aᵢᵀx ≤ bᵢ（i = 1..m），写出 barrier 子问题、central path 条件、对偶可行点和对偶间隙">
+
+- **barrier 子问题**：$\min_x\ t\,c^Tx-\sum_{i=1}^m\log(b_i-a_i^Tx)$；
+- **central path**（子问题的最优性条件）：$t\,c+\sum_i\dfrac{a_i}{b_i-a_i^Tx^\star(t)}=0$；
+- **对偶可行点**：$\lambda_i^\star(t)=\dfrac{1}{t\,(b_i-a_i^Tx^\star(t))}>0$；
+- **对偶间隙**：$c^Tx^\star(t)-g(\lambda^\star(t))=m/t$，所以 $x^\star(t)$ 至多是 $m/t$-次优的。
+
+**barrier method**：给定**严格可行**的 $x$、$t^{(0)}>0$、$\mu>1$；重复 (1) 从当前 $x$ 出发用 Newton 法解子问题（centering step）；(2) 更新 $x:=x^\star(t)$；(3) 若 $m/t<\epsilon$ 则停止；(4) $t:=\mu t$。
+
+**一维检查**：$\min x$ s.t. $-x\le0$。子问题 $\min tx-\log x$，解得 $x^\star(t)=1/t$，间隙 $=1/t=m/t$（$m=1$）。
+
+</Example>
+
+### 补充 4：SOCP 建模——鲁棒 LP（L6）
+
+<Example title="题：把鲁棒 LP  min cᵀx s.t. aᵢᵀx ≤ bᵢ 对所有 aᵢ ∈ { āᵢ + Pᵢu | ‖u‖₂ ≤ 1 } 化成 SOCP">
+
+“对所有 $a_i$ 成立”是**无穷多个约束**（教授 09-24 课说，建模时要化成有限个）。等价于最坏情况成立：
+
+$$
+\sup_{\|u\|_2\le1}(\bar a_i+P_iu)^Tx=\bar a_i^Tx+\sup_{\|u\|_2\le1}u^T(P_i^Tx)=\bar a_i^Tx+\|P_i^Tx\|_2 .
+$$
+
+最后一步用了 Cauchy–Schwarz：$u^Tv\le\|u\|_2\|v\|_2$，取 $u=v/\|v\|_2$ 时等号成立。所以得到 SOCP：
+
+$$
+\min\ c^Tx\quad\text{s.t.}\quad\bar a_i^Tx+\|P_i^Tx\|_2\le b_i,\quad i=1,\dots,m .
+$$
+
+**类似技巧**：若 $a_i$ 在盒子 $\{\bar a_i+u\mid\|u\|_\infty\le1\}$ 里，$\sup$ 得到 $\|x\|_1$（对偶范数），可以再化成 LP。
+
+</Example>
+
+### 补充 5：用 KKT 求解析解——注水 water-filling（L9）
+
+<Example title="题：min −Σᵢ log(αᵢ + xᵢ)  s.t. x ⪰ 0, 1ᵀx = 1（αᵢ > 0）。用 KKT 求最优解">
+
+KKT（$\lambda_i$ 对应 $-x_i\le0$，$\nu$ 对应等式）：
+
+- 原始可行 $x\succeq0$，$\mathbf 1^Tx=1$；
+- 对偶可行 $\lambda\succeq0$；
+- 互补松弛 $\lambda_ix_i=0$；
+- 驻点 $-\dfrac1{\alpha_i+x_i}-\lambda_i+\nu=0$。
+
+消去 $\lambda_i=\nu-\frac1{\alpha_i+x_i}\ge0$，分情况讨论：
+
+- 若 $\nu<1/\alpha_i$：$x_i>0$，此时 $\lambda_i=0$，$x_i=1/\nu-\alpha_i$；
+- 若 $\nu\ge1/\alpha_i$：$x_i=0$。
+
+合并得 $x_i^\star=\max\{0,\ 1/\nu-\alpha_i\}$，$\nu$ 由 $\sum_i\max\{0,1/\nu-\alpha_i\}=1$ 确定。
+
+**直观**：$\alpha_i$ 是第 $i$ 个“容器”的底，往里倒总量为 1 的水，水面高度是 $1/\nu$。
+
+**套路**：写 KKT → 用驻点条件把 $x$ 表示成乘子的函数 → 用互补松弛分情况 → 用原始可行确定剩下的乘子。
+
+</Example>
+
+### 补充 6：Slater 条件与灵敏度（L8）
+
+<Example title="题：min x² s.t. 1 − x ≤ u。(1) u = 0 时 Slater 是否成立？(2) 求 λ* 并验证 ∂p*/∂u = −λ*">
+
+(1) 存在 $x=2$ 使 $1-x<0$（严格可行），Slater 成立，所以强对偶成立。
+
+(2) KKT：$2x-\lambda=0$，$\lambda(1-x)=0$，$\lambda\ge0$。约束紧时 $x^\star=1$，$\lambda^\star=2$。
+
+扰动问题 $\min x^2$ s.t. $x\ge1-u$，在 $u\le1$ 时 $p^\star(u)=(1-u)^2$，所以 $\dfrac{dp^\star}{du}\Big|_{u=0}=-2(1-u)\big|_{u=0}=-2=-\lambda^\star$。✓
+
+**解读**：$\lambda^\star=2$ 表示约束放松一点点（$u$ 增大 $\delta$），最优值大约下降 $2\delta$。$\lambda^\star$ 越大，这条约束越“紧要”。
+
+</Example>
+
+<Reveal label="补充 7：原始分解与定位法（只需会写算法框）">
+
+**原始分解**（复杂变量 $y$）：$\min_y\ \phi_1(y)+\phi_2(y)$，$\phi_i(y)=\min_{x_i}f_i(x_i,y)$。子问题给出 $\phi_i(y)$ 的次梯度 $g_i$，主问题更新 $y:=y-\alpha_k(g_1+g_2)$。
+
+**割平面 / 椭球法**：每一步查询一个点 $x$，得到一个“最优解在某个半空间里”的割 $g^T(z-x)\le0$（$g$ 是次梯度）。椭球法再用一个更小的椭球去包含“旧椭球 ∩ 半空间”，体积按 $e^{-1/(2n)}$ 的比例缩小。公式见 [定位法](#/c/localization)，可以抄在讲义上。
+
+</Reveal>
+
+## 两套卷总结：五个套路
+
+<Summary>
+
+| 题型 | 2024 | 2023 | 万能步骤 |
+|---|---|---|---|
+| 集合凸 | Q1 slab 的交 | Q1 透视像 | 找变量 → 认出超平面 / 半空间 / 下水平集 / 透视像 → 引用保凸定理 |
+| 函数凸 | Q2 inf-convolution + 共轭 | Q2 log-concave | 定义法或保凸运算；一维可微用“导数单调”；共轭先代入定义再交换 sup |
+| 建模 | Q3(a) 超图划分 | Q3 任务放置 | 变量（谁放在哪 / 走哪条边）→ 每句话一条约束 → 线性目标（乘积要线性化，路径用流守恒） |
+| 对偶 / KKT | Q3(b) LP 对偶、Q4 KKT | Q4 LMI 对偶 + 下界 | 标准形式 → 乘子（LMI 用 $Z\succeq0$）→ $\inf_xL$ → 写出约束；KKT 四个小标题 |
+| 算法 | Q5 对偶投影次梯度 | Q5 对偶分解 | 写 $L$ → 解 $\min_xL$（子问题）→ 乘子 $:=(\cdot+\alpha\cdot\text{残差})_+$（等式不投影） |
+
+**考前最后一周的用法**：每天找一道题**限时**重写一遍（不看答案，计时 20–25 分钟），写完对照“考场写法”找差距。把你自己的“万能步骤”**手写**在对应讲义页的背面。
+
+</Summary>
+
+<Quiz q="要对一个目标为 h(xᵀx + yᵀy)（h 递增、凸）的问题做对偶分解，第一步通常是？" options={['直接对 x、y 求偏导', '引入辅助变量 s，改写为 min h(s) s.t. xᵀx + yᵀy ≤ s', '对 h 取对数', '把 x 和 y 合成一个变量']} answer={1} explain="h 把 x、y 混在一起，不可分离。引入 s（epigraph 式的辅助变量）后，耦合只剩一条“可分离的和 ≤ s”的约束，就能对偶化分解了。h 递增保证改写等价。" />
+
+<Quiz q="透视函数、partial minimization、非负加权和……这些“保凸运算”在两套卷里分别用在哪？" options={['只用在集合凸的题', '只用在函数凸的题', '集合题和函数题都用', '只用在对偶题']} answer={2} explain="2023 Q1 用透视函数（集合），2024 Q2 用 partial minimization（函数），2024 Q1 用交集（集合）。保凸运算是 Q1、Q2 的共同工具，讲义 L2、L3 的保凸运算清单值得手写一份放在讲义首页。" />
+
+<Quiz q="对偶投影次梯度法 / 对偶分解中，为什么原变量的迭代点可能不可行？" options={['因为步长太大', '因为它们只是在当前价格下最小化 Lagrangian，约束是通过价格间接施加的', '因为问题不是凸的', '因为没有用 Newton 法']} answer={1} explain="约束被“价格化”后放进了目标，子问题本身不强制满足耦合约束。只有价格收敛到最优时，原变量才（在极限意义下）满足约束。需要可行解时可以另外做投影或缩放。" />

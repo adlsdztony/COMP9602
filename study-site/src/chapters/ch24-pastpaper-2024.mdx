@@ -1,0 +1,769 @@
+import { Ch24SlabSet, Ch24InfConv, Ch24Hypergraph, Ch24Softmax, Ch24L1Dual } from '../widgets/lazy.jsx'
+
+这一章围绕 **2024 年 12 月 7 日的期末真题**（COMP9602 Convex Optimization，5 题，100 分，2 小时）展开。每道题都按同一个节奏走：
+
+1. **题目**：原题英文照录，原图照放；
+2. **这题考什么**：对应讲义第几讲，需要哪些前置知识。这些知识会**就地补**，假设你只对前六章有粗浅印象、只见过对偶函数；
+3. **思路**：拿到题先想什么，按什么顺序动笔；
+4. **逐步解答**：用“下一步”按钮一步一步展开。建议**先自己在纸上写**，卡住了再点；
+5. **考场写法**：英文答案模板。考试要用英文作答，这部分就是你在答题纸上该写的样子；
+6. **变式练习**：同一套路换个壳的题，答案折叠在下面。
+
+<Exam title="这套卷的结构（每题对应的讲义）">
+
+| 题 | 分值 | 主题 | 讲义 | 本站相关章节 |
+|---|---|---|---|---|
+| Q1 | 14 | 证明一个集合是凸集 | L2 | [凸集](#/c/convex-sets) |
+| Q2 | 20 | 证明函数凸 + 求共轭函数 | L3 | [凸函数](#/c/convex-functions) |
+| Q3 | 33 | 整数规划建模 + LP 松弛的对偶 | L5、L7–L8 | [拟凸与 LP](#/c/lp)、[对偶](#/c/duality-1) |
+| Q4 | 18 | 写 KKT 条件（含 LMI 和二阶锥约束） | L9 | [KKT](#/c/duality-3) |
+| Q5 | 15 | 对偶问题上的投影次梯度法 | L14 | [次梯度法](#/c/subgradient) |
+
+**规律**：Q1、Q2 是“证明凸性”的基本功（34 分）；Q3 建模 + 对偶是全卷最大一题（33 分）；Q4、Q5 是“对偶理论 → 算法”（33 分）。2023 年的卷子结构几乎一样（见下一章），所以**这五类题就是你最该练熟的五个套路**。
+
+</Exam>
+
+<Warn title="考试规则变了">
+
+2024 年允许带讲义、作业题和**参考答案**的纸质版。**2026 年只允许带讲义**（可在上面手写笔记），不能带作业和答案。所以本章每题末尾的“考场写法”，请**用自己的话手写**到对应讲义页的空白处。详见 [期末复习](#/c/final-review)。
+
+</Warn>
+
+本章路线：
+
+- Q1 凸集：超平面、slab 和“无穷多个凸集的交”
+- Q2 凸函数与共轭：partial minimization、共轭函数、sup 的交换
+- Q3 整数规划建模（超图划分）+ LP 松弛的 Lagrange 对偶
+- Q4 KKT 条件：log-sum-exp 的梯度、LMI 的矩阵乘子、范数的梯度
+- Q5 对偶投影次梯度法：soft-thresholding 与“价格调整”
+- 全卷小结、时间分配与自测
+
+## Q1（14 分）：证明集合是凸集
+
+<Example title="原题">
+
+Prove whether the set $\{c=(c_1,c_2,\dots,c_m)\in\mathbf R^m \mid g(2)=5,\ \|g(x)\|_\infty\le 10 \text{ for } a\le x\le b\}$, where $g(x)=c_1x+c_2x^2+\dots+c_mx^m$, $x\in\mathbf R$, is convex or not.
+
+</Example>
+
+### 这题考什么
+
+- **集合的变量是谁？** 是系数向量 $c$，**不是** $x$。$x$ 只是一个“参数”，在区间 $[a,b]$ 里取遍所有值。这是本题最大的陷阱。
+- 讲义 L2 的三样工具：**超平面** <T zh="超平面">hyperplane</T>、**半空间** <T zh="半空间">halfspace</T>，以及“**任意多个凸集的交仍是凸集**”。
+- 小细节：$g(x)$ 是一个实数，所以 $\|g(x)\|_\infty$ 就是 $|g(x)|$（标量的无穷范数就是绝对值）。
+
+<Def title="超平面、半空间、slab">
+
+- 超平面：$\{c \mid v^Tc=\beta\}$，其中 $v\ne0$。在二维里就是一条直线。
+- 半空间：$\{c \mid v^Tc\le\beta\}$，直线一侧的半个平面。
+- slab（“板”）：$\{c \mid \alpha\le v^Tc\le\beta\}$，即两个半空间的交，是两条平行线之间的带子。
+
+三者都是凸集。
+
+</Def>
+
+<MathNote title="为什么 g(x) 是 c 的线性函数">
+
+固定一个数 $x$（比如 $x=2$），
+
+$$
+g(x)=c_1x+c_2x^2+\dots+c_mx^m=\underbrace{(x,\ x^2,\ \dots,\ x^m)}_{=:p(x)^T}\,c=p(x)^Tc .
+$$
+
+$p(x)$ 是一个**已知的常数向量**（$x$ 固定了），所以 $g(x)$ 关于 $c$ 是**线性**的：它就是向量 $p(x)$ 和 $c$ 的内积。比如 $x=2$ 时，$p(2)=(2,4,8,\dots,2^m)$。
+
+</MathNote>
+
+### 思路
+
+把集合拆成“一条一条约束”，每条约束单独看是什么形状：
+
+- $g(2)=5$ 就是 $p(2)^Tc=5$：一个**超平面**；
+- 对**每一个固定的** $x\in[a,b]$，$|g(x)|\le10$ 就是 $-10\le p(x)^Tc\le10$：一个 **slab**；
+- 整个集合 = 超平面 ∩ （所有 $x\in[a,b]$ 对应的 slab）。这是**无穷多个**凸集的交，仍然凸。
+
+<Ch24SlabSet />
+
+### 逐步解答
+
+<Steps title="Q1 证明（方法一：写成凸集的交）" steps={[
+  {text:'记 p(x) = (x, x², …, xᵐ)。对固定的 x，g(x) 是 c 的线性函数：', math:'g(x)=p(x)^Tc'},
+  {text:'第一个条件是超平面（凸）：', math:'H=\\{c\\mid p(2)^Tc=5\\}'},
+  {text:'对每个固定的 x ∈ [a,b]，第二个条件是两个半空间的交，即一个 slab（凸）：', math:'S_x=\\{c\\mid -10\\le p(x)^Tc\\le 10\\}'},
+  {text:'原集合就是它们的交。凸集的交（哪怕有无穷多个）仍是凸集，所以原集合是凸集：', math:'C=H\\cap\\bigcap_{a\\le x\\le b}S_x'}
+]} />
+
+<Steps title="Q1 证明（方法二：直接用定义）" steps={[
+  {text:'任取 c, d ∈ C 和 θ ∈ [0,1]，令 e = θc + (1−θ)d。记 g_c 表示系数为 c 的多项式。由线性：', math:'g_e(x)=\\theta g_c(x)+(1-\\theta)g_d(x)\\quad\\forall x'},
+  {text:'等式条件保持：', math:'g_e(2)=\\theta\\cdot5+(1-\\theta)\\cdot5=5'},
+  {text:'不等式条件由三角不等式保持（对每个 x ∈ [a,b]）：', math:'|g_e(x)|\\le\\theta|g_c(x)|+(1-\\theta)|g_d(x)|\\le\\theta\\cdot10+(1-\\theta)\\cdot10=10'},
+  {text:'所以 e ∈ C，C 是凸集。', math:'\\theta c+(1-\\theta)d\\in C'}
+]} />
+
+<Example title="考场写法（英文）">
+
+**Answer: the set is convex.**
+
+Let $p(x)=(x,x^2,\dots,x^m)^T$. For any fixed $x$, $g(x)=p(x)^Tc$ is a linear function of $c$. Hence
+
+- $\{c\mid g(2)=5\}=\{c\mid p(2)^Tc=5\}$ is a hyperplane, which is convex;
+- for each fixed $x\in[a,b]$, $\{c\mid |g(x)|\le10\}=\{c\mid p(x)^Tc\le10\}\cap\{c\mid -p(x)^Tc\le10\}$ is the intersection of two halfspaces, which is convex.
+
+The given set equals $\{c\mid p(2)^Tc=5\}\cap\bigcap_{x\in[a,b]}\{c\mid |p(x)^Tc|\le10\}$. Since the intersection of any (even infinitely many) convex sets is convex, the set is convex. (If it is empty, it is still convex.)
+
+</Example>
+
+<Warn title="常见丢分点">
+
+- 把 $x$ 当成变量去讨论“$g$ 是不是凸函数”。$g(x)=c_1x+\dots+c_mx^m$ 关于 $x$ 当然不一定凸，但这跟题目**无关**。
+- 忘了说“**intersection of infinitely many** convex sets”。只说“两个凸集的交”是不够的，因为 $x$ 取遍整个区间。
+- 写“$\|g(x)\|_\infty\le10$ 是范数球所以凸”。这里的范数作用在 $g(x)$ 上，而 $g(x)$ 关于 $c$ 是线性的，你需要的正是“**范数 ∘ 仿射映射**仍凸”这一句。
+
+</Warn>
+
+<Intuition title="这一类题的通用套路">
+
+“证明集合凸”就三板斧（讲义 L2）：
+
+1. **定义**：任取两点、凸组合，验证仍在集合里；
+2. **写成已知凸集的交**：超平面、半空间、范数球、PSD 锥……
+3. **保凸运算的像**：仿射映射、透视函数（下一章 Q1 就用它）、线性分式函数。
+
+**“证明不是凸集”**：找两个点在集合里、它们的中点不在集合里。
+
+</Intuition>
+
+### 变式练习
+
+<Reveal label="练习 1：把条件改成“存在某个 x ∈ [a,b] 使 g(x) ≥ 1”，还凸吗？">
+
+**不一定凸。** “对所有 $x$”给的是交，“存在 $x$”给的是**并**，凸集的并一般不凸。
+
+反例：$m=2$，$[a,b]=[-1,1]$，$g(x)=c_1x+c_2x^2$。
+
+- $c=(1,0)$：$g(1)=1\ge1$，在集合里；
+- $d=(-1,0)$：$g(-1)=1\ge1$，在集合里；
+- 中点 $(0,0)$：$g\equiv0$，任何 $x$ 都不满足，不在集合里。
+
+所以不是凸集。
+
+</Reveal>
+
+<Reveal label="练习 2：{ c ∈ Rᵐ | g(x) ≥ 0 对所有 x ∈ [0,1] 成立 } 是凸集吗？是锥吗？">
+
+是凸集：对每个固定 $x$，$p(x)^Tc\ge0$ 是过原点的半空间，交起来仍凸。
+
+也是**凸锥**：若 $c$ 在集合里，则对 $\alpha\ge0$，$g_{\alpha c}(x)=\alpha g_c(x)\ge0$，$\alpha c$ 也在集合里。
+
+</Reveal>
+
+<Quiz q="集合 { c | g(2) = 5 } 在 c 空间里是什么？" options={['一个点', '一个超平面', '一个半空间', '一个球']} answer={1} explain="g(2) = p(2)ᵀc 是 c 的线性函数，令它等于常数 5 就是超平面 { c | vᵀc = β }。" />
+
+## Q2（20 分）：凸性 + 共轭函数
+
+<Example title="原题">
+
+Consider function $g(x)=\inf\{b_1f_1(y_1)+b_2f_2(y_2)+\dots+b_kf_k(y_k)\mid b_1y_1+b_2y_2+\dots+b_ky_k=x\}$, with $\mathbf{dom}\,g=\mathbf R^n$. Here $f_1,\dots,f_k$ are convex functions with $f_i:\mathbf R^n\to\mathbf R$, $y_i\in\mathbf R^n$, and $b_i>0$, $i=1,\dots,k$.
+
+(a) (11%) Prove whether $g$ is convex or not.
+
+(b) (9%) Show that $g^*=b_1f_1^*+b_2f_2^*+\dots+b_kf_k^*$.
+
+</Example>
+
+### 这题考什么
+
+- 讲义 L3：保持凸性的运算里的“**取下确界**” <T zh="部分最小化">partial minimization</T>；
+- 讲义 L3：**共轭函数** <T zh="共轭函数">conjugate function</T> 的定义；
+- 一个代数技巧：$\sup$ 套 $\sup$ 可以**合并**。
+
+先把 $g$ 读懂：给定 $x$，把它**拆成** $x=b_1y_1+\dots+b_ky_k$（拆法有无穷多种），每种拆法付出代价 $\sum b_if_i(y_i)$，$g(x)$ 是**最便宜的拆法**的代价。这种运算叫（加权的）<T zh="下确界卷积">infimal convolution</T>。
+
+<MathNote title="inf 和 sup 是什么">
+
+- $\inf$（infimum，下确界）可以理解为“最小值”。区别只在于最小值可能取不到，比如 $\inf_{y>0}y=0$，但没有哪个 $y>0$ 等于 $0$。考试里把它当 $\min$ 来想就行。
+- $\sup$（supremum，上确界）同理，当成 $\max$ 来想。
+- 两条常用规则：$-\inf_y h(y)=\sup_y\bigl(-h(y)\bigr)$；$\ \sup_x\sup_y h(x,y)=\sup_{x,y}h(x,y)$。
+
+</MathNote>
+
+<Thm title="partial minimization 保凸（讲义 L3）">
+
+若 $h(x,y)$ 关于 $(x,y)$ **联合**凸，$C$ 是非空凸集，则
+
+$$
+g(x)=\inf_{y\in C}h(x,y)
+$$
+
+是凸函数（前提是 $g(x)>-\infty$）。
+
+大白话：对一个“碗”沿某些方向取最低点，得到的还是“碗”。
+
+</Thm>
+
+<Def title="共轭函数（讲义 L3）">
+
+$$
+f^*(z)=\sup_{y\in\mathbf{dom}f}\bigl(z^Ty-f(y)\bigr)
+$$
+
+大白话：用斜率为 $z$ 的直线 $z^Ty$ 去“压” $f$，二者之间的**最大差距**就是 $f^*(z)$。无论 $f$ 凸不凸，$f^*$ 都是凸函数（一族仿射函数的 sup）。
+
+常用例子：
+
+- $f(y)=\tfrac12y^2\Rightarrow f^*(z)=\tfrac12z^2$；
+- $f(y)=y^2\Rightarrow f^*(z)=\tfrac14z^2$；
+- $f(y)=e^y\Rightarrow f^*(z)=z\log z-z$（$z\ge0$）；
+- $f(y)=|y|\Rightarrow f^*(z)=0$（$|z|\le1$），否则 $+\infty$。
+
+</Def>
+
+<Ch24InfConv />
+
+### (a) 逐步解答
+
+<Steps title="Q2(a) 证明 g 凸（用定义，最稳）" steps={[
+  {text:'任取 x, x′ 和 θ ∈ [0,1]，任取 ε > 0。由 inf 的定义，存在拆法 (yᵢ)、(yᵢ′) 使', math:'\\textstyle\\sum_i b_iy_i=x,\\ \\sum_i b_if_i(y_i)\\le g(x)+\\varepsilon;\\qquad \\sum_i b_iy_i\'=x\',\\ \\sum_i b_if_i(y_i\')\\le g(x\')+\\varepsilon'},
+  {text:'把两种拆法做凸组合：令 ŷᵢ = θyᵢ + (1−θ)yᵢ′。它是 θx + (1−θ)x′ 的一种合法拆法：', math:'\\textstyle\\sum_i b_i\\hat y_i=\\theta x+(1-\\theta)x\''},
+  {text:'g 是所有拆法里最便宜的，所以不超过这种拆法的代价；再用每个 fᵢ 凸、bᵢ > 0：', math:'\\textstyle g(\\theta x+(1-\\theta)x\')\\le\\sum_i b_if_i(\\hat y_i)\\le\\theta\\sum_i b_if_i(y_i)+(1-\\theta)\\sum_i b_if_i(y_i\')'},
+  {text:'代入第一步的两个不等式：', math:'g(\\theta x+(1-\\theta)x\')\\le\\theta g(x)+(1-\\theta)g(x\')+\\varepsilon'},
+  {text:'ε 任意小，令 ε → 0，即得 g 是凸函数。', math:'g(\\theta x+(1-\\theta)x\')\\le\\theta g(x)+(1-\\theta)g(x\')'}
+]} />
+
+<Reveal label="另一种写法：一句话用 partial minimization">
+
+令 $h(x,y_1,\dots,y_k)=\sum_ib_if_i(y_i)$，它是凸函数 $f_i$ 的非负加权和，因此关于 $(x,y)$ 联合凸（不依赖 $x$ 也没关系）。集合 $C=\{(x,y)\mid \sum_ib_iy_i=x\}$ 是仿射集，因而凸。所以
+
+$$
+g(x)=\inf_{y:(x,y)\in C}h(x,y)
+$$
+
+是对凸函数在凸集上的 partial minimization，故 $g$ 凸（题目给了 $\mathbf{dom}\,g=\mathbf R^n$，即 $g$ 处处有限）。
+
+考场上两种都可以。如果时间紧，写这一种；如果担心老师要“rigorous proof”，写定义法。
+
+</Reveal>
+
+### (b) 逐步解答
+
+<Steps title="Q2(b) 求 g*" steps={[
+  {text:'写出共轭的定义：', math:'g^*(z)=\\sup_x\\bigl(z^Tx-g(x)\\bigr)'},
+  {text:'代入 g 的定义。−inf = sup(−·)：', math:'\\textstyle g^*(z)=\\sup_x\\ \\sup_{y:\\ \\sum b_iy_i=x}\\Bigl(z^Tx-\\sum_ib_if_i(y_i)\\Bigr)'},
+  {text:'两层 sup 合并：先选 x 再选拆法，等价于直接自由地选 y₁,…,y_k（x 由 y 决定），把 x 换成 Σ bᵢyᵢ：', math:'\\textstyle g^*(z)=\\sup_{y_1,\\dots,y_k}\\Bigl(z^T\\sum_ib_iy_i-\\sum_ib_if_i(y_i)\\Bigr)'},
+  {text:'按 i 分组，各组变量互不相干，sup 可以拆开逐项取：', math:'\\textstyle g^*(z)=\\sum_i\\sup_{y_i}\\ b_i\\bigl(z^Ty_i-f_i(y_i)\\bigr)=\\sum_ib_i\\sup_{y_i}\\bigl(z^Ty_i-f_i(y_i)\\bigr)'},
+  {text:'每一项就是 fᵢ 的共轭（bᵢ > 0 可以提到 sup 外面）：', math:'g^*(z)=b_1f_1^*(z)+b_2f_2^*(z)+\\dots+b_kf_k^*(z)'}
+]} />
+
+<Warn title="为什么是 fᵢ*(z) 而不是 fᵢ*(z/bᵢ)">
+
+单独看 $b_if_i$ 的共轭，是 $(b_if_i)^*(z)=b_if_i^*(z/b_i)$。但本题约束里是 $b_iy_i$ 而不是 $y_i$：$z^T(b_iy_i)=b_i\,z^Ty_i$，权重被抵消了，所以结果是 $b_if_i^*(z)$。考场上第 3 步务必写清楚 $z^Tx=\sum_ib_iz^Ty_i$。
+
+</Warn>
+
+<Example title="考场写法（英文）">
+
+**(a)** $g$ is convex. Take any $x,x'$, $\theta\in[0,1]$ and $\varepsilon>0$. Choose $(y_i)$ with $\sum_ib_iy_i=x$ and $\sum_ib_if_i(y_i)\le g(x)+\varepsilon$, and $(y_i')$ with $\sum_ib_iy_i'=x'$ and $\sum_ib_if_i(y_i')\le g(x')+\varepsilon$. Then $\hat y_i=\theta y_i+(1-\theta)y_i'$ satisfies $\sum_ib_i\hat y_i=\theta x+(1-\theta)x'$, so by definition of $g$ and convexity of $f_i$ (with $b_i>0$),
+$g(\theta x+(1-\theta)x')\le\sum_ib_if_i(\hat y_i)\le\theta\sum_ib_if_i(y_i)+(1-\theta)\sum_ib_if_i(y_i')\le\theta g(x)+(1-\theta)g(x')+\varepsilon$.
+Letting $\varepsilon\to0$ proves convexity.
+
+**(b)**
+$g^*(z)=\sup_x\{z^Tx-g(x)\}=\sup_x\sup_{\sum b_iy_i=x}\{z^Tx-\sum_ib_if_i(y_i)\}=\sup_{y_1,\dots,y_k}\{\sum_ib_iz^Ty_i-\sum_ib_if_i(y_i)\}$
+$=\sum_ib_i\sup_{y_i}\{z^Ty_i-f_i(y_i)\}=\sum_ib_if_i^*(z)$.
+
+</Example>
+
+### 变式练习
+
+<Reveal label="练习 1：n = 1，k = 2，b₁ = b₂ = 1，f₁(y) = y²，f₂(y) = |y|。求 g(x) 和 g*(z)。">
+
+由 (b)，$g^*(z)=f_1^*(z)+f_2^*(z)=\tfrac{z^2}{4}+I_{[-1,1]}(z)$，也就是 $|z|\le1$ 时为 $z^2/4$，否则为 $+\infty$。
+
+直接求 $g$：$g(x)=\min_{y}\ y^2+|x-y|$。
+- 当 $|x|\le\tfrac12$ 时，取 $y=x$，$g(x)=x^2$；
+- 当 $|x|>\tfrac12$ 时，取 $y=\tfrac12\mathrm{sign}(x)$，$g(x)=|x|-\tfrac14$。
+
+这就是著名的 **Huber 函数**：中间是二次，两边是线性，处处凸。
+
+</Reveal>
+
+<Reveal label="练习 2：证明 f(x) = inf { ‖x − y‖₂ | y ∈ C }（到凸集 C 的距离）是凸函数。">
+
+令 $h(x,y)=\|x-y\|_2$，它是范数复合仿射映射 $(x,y)\mapsto x-y$，因此关于 $(x,y)$ 联合凸。$C$ 是凸集，由 partial minimization，$f(x)=\inf_{y\in C}h(x,y)$ 凸。这是讲义 L3 的原例。
+
+</Reveal>
+
+<Quiz q="f(y) = ½y² 的共轭 f*(z) 是？" options={['½z²', 'z²', '¼z²', '2z²']} answer={0} explain="对 zy − ½y² 求导：z − y = 0 ⇒ y = z，代回得 z² − ½z² = ½z²。½y² 是唯一一个共轭等于自己的函数。" />
+
+## Q3（33 分）：超图划分的整数规划 + LP 松弛的对偶
+
+<Example title="原题">
+
+You are given a hypergraph $\mathbf G=(\mathbf V,\mathbf E)$, where $\mathbf V=\{v_1,\dots,v_V\}$ is the set of vertexes and $\mathbf E=\{e_1,\dots,e_E\}$ is the set of hyperedges. A hyperedge $e_i$ connects any number of vertexes in $\mathbf V$. The hyperedge connectivities can be expressed by a three-dimensional matrix $H\in\mathbf R^{V\times V\times E}$: $H^e_{ij}=1$ if vertexes $i$ and $j$ are connected by hyperedge $e$, and $H^e_{ij}=0$, otherwise. An illustration of a hypergraph is given below (figure courtesy: Wikipedia), where the hypergraph has 7 vertexes and 4 hyperedges. Suppose there is a traffic amount $s_e$ among vertexes connected by hyperedge $e$ in the hypergraph, $\forall e\in E$. For example, hyperedge $e_3$ in the figure connects vertexes $v_3$, $v_5$ and $v_6$, and there is a traffic amount $s_3$ between each pair of vertexes among $v_3$, $v_5$ and $v_6$.
+
+Suppose you are going to partition vertexes in the hypergraph to $M$ roughly balanced partitions, such that the total amount of traffic crossing the partitions is the smallest. To describe roughly balanced partitions, we require that the number of vertexes in any partition is within $1+\epsilon$ ($\epsilon$ is a small positive value) of the number of vertexes of any other partition.
+
+(a) (20%) Formulate this hypergraph partitioning problem into an integer linear program. Clearly define/explain your variables. You may find the following linearization of function $xy$ (where $x$ and $y$ are binary) useful: $z\ge x+y-1,\ z\ge0$.
+
+(b) (13%) Relax the integrality constraints in your formulated optimization problem. Derive the Lagrangian dual of the relaxed linear program.
+
+</Example>
+
+<Figure src="pastpaper/pp2024_q3_hypergraph.png" caption="原题插图：7 个顶点、4 条超边。e₁ = {v₁,v₂,v₃}，e₂ = {v₂,v₃}，e₃ = {v₃,v₅,v₆}，e₄ = {v₄}；v₇ 不属于任何超边" source="2024 年 12 月 COMP9602 期末试卷（原图注明来自 Wikipedia）" width="420px" />
+
+### 这题考什么
+
+- 讲义 L5 的整数线性规划 <T zh="整数线性规划">integer linear program, ILP</T> 建模，同类题有顶点覆盖、匹配、作业 A1；
+- 二元变量乘积的**线性化** <T zh="线性化">linearization</T>；
+- 讲义 L7–L8：LP 的 Lagrange 对偶。
+
+<Intuition title="建模题的“三步走”（每次都按这个顺序写）">
+
+1. **变量 Variables**：要做的**决策**是什么？“谁放在哪”几乎总是一个二元变量 $x_{\text{谁},\text{哪}}\in\{0,1\}$。每个变量都要用一句英文解释清楚。
+2. **约束 Constraints**：把题目里的**每一句要求**翻译成一条约束。常见的有：“每个 X 恰好分到一个 Y”、容量、平衡、逻辑关系。
+3. **目标 Objective**：把“要最小化的东西”写成变量的**线性**函数。如果出现两个变量相乘，就需要线性化。
+
+</Intuition>
+
+### (a) 思路
+
+**变量**：$x_{im}\in\{0,1\}$，等于 1 表示顶点 $v_i$ 被分到第 $m$ 个分区，$i=1..V$，$m=1..M$。
+
+**约束 1**（每个顶点恰好在一个分区）：$\sum_{m=1}^Mx_{im}=1,\ \forall i$。
+
+**约束 2**（平衡）：第 $m$ 个分区的顶点数是 $\sum_ix_{im}$。“任意分区的顶点数都在其他任意分区的 $1+\epsilon$ 倍以内”：
+
+$$
+\sum_{i=1}^Vx_{im}\le(1+\epsilon)\sum_{i=1}^Vx_{im'},\qquad\forall m\ne m'
+$$
+
+**目标**（跨分区流量）：一对顶点 $(i,j)$ 之间的总流量是 $c_{ij}=\sum_{e}s_eH^e_{ij}$。它们若在**不同**分区，这份流量就跨分区。“$i$ 在 $m$ 且 $j$ 在 $m'$（$m\ne m'$）”就是乘积 $x_{im}x_{jm'}=1$：
+
+$$
+\text{traffic crossing}=\sum_{i<j}c_{ij}\sum_{m}\sum_{m'\ne m}x_{im}\,x_{jm'}
+$$
+
+乘积不是线性的，用题目给的提示把它线性化。
+
+<Thm title="二元乘积的线性化">
+
+对二元变量 $x,y\in\{0,1\}$，引入 $z$ 并加约束
+
+$$
+z\ge x+y-1,\qquad z\ge0 .
+$$
+
+这两条约束只给出**下界** $z\ge\max(0,x+y-1)=xy$。只有当 $z$ 在**最小化**目标里系数为正时，优化会把 $z$ 尽量往下压，使 $z=xy$ 恰好成立。本题系数 $c_{ij}\ge0$，正好满足。
+
+（如果 $z$ 在目标里会被“往上推”，就要换成上界约束 $z\le x$、$z\le y$。）
+
+</Thm>
+
+<Ch24Hypergraph />
+
+### (a) 完整 ILP
+
+$$
+\begin{aligned}
+\min_{x,z}\quad & \sum_{i<j}c_{ij}\sum_{m=1}^{M}\sum_{m'\ne m}z_{ijmm'}\qquad\Bigl(c_{ij}=\sum_{e\in E}s_eH^e_{ij}\Bigr)\\
+\text{s.t.}\quad & \sum_{m=1}^Mx_{im}=1, && \forall i\\
+& \sum_{i=1}^Vx_{im}\le(1+\epsilon)\sum_{i=1}^Vx_{im'}, && \forall m\ne m'\\
+& z_{ijmm'}\ge x_{im}+x_{jm'}-1, && \forall i<j,\ m\ne m'\\
+& z_{ijmm'}\ge0, && \forall i<j,\ m\ne m'\\
+& x_{im}\in\{0,1\}, && \forall i,m
+\end{aligned}
+$$
+
+<Warn title="细节检查清单（每条都可能扣分）">
+
+- **只对 $i<j$ 求和**，否则每对顶点算两次。如果对所有 $(i,j)$ 求和，就要乘 $\tfrac12$。
+- $z$ **不需要**声明为整数：$x$ 是整数时，最优的 $z$ 自动是 0 或 1。
+- 一对顶点同时在多条超边里（图中的 $v_2,v_3$ 同时在 $e_1,e_2$），流量按超边**累加**，$c_{ij}=\sum_es_eH^e_{ij}$ 正好做到了。
+- 平衡约束写成**比例**形式。若理解成“差值不超过 $\epsilon$”也可以，但要写一句说明你的理解。
+- 题目说“clearly define/explain your variables”，每个变量都要写一句英文含义，这部分有分。
+
+</Warn>
+
+<Reveal label="另一种常见写法：用“分离变量”（变量更少）">
+
+令 $d_{ij}\in\{0,1\}$ 表示 $v_i,v_j$ 是否被分开，加约束 $d_{ij}\ge x_{im}-x_{jm}$（$\forall m$）。若 $i$ 在 $m$ 而 $j$ 不在，右边为 1，强制 $d_{ij}=1$。目标是 $\min\sum_{i<j}c_{ij}d_{ij}$。
+
+这也正确，而且变量更少（$O(V^2)$ 而不是 $O(V^2M^2)$）。但题目**提示了**用 $z\ge x+y-1$，用提示的写法最保险，阅卷也最快。
+
+</Reveal>
+
+### (b) 先学会：LP 的 Lagrange 对偶“四步法”
+
+你只简单了解过对偶函数，所以先把它彻底弄熟。对任何问题，求 Lagrange 对偶都是四步：
+
+<Steps title="Lagrange 对偶四步法（讲义 L7–L8）" steps={[
+  {text:'① 把问题整理成标准形式：所有不等式写成 “… ≤ 0”，等式写成 “… = 0”。', math:'\\min f_0(x)\\ \\ \\text{s.t.}\\ f_i(x)\\le0,\\ h_j(x)=0'},
+  {text:'② 每条约束配一个乘子：不等式配 λᵢ ≥ 0，等式配 νⱼ（正负均可）。写出 Lagrangian：', math:'L(x,\\lambda,\\nu)=f_0(x)+\\sum_i\\lambda_if_i(x)+\\sum_j\\nu_jh_j(x)'},
+  {text:'③ 对偶函数：对 x 求 L 的最小值（x 不受约束）。LP 里 L 是 x 的线性函数，只要 x 的系数不为 0，就能让 L → −∞。', math:'g(\\lambda,\\nu)=\\inf_xL(x,\\lambda,\\nu)'},
+  {text:'④ 对偶问题：在 λ ≥ 0 上最大化 g，并把 “g > −∞” 的条件写成约束。', math:'\\max_{\\lambda\\succeq0,\\ \\nu}\\ g(\\lambda,\\nu)'}
+]} />
+
+<Example title="小例子：先在一个两变量的 LP 上走一遍">
+
+$\min\ x_1+2x_2$，s.t. $x_1+x_2\ge1$，$x_1,x_2\ge0$。
+
+① 标准形式：$1-x_1-x_2\le0$，$-x_1\le0$，$-x_2\le0$。
+
+② $L=x_1+2x_2+\lambda(1-x_1-x_2)-\kappa_1x_1-\kappa_2x_2=(1-\lambda-\kappa_1)x_1+(2-\lambda-\kappa_2)x_2+\lambda$。
+
+③ 线性函数的下确界：若 $x_1,x_2$ 的系数都为 0，则 $g=\lambda$；否则 $g=-\infty$。
+
+④ $\max\ \lambda$，s.t. $1-\lambda-\kappa_1=0$，$2-\lambda-\kappa_2=0$，$\lambda,\kappa\ge0$。消去 $\kappa$ 得 $\lambda\le1$、$\lambda\le2$，所以 $\lambda^\star=1$，与原问题最优值 $p^\star=1$（$x=(1,0)$）相等。
+
+**消去 $\kappa$ 的技巧**：“$\text{系数}-\kappa=0,\ \kappa\ge0$”等价于“$\text{系数}\ge0$”。这一步在 Q3(b) 里会反复用到。
+
+</Example>
+
+<Thm title="LP 对偶的现成公式（可写在讲义上）">
+
+$$
+\min\ c^Tx\ \ \text{s.t.}\ Ax\preceq b,\ Cx=d,\ x\succeq0
+\quad\Longrightarrow\quad
+\max\ -b^T\lambda-d^T\nu\ \ \text{s.t.}\ c+A^T\lambda+C^T\nu\succeq0,\ \lambda\succeq0
+$$
+
+推导：$L=c^Tx+\lambda^T(Ax-b)+\nu^T(Cx-d)-\kappa^Tx$，令 $x$ 的系数 $c+A^T\lambda+C^T\nu-\kappa=0$，再消去 $\kappa\succeq0$。
+
+</Thm>
+
+### (b) 逐步解答
+
+松弛：把 $x_{im}\in\{0,1\}$ 换成 $0\le x_{im}\le1$。由于 $\sum_mx_{im}=1$ 且 $x\ge0$，$x_{im}\le1$ 自动成立，只需保留 $x_{im}\ge0$。
+
+| 约束（写成标准形式） | 乘子 |
+|---|---|
+| $\sum_mx_{im}-1=0$ | $\nu_i$（free） |
+| $\sum_ix_{im}-(1+\epsilon)\sum_ix_{im'}\le0$ | $\lambda_{mm'}\ge0$ |
+| $x_{im}+x_{jm'}-1-z_{ijmm'}\le0$ | $\mu_{ijmm'}\ge0$ |
+| $-z_{ijmm'}\le0$ | $\eta_{ijmm'}\ge0$ |
+| $-x_{im}\le0$ | $\kappa_{im}\ge0$ |
+
+<Steps title="Q3(b) 推导" steps={[
+  {text:'写出 Lagrangian（每条约束 × 乘子，加到目标上）：', math:'\\begin{aligned}L=&\\sum_{i<j}\\sum_{m\\ne m\'}c_{ij}z_{ijmm\'}+\\sum_i\\nu_i\\Bigl(\\sum_mx_{im}-1\\Bigr)+\\sum_{m\\ne m\'}\\lambda_{mm\'}\\Bigl(\\sum_ix_{im}-(1+\\epsilon)\\sum_ix_{im\'}\\Bigr)\\\\&+\\sum_{i<j}\\sum_{m\\ne m\'}\\mu_{ijmm\'}\\bigl(x_{im}+x_{jm\'}-1-z_{ijmm\'}\\bigr)-\\sum\\eta_{ijmm\'}z_{ijmm\'}-\\sum_{i,m}\\kappa_{im}x_{im}\\end{aligned}'},
+  {text:'按变量归并。z_{ijmm′} 的系数：', math:'c_{ij}-\\mu_{ijmm\'}-\\eta_{ijmm\'}'},
+  {text:'x_{im} 的系数（逐项数清楚 x_{im} 在哪些约束里出现：等式 i；平衡约束中作为 “m” 出现 +1、作为 “m′” 出现 −(1+ε)；线性化约束中作为第一个顶点 (i<j) 或第二个顶点 (j<i)）：', math:'\\nu_i+\\sum_{m\'\\ne m}\\bigl(\\lambda_{mm\'}-(1+\\epsilon)\\lambda_{m\'m}\\bigr)+\\sum_{j>i}\\sum_{m\'\\ne m}\\mu_{ijmm\'}+\\sum_{j<i}\\sum_{m\'\\ne m}\\mu_{jim\'m}-\\kappa_{im}'},
+  {text:'常数项：', math:'-\\sum_i\\nu_i-\\sum_{i<j}\\sum_{m\\ne m\'}\\mu_{ijmm\'}'},
+  {text:'L 关于 (x, z) 是线性的。只有所有系数都为 0 时下确界才有限，此时 g 等于常数项；否则 g = −∞：', math:'g=\\begin{cases}-\\sum_i\\nu_i-\\sum\\mu_{ijmm\'} & \\text{所有系数}=0\\\\-\\infty&\\text{otherwise}\\end{cases}'},
+  {text:'消去 η ≥ 0 和 κ ≥ 0（“系数 − 松弛乘子 = 0, 乘子 ≥ 0” ⇔ “系数 ≥ 0”），得到对偶问题：', math:'\\begin{aligned}\\max_{\\nu,\\lambda,\\mu}\\ &-\\sum_i\\nu_i-\\sum_{i<j}\\sum_{m\\ne m\'}\\mu_{ijmm\'}\\\\\\text{s.t.}\\ &0\\le\\mu_{ijmm\'}\\le c_{ij},\\quad\\forall i<j,\\ m\\ne m\'\\\\&\\nu_i+\\sum_{m\'\\ne m}\\bigl(\\lambda_{mm\'}-(1+\\epsilon)\\lambda_{m\'m}\\bigr)+\\sum_{j>i}\\sum_{m\'\\ne m}\\mu_{ijmm\'}+\\sum_{j<i}\\sum_{m\'\\ne m}\\mu_{jim\'m}\\ge0,\\quad\\forall i,m\\\\&\\lambda_{mm\'}\\ge0,\\quad\\forall m\\ne m\'\\end{aligned}'}
+]} />
+
+<Intuition title="数值验证 + 一个有趣的观察">
+
+我用题图的超图（$M=2$、$\epsilon=0.5$）随机加了一些线性代价，分别用求解器解松弛 LP 和上面推出的对偶 LP，两个最优值完全相等（强对偶）。这说明推导没有错。
+
+有趣的是，**原题**的 LP 松弛最优值是 **0**：令所有 $x_{im}=1/M$，则 $x_{im}+x_{jm'}-1=2/M-1\le0$，$z$ 可以全取 0。也就是说，这个松弛给出的下界很弱。考试只要求“推导出对偶”，不用讨论这一点；但如果你在考场上发现了它，写一句 “the LP relaxation is weak (optimal value 0)” 会是加分项。
+
+</Intuition>
+
+<Example title="考场写法要点（英文）">
+
+1. State the relaxed LP (replace $x_{im}\in\{0,1\}$ by $x_{im}\ge0$; $x_{im}\le1$ is implied).
+2. List the multipliers: $\nu_i$ for the equality constraints, $\lambda_{mm'}\ge0$ for the balance constraints, $\mu_{ijmm'}\ge0$ for the linearization constraints, $\eta,\kappa\ge0$ for nonnegativity.
+3. Write $L$ and group the terms by variables.
+4. "Since $L$ is affine in $(x,z)$, $\inf_{x,z}L$ is finite iff the coefficients of all variables vanish."
+5. Eliminate $\eta,\kappa$ and state the dual problem.
+
+</Example>
+
+### 变式练习
+
+<Reveal label="练习 1：普通图（每条边 (i,j) 权重 w_ij）的平衡二划分 graph bisection，写 ILP">
+
+变量 $x_i\in\{0,1\}$：$x_i=1$ 表示顶点 $i$ 在第 1 块。$d_{ij}\ge0$ 表示边 $(i,j)$ 是否被切断。
+
+$$
+\begin{aligned}
+\min\ &\sum_{(i,j)\in E}w_{ij}d_{ij}\\
+\text{s.t.}\ & d_{ij}\ge x_i-x_j,\quad d_{ij}\ge x_j-x_i,\quad\forall(i,j)\in E\\
+&\textstyle\sum_ix_i=\lfloor V/2\rfloor\\
+&x_i\in\{0,1\}
+\end{aligned}
+$$
+
+$d_{ij}\ge|x_i-x_j|$，最小化时 $d_{ij}=|x_i-x_j|$，即两端不同侧时为 1。这里用的是“绝对值的线性化”。
+
+</Reveal>
+
+<Reveal label="练习 2：求 LP  min 3x₁ + x₂  s.t. x₁ + x₂ ≥ 2,  x₁ − x₂ ≤ 1,  x ≥ 0 的对偶，并验证强对偶">
+
+标准形式：$2-x_1-x_2\le0$（$\lambda_1$），$x_1-x_2-1\le0$（$\lambda_2$）。
+
+$L=(3-\lambda_1+\lambda_2-\kappa_1)x_1+(1-\lambda_1-\lambda_2-\kappa_2)x_2+2\lambda_1-\lambda_2$。
+
+对偶：$\max\ 2\lambda_1-\lambda_2$，s.t. $3-\lambda_1+\lambda_2\ge0$，$1-\lambda_1-\lambda_2\ge0$，$\lambda\succeq0$。
+
+最优：$\lambda=(1,0)$，值为 2。原问题：$x=(0,2)$，值为 2。两者相等，强对偶成立。
+
+</Reveal>
+
+<Quiz q="线性化 z ≥ x + y − 1, z ≥ 0 能保证 z = xy 的前提是？" options={['z 在最小化的目标里系数为正', 'z 必须声明为整数', 'x, y 必须是连续变量', '任何情况下都成立']} answer={0} explain="这两条只是下界。最小化时 z 会被压到下界 max(0, x+y−1) = xy；如果 z 在目标里会被“往上推”，就需要上界约束 z ≤ x、z ≤ y。" />
+
+## Q4（18 分）：写 KKT 条件
+
+<Example title="原题">
+
+You are given the following convex program:
+
+$$
+\begin{aligned}
+\text{minimize}\quad & \log\Bigl(\sum_{m=1}^M\exp(a_m^Tx+b_m)\Bigr)\\
+\text{subject to}\quad & x_1F_1+x_2F_2+\dots+x_nF_n+G\preceq0\\
+& \|Cx+d\|_2\le p^Tx+q
+\end{aligned}
+$$
+
+where the variable is $x=(x_1,\dots,x_n)\in\mathbf R^n$. We have $a_m\in\mathbf R^n$, $b_m\in\mathbf R$, $m=1,\dots,M$, $F_i\in\mathbf S^k$, $i=1,\dots,n$, $G\in\mathbf S^k$, $C\in\mathbf R^{l\times n}$, $d\in\mathbf R^l$, $p\in\mathbf R^n$, and $q\in\mathbf R$. Put down the KKT conditions of this convex program.
+
+</Example>
+
+### 这题考什么
+
+- 讲义 L9：KKT 的**四组条件**，以及**广义不等式** <T zh="广义不等式">generalized inequality</T>（矩阵不等式 $\preceq0$）的 KKT；
+- 三个梯度：log-sum-exp、LMI 项、$\ell_2$ 范数。
+
+<Def title="KKT 条件（讲义 L9，凸问题 + Slater ⇒ 充要）">
+
+对 $\min f_0(x)$，s.t. $f_i(x)\le0$，$h_j(x)=0$：
+
+1. **原始可行** primal feasibility：$f_i(x^\star)\le0$，$h_j(x^\star)=0$；
+2. **对偶可行** dual feasibility：$\lambda^\star\succeq0$；
+3. **互补松弛** complementary slackness：$\lambda_i^\star f_i(x^\star)=0$；
+4. **驻点** stationarity：$\nabla f_0(x^\star)+\sum_i\lambda_i^\star\nabla f_i(x^\star)+\sum_j\nu_j^\star\nabla h_j(x^\star)=0$。
+
+**矩阵不等式** $X(x)\preceq0$（$X(x)\in\mathbf S^k$）的乘子是一个**矩阵** $Z\in\mathbf S^k$：对偶可行变成 $Z\succeq0$，Lagrangian 里加 $\mathrm{tr}(Z\,X(x))$，互补松弛变成 $\mathrm{tr}(Z\,X(x^\star))=0$。
+
+</Def>
+
+<MathNote title="三个要用的梯度">
+
+**① log-sum-exp**：$f_0(x)=\log\sum_me^{a_m^Tx+b_m}$。链式法则：外层 $\log u$ 的导数是 $1/u$，内层 $e^{a_m^Tx+b_m}$ 的梯度是 $e^{a_m^Tx+b_m}a_m$。所以
+
+$$
+\nabla f_0(x)=\sum_{m=1}^Mw_m\,a_m,\qquad w_m=\frac{\exp(a_m^Tx+b_m)}{\sum_{l}\exp(a_l^Tx+b_l)} .
+$$
+
+$w_m>0$ 且 $\sum w_m=1$（softmax 权重），梯度是 $a_m$ 的**加权平均**。
+
+**② LMI 项**：$\mathrm{tr}\bigl(Z(\sum_ix_iF_i+G)\bigr)=\sum_ix_i\,\mathrm{tr}(ZF_i)+\mathrm{tr}(ZG)$ 关于 $x$ 是线性的，所以对 $x_i$ 的偏导就是 $\mathrm{tr}(ZF_i)$。（$\mathrm{tr}(ZF)=\sum_{k,l}Z_{kl}F_{kl}$ 是矩阵的“内积”。）
+
+**③ 范数**：$\|u\|_2=\sqrt{u^Tu}$ 的梯度是 $u/\|u\|_2$（$u\ne0$）。复合 $u=Cx+d$ 后，
+
+$$
+\nabla_x\|Cx+d\|_2=\frac{C^T(Cx+d)}{\|Cx+d\|_2}\qquad(Cx+d\ne0).
+$$
+
+</MathNote>
+
+<Ch24Softmax />
+
+### 逐步解答
+
+<Steps title="Q4 KKT" steps={[
+  {text:'把 SOC 约束写成 “≤ 0” 形式，配乘子 λ ≥ 0；LMI 配矩阵乘子 Z ⪰ 0：', math:'f_1(x)=\\|Cx+d\\|_2-p^Tx-q\\le0,\\qquad X(x)=\\sum_{i=1}^nx_iF_i+G\\preceq0'},
+  {text:'Lagrangian：', math:'L(x,Z,\\lambda)=\\log\\sum_{m=1}^Me^{a_m^Tx+b_m}+\\mathrm{tr}\\Bigl(Z\\bigl(\\textstyle\\sum_ix_iF_i+G\\bigr)\\Bigr)+\\lambda\\bigl(\\|Cx+d\\|_2-p^Tx-q\\bigr)'},
+  {text:'原始可行：', math:'\\textstyle\\sum_ix_i^\\star F_i+G\\preceq0,\\qquad\\|Cx^\\star+d\\|_2\\le p^Tx^\\star+q'},
+  {text:'对偶可行：', math:'Z^\\star\\succeq0,\\qquad\\lambda^\\star\\ge0'},
+  {text:'互补松弛：', math:'\\mathrm{tr}\\Bigl(Z^\\star\\bigl(\\textstyle\\sum_ix_i^\\star F_i+G\\bigr)\\Bigr)=0,\\qquad\\lambda^\\star\\bigl(\\|Cx^\\star+d\\|_2-p^Tx^\\star-q\\bigr)=0'},
+  {text:'驻点（∇ₓL = 0），逐分量写（i = 1,…,n），wₘ 是上面的 softmax 权重：', math:'\\sum_{m=1}^Mw_m^\\star a_{m,i}+\\mathrm{tr}(Z^\\star F_i)+\\lambda^\\star\\Bigl(\\frac{\\bigl(C^T(Cx^\\star+d)\\bigr)_i}{\\|Cx^\\star+d\\|_2}-p_i\\Bigr)=0'}
+]} />
+
+<Example title="考场写法（英文）">
+
+Let $Z\in\mathbf S^k$ be the multiplier of the LMI and $\lambda\in\mathbf R$ that of the SOC constraint. With $w_m=\dfrac{\exp(a_m^Tx+b_m)}{\sum_{l=1}^M\exp(a_l^Tx+b_l)}$, the KKT conditions are:
+
+1. Primal feasibility: $\sum_ix_iF_i+G\preceq0$, $\ \|Cx+d\|_2\le p^Tx+q$.
+2. Dual feasibility: $Z\succeq0$, $\ \lambda\ge0$.
+3. Complementary slackness: $\mathrm{tr}\bigl(Z(\sum_ix_iF_i+G)\bigr)=0$, $\ \lambda(\|Cx+d\|_2-p^Tx-q)=0$.
+4. Stationarity: $\sum_{m}w_ma_m+\bigl(\mathrm{tr}(ZF_1),\dots,\mathrm{tr}(ZF_n)\bigr)^T+\lambda\Bigl(\dfrac{C^T(Cx+d)}{\|Cx+d\|_2}-p\Bigr)=0$.
+
+(If $Cx+d=0$, replace $\frac{C^T(Cx+d)}{\|Cx+d\|_2}$ by $C^Tu$ with $\|u\|_2\le1$, a subgradient.) Since the problem is convex, if Slater's condition holds, these conditions are necessary and sufficient for optimality.
+
+</Example>
+
+<Warn title="常见丢分点">
+
+- LMI 的乘子写成了标量 $\lambda$。它必须是**矩阵** $Z\succeq0$，内积用 $\mathrm{tr}(\cdot)$。
+- 互补松弛写成 $Z\cdot X=0$ 也可以（$Z\succeq0$、$X\preceq0$ 时，$\mathrm{tr}(ZX)=0\iff ZX=0$），但**不能**写成“$Z=0$ 或 $X=0$”。
+- 四组条件漏一组。用“原始可行 / 对偶可行 / 互补松弛 / 驻点”四个小标题写，最不容易漏。
+- log-sum-exp 的梯度漏了分母，或者把 $b_m$ 求导进去了（$b_m$ 是常数）。
+
+</Warn>
+
+<Reveal label="补充：SOC 约束也可以当作广义不等式处理">
+
+$\|Cx+d\|_2\le p^Tx+q$ 等价于 $(Cx+d,\ p^Tx+q)\in\mathcal K$（二阶锥）。这时乘子是 $(u,t)\in\mathcal K^*=\mathcal K$，即 $\|u\|_2\le t$，Lagrangian 里加 $-u^T(Cx+d)-t(p^Tx+q)$。驻点条件变成
+
+$$
+\textstyle\sum_mw_ma_m+(\mathrm{tr}(ZF_i))_i-C^Tu-tp=0,
+$$
+
+互补松弛为 $u^T(Cx+d)+t(p^Tx+q)=0$。这种写法在 $Cx+d=0$ 处也成立，更严谨。考场上任选一种都可以。
+
+</Reveal>
+
+### 变式练习
+
+<Reveal label="练习：写出 min ½‖x‖² + qᵀx  s.t. diag(x) ⪯ I,  1ᵀx = 1 的 KKT 条件">
+
+LMI：$X(x)=\sum_ix_iE_{ii}-I\preceq0$（$E_{ii}$ 是第 $i$ 个对角元为 1、其余为 0 的矩阵）。乘子：$Z\succeq0$，$\nu\in\mathbf R$。由于 $\mathrm{tr}(ZE_{ii})=Z_{ii}$：
+
+1. $\mathrm{diag}(x)\preceq I$，$\mathbf 1^Tx=1$；
+2. $Z\succeq0$；
+3. $\mathrm{tr}\bigl(Z(\mathrm{diag}(x)-I)\bigr)=0$；
+4. $x_i+q_i+Z_{ii}+\nu=0$，$i=1,\dots,n$。
+
+</Reveal>
+
+<Quiz q="LMI 约束 Σ xᵢFᵢ + G ⪯ 0 在 Lagrangian 里对 xᵢ 的偏导是？" options={['Fᵢ', 'tr(Z Fᵢ)', 'Z Fᵢ', 'λ Fᵢ']} answer={1} explain="Lagrangian 中的项是 tr(Z(Σ xᵢFᵢ + G)) = Σ xᵢ tr(ZFᵢ) + tr(ZG)，对 xᵢ 求偏导得到标量 tr(ZFᵢ)。" />
+
+## Q5（15 分）：对偶问题上的投影次梯度法
+
+<Example title="原题">
+
+You are given the following convex program:
+
+$$
+\begin{aligned}
+\text{minimize}\quad&\|x-a\|_2^2\\
+\text{subject to}\quad&\|x\|_1\le c
+\end{aligned}
+$$
+
+where the variable is $x\in\mathbf R^n$. We have $a\in\mathbf R^n$ and $c\in\mathbf R$. Design a projected subgradient algorithm for dual problem to solve this optimization problem (i.e., derive $x^*$). You should clearly describe how you update the primal and dual variable values in each iteration of the algorithm.
+
+</Example>
+
+### 这题考什么
+
+讲义 L14 的“**对偶问题上的投影次梯度法**”（本站 [次梯度法](#/c/subgradient) 一章有完整推导）。它和 L16 的**对偶分解**是同一个算法框架，下一章 Q5 会再考一次。
+
+<Thm title="对偶投影次梯度法（讲义 L14 p.28）">
+
+问题 $\min f_0(x)$，s.t. $f_i(x)\le0$（凸，Slater 成立）。每一步做两件事：
+
+1. **原变量**：在当前价格下最小化 Lagrangian，$x^{(k)}=\arg\min_x\bigl(f_0(x)+\sum_i\lambda_i^{(k)}f_i(x)\bigr)$；
+2. **对偶变量**：沿约束值方向上升，再投影回 $\lambda\succeq0$：$\lambda_i^{(k+1)}=\bigl(\lambda_i^{(k)}+\alpha_kf_i(x^{(k)})\bigr)_+$。
+
+原理：$f_i(x^{(k)})$ 是对偶函数 $g$ 在 $\lambda^{(k)}$ 处的一个（超）梯度。$g$ 是凹函数，要**最大化**，所以沿它的方向**加**。
+
+</Thm>
+
+<Intuition title="价格调整">
+
+$\lambda$ 是“使用 $\ell_1$ 预算的价格”。如果 $\|x\|_1>c$（超预算），价格上涨，下一轮的 $x$ 被压得更小；如果 $\|x\|_1<c$（有剩余），价格下降，但不会降到 0 以下。
+
+</Intuition>
+
+### 关键子问题：soft-thresholding
+
+Lagrangian：$L(x,\lambda)=\|x-a\|_2^2+\lambda(\|x\|_1-c)=\sum_{i=1}^n\bigl[(x_i-a_i)^2+\lambda|x_i|\bigr]-\lambda c$。它**按分量可分离**，每个 $x_i$ 单独最小化一个一维问题。
+
+<Steps title="一维问题 min_t (t − a)² + λ|t|（λ ≥ 0）" steps={[
+  {text:'情况 t > 0：|t| = t，求导令为 0：2(t − a) + λ = 0 ⇒ t = a − λ/2。要求它确实 > 0，即 a > λ/2。', math:'t=a-\\tfrac{\\lambda}{2}\\quad(a>\\tfrac{\\lambda}{2})'},
+  {text:'情况 t < 0：|t| = −t，2(t − a) − λ = 0 ⇒ t = a + λ/2，要求 a < −λ/2。', math:'t=a+\\tfrac{\\lambda}{2}\\quad(a<-\\tfrac{\\lambda}{2})'},
+  {text:'剩下 |a| ≤ λ/2：最优点 t = 0。可以用次梯度验证：|t| 在 0 处的次微分是 [−1,1]，0 ∈ −2a + λ[−1,1] ⇔ |a| ≤ λ/2。', math:'t=0\\quad(|a|\\le\\tfrac{\\lambda}{2})'},
+  {text:'三种情况合成一个公式，即 soft-thresholding（软阈值）：把 |a| 往 0 方向“收缩” λ/2，过了 0 就停在 0。', math:'x_i(\\lambda)=\\mathrm{sign}(a_i)\\max\\bigl(|a_i|-\\tfrac{\\lambda}{2},\\ 0\\bigr)'}
+]} />
+
+### 逐步解答
+
+<Steps title="Q5 完整算法" steps={[
+  {text:'Lagrangian（λ ≥ 0 对应约束 ‖x‖₁ − c ≤ 0）：', math:'L(x,\\lambda)=\\|x-a\\|_2^2+\\lambda(\\|x\\|_1-c)'},
+  {text:'对偶函数：把 x(λ) 代回。注意对偶函数 g(λ) 是凹函数，对偶问题是 max g(λ) s.t. λ ≥ 0：', math:'g(\\lambda)=\\|x(\\lambda)-a\\|_2^2+\\lambda\\bigl(\\|x(\\lambda)\\|_1-c\\bigr)'},
+  {text:'g 的（超）梯度就是在 x(λ) 处的约束值：', math:'\\|x(\\lambda)\\|_1-c\\ \\in\\ \\partial g(\\lambda)'},
+  {text:'初始化 λ⁽⁰⁾ = 0（或任意 λ ≥ 0），步长 αₖ > 0（如 αₖ = α/√k，或足够小的常数）。第 k 步先更新原变量：', math:'x_i^{(k)}=\\mathrm{sign}(a_i)\\max\\Bigl(|a_i|-\\tfrac{\\lambda^{(k)}}{2},\\ 0\\Bigr),\\quad i=1,\\dots,n'},
+  {text:'再更新对偶变量（上升 + 投影到 λ ≥ 0）：', math:'\\lambda^{(k+1)}=\\max\\Bigl(0,\\ \\lambda^{(k)}+\\alpha_k\\bigl(\\|x^{(k)}\\|_1-c\\bigr)\\Bigr)'},
+  {text:'重复直到 λ 不再变化、且 ‖x⁽ᵏ⁾‖₁ ≤ c + tol。c > 0 时 x = 0 严格可行，Slater 成立，强对偶成立；x(λ) 是唯一最小点，所以 λ⁽ᵏ⁾ → λ* 时 x⁽ᵏ⁾ → x*：', math:'x^\\star=x(\\lambda^\\star)'}
+]} />
+
+<Example title="手算三步（a = (3, −1, 0.5)，c = 2，常数步长 α = 1）">
+
+| k | $\lambda^{(k)}$ | $x^{(k)}=\text{soft}(a,\lambda/2)$ | $\lVert x^{(k)}\rVert_1-c$ | $\lambda^{(k+1)}$ |
+|---|---|---|---|---|
+| 0 | 0 | (3, −1, 0.5) | 2.5 | 2.5 |
+| 1 | 2.5 | (1.75, 0, 0) | −0.25 | 2.25 |
+| 2 | 2.25 | (1.875, 0, 0) | −0.125 | 2.125 |
+| 3 | 2.125 | (1.9375, 0, 0) | −0.0625 | 2.0625 |
+
+$\lambda^{(k)}\to\lambda^\star=2$，$x^\star=(2,0,0)$。验证：$\|x^\star\|_1=2=c$，约束紧，$\lambda^\star>0$，满足互补松弛。我用精确的 $\ell_1$ 投影算法对照过，结果一致。
+
+</Example>
+
+<Ch24L1Dual />
+
+<Example title="考场写法（英文）">
+
+Assume $c>0$ (then $x=0$ is strictly feasible, Slater's condition holds and strong duality holds).
+
+**Lagrangian**: $L(x,\lambda)=\|x-a\|_2^2+\lambda(\|x\|_1-c)=\sum_i\bigl[(x_i-a_i)^2+\lambda|x_i|\bigr]-\lambda c$, $\lambda\ge0$.
+
+**Dual function**: $g(\lambda)=\inf_xL(x,\lambda)$. $L$ is separable in $x_i$, and minimizing $(x_i-a_i)^2+\lambda|x_i|$ gives the soft-thresholding solution $x_i(\lambda)=\mathrm{sign}(a_i)\max(|a_i|-\lambda/2,0)$. A subgradient (supergradient) of the concave function $g$ at $\lambda$ is $\|x(\lambda)\|_1-c$.
+
+**Algorithm** (projected subgradient method for the dual problem $\max_{\lambda\ge0}g(\lambda)$): initialize $\lambda^{(0)}\ge0$; for $k=0,1,2,\dots$
+
+1. primal update: $x_i^{(k)}=\mathrm{sign}(a_i)\max(|a_i|-\lambda^{(k)}/2,0)$, $i=1,\dots,n$;
+2. dual update: $\lambda^{(k+1)}=\bigl(\lambda^{(k)}+\alpha_k(\|x^{(k)}\|_1-c)\bigr)_+$, with step sizes e.g. $\alpha_k=\alpha/\sqrt k$ (or $\alpha_k=1/k$);
+3. stop when $|\lambda^{(k+1)}-\lambda^{(k)}|\le\epsilon$ and $\|x^{(k)}\|_1\le c+\epsilon$.
+
+Then $\lambda^{(k)}\to\lambda^\star$ and $x^\star=x(\lambda^\star)$. (If $\|a\|_1\le c$, $\lambda$ stays at $0$ and $x^\star=a$.)
+
+</Example>
+
+<Warn title="常见丢分点">
+
+- 投影写错方向：对偶是**最大化**，更新是 $\lambda+\alpha\cdot(\text{约束值})$，**加号**。很多人照搬原始次梯度法的减号。
+- 忘了投影 $(\cdot)_+$。不等式约束的乘子必须 $\ge0$。
+- 不写 $x$ 的更新公式，只说“minimize the Lagrangian”。题目明确要求 “clearly describe how you update the primal and dual variable”，必须写出 soft-thresholding 的显式公式。
+- 漏掉 Slater 和强对偶的说明。只有强对偶成立，从对偶解恢复的原始解才是最优的。
+
+</Warn>
+
+### 变式练习
+
+<Reveal label="练习 1：把约束换成 ‖x‖₂² ≤ c（ℓ₂ 球），设计同样的算法">
+
+$L=\|x-a\|_2^2+\lambda(\|x\|_2^2-c)$。对 $x$ 求梯度：$2(x-a)+2\lambda x=0$ ⇒ $x(\lambda)=\dfrac{a}{1+\lambda}$。
+
+更新：$x^{(k)}=a/(1+\lambda^{(k)})$，$\lambda^{(k+1)}=\bigl(\lambda^{(k)}+\alpha_k(\|x^{(k)}\|_2^2-c)\bigr)_+$。
+
+收敛到：若 $\|a\|_2^2\le c$，则 $\lambda^\star=0$；否则 $\lambda^\star=\|a\|_2/\sqrt c-1$，$x^\star=\sqrt c\,a/\|a\|_2$（把 $a$ 缩放到球面上）。
+
+</Reveal>
+
+<Reveal label="练习 2：盒约束 l ≤ x ≤ u（逐分量）怎么写？">
+
+每个分量两条约束：$l_i-x_i\le0$（$\lambda_i$）、$x_i-u_i\le0$（$\mu_i$）。$L$ 对 $x_i$ 求导：$2(x_i-a_i)-\lambda_i+\mu_i=0$ ⇒ $x_i=a_i+(\lambda_i-\mu_i)/2$。
+
+更新：$\lambda_i\leftarrow(\lambda_i+\alpha(l_i-x_i))_+$，$\mu_i\leftarrow(\mu_i+\alpha(x_i-u_i))_+$。
+
+最终收敛到 $x_i^\star=\min(\max(a_i,l_i),u_i)$，也就是把 $a$ 截到盒子里。
+
+</Reveal>
+
+<Quiz q="对偶投影次梯度法中，若当前 ‖x⁽ᵏ⁾‖₁ − c = −0.4，λ⁽ᵏ⁾ = 0.3，α = 1，则 λ⁽ᵏ⁺¹⁾ = ?" options={['0.7', '0', '−0.1', '0.3']} answer={1} explain="λ ← (0.3 + 1 × (−0.4))₊ = (−0.1)₊ = 0。约束有剩余时价格下降，但被投影截在 0。" />
+
+## 全卷小结
+
+<Summary>
+
+| 题 | 一句话套路 | 你必须会写的东西 |
+|---|---|---|
+| Q1 集合凸 | 找出“谁是变量”，把每条约束写成超平面 / 半空间 / slab，再说“intersection of (infinitely many) convex sets” | $g(x)=p(x)^Tc$ |
+| Q2 函数凸 + 共轭 | (a) 定义法：ε-最优的拆法做凸组合；(b) 代入定义，两层 sup 合并，再逐项拆开 | $f^*(z)=\sup_y(z^Ty-f(y))$ |
+| Q3 ILP + LP 对偶 | 变量（谁放在哪）→ 约束（每句话一条）→ 目标（乘积要线性化）；对偶用四步法 | $z\ge x+y-1$；“系数 − 松弛乘子 = 0 ⇒ 系数 ≥ 0” |
+| Q4 KKT | 四个小标题：primal feasibility / dual feasibility / complementary slackness / stationarity | softmax 梯度、$\mathrm{tr}(ZF_i)$、$C^T(Cx+d)/\lVert Cx+d\rVert$ |
+| Q5 对偶投影次梯度 | 写 $L$ → 解 $\min_xL$（得到 $x(\lambda)$）→ $\lambda\leftarrow(\lambda+\alpha\cdot\text{约束值})_+$ | soft-thresholding |
+
+**时间分配建议**（120 分钟）：Q1 12 分钟，Q2 20 分钟，Q3 40 分钟，Q4 18 分钟，Q5 20 分钟，剩 10 分钟检查。**先做 Q4、Q5 这类“背熟就能写”的题**，再做证明和建模。
+
+</Summary>
+
+<Quiz q="下面哪个集合一定是凸集？（c 是变量）" options={['{ c | 存在 x ∈ [0,1] 使 p(x)ᵀc ≥ 1 }', '{ c | p(x)ᵀc ≥ 1 对所有 x ∈ [0,1] }', '{ c | ‖c‖₂ = 1 }', '{ c | c₁c₂ ≥ 1 }']} answer={1} explain="“对所有 x”给出的是半空间的交，凸；“存在 x”是并，一般不凸；单位球面不凸；c₁c₂ ≥ 1 包括第一和第三象限的两支，不凸（只取 c ⪰ 0 的那一支才凸）。" />
+
+<Quiz q="求 Lagrange 对偶时，若 L 是 x 的线性函数 L = (系数)ᵀx + 常数，则 inf_x L 有限的条件是？" options={['系数 ≥ 0', '系数 = 0', '常数 ≥ 0', '总是有限']} answer={1} explain="x 没有约束时，线性函数只要系数不为 0 就能往某个方向走到 −∞。如果保留了 x ≥ 0 而不对它引入乘子，那么条件变成“系数 ≥ 0”，结果和引入乘子再消去是一样的。" />
+
+<Quiz q="对偶投影次梯度法里，原变量 x⁽ᵏ⁾ 一定是原问题的可行解吗？" options={['一定可行', '不一定，只在极限意义下可行', '一定不可行', '只有第一步可行']} answer={1} explain="x⁽ᵏ⁾ 是在当前价格下最小化 Lagrangian 得到的，并不保证满足约束（手算表格里第 0 步 ‖x‖₁ = 4.5 > 2）；当 λ⁽ᵏ⁾ → λ* 时 x⁽ᵏ⁾ → x*，在极限意义下才可行。" />

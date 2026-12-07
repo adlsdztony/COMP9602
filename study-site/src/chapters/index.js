@@ -23,6 +23,8 @@ export const chapters = [
   { slug: 'nonconvex', num: '18', part: '分布式与扩展', title: '非凸优化方法（不考）', en: 'Nonconvex Methods', lecture: 'L18', load: () => import('./ch22-nonconvex.mdx') },
   { slug: 'practice', num: '★', part: '练习', title: '作业精讲', en: 'Worked Assignments', lecture: 'A1–A3', load: () => import('./ch16-practice.mdx') },
   { slug: 'cheatsheet', num: '★', part: '练习', title: '总复习速查表', en: 'Cheat Sheet', lecture: '全部', load: () => import('./ch17-cheatsheet.mdx') },
+  { slug: 'pastpaper-2024', num: '★', part: '真题', title: '真题精讲 · 2024 期末', en: 'Past Paper Dec 2024', lecture: '真题', load: () => import('./ch24-pastpaper-2024.mdx') },
+  { slug: 'pastpaper-2023', num: '★', part: '真题', title: '真题精讲 · 2023 期末 + 补充', en: 'Past Paper Dec 2023', lecture: '真题', load: () => import('./ch25-pastpaper-2023.mdx') },
   { slug: 'final-review', num: '★', part: '练习', title: '期末复习', en: 'Final Exam Review', lecture: '考试', load: () => import('./ch23-final-review.mdx') },
 ]
 
