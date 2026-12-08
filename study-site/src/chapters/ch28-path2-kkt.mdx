@@ -1,0 +1,361 @@
+import { Ch25DualBound, Ch09KKTGeometry, Ch09CompSlack, Ch09WaterFilling, Ch24Softmax, Ch10Perturb, Ch26KKTDrill, Ch26Checkpoint } from '../widgets/lazy.jsx'
+
+**本阶段目标**：把 S1 的四步法推广到**矩阵不等式**（LMI），并学会 **KKT 条件**：既能“写出来”，也能“用它求解”。学完能完成 **2023 Q4**（18 分）和 **2024 Q4**（18 分）。
+
+**前置**：[S1](#/c/path-1) 的四步法；[S0](#/c/path-0) 第 2 节（梯度）和第 5 节（半正定、迹）。
+
+**用时**：约 1 天。上午学 LMI 对偶和 2023 Q4；下午学 KKT 和 2024 Q4。
+
+本阶段路线：
+
+1. 矩阵不等式的乘子：为什么是 $Z\succeq0$、为什么用 $\mathrm{tr}$
+2. 热身：一个 1 维 SDP 的对偶
+3. 真题 2023 Q4：LMI + 等式约束的对偶，以及“非平凡下界”
+4. KKT 条件：四组条件从哪来
+5. 用 KKT 求解：猜活跃集 → 解方程 → 检查符号
+6. 写 KKT 的梯度工具箱
+7. 真题 2024 Q4
+8. 灵敏度：$\lambda^\star$ 的含义
+
+## 1. 矩阵不等式的乘子
+
+S1 里每条标量不等式 $f_i(x)\le0$ 配一个数 $\lambda_i\ge0$。现在约束变成了**矩阵**不等式：
+
+$$
+X(x)=x_1F_1+x_2F_2+\dots+x_nF_n+G\preceq0,\qquad F_i,G\in\mathbf S^k .
+$$
+
+这叫**线性矩阵不等式** <T zh="线性矩阵不等式">linear matrix inequality, LMI</T>，意思是矩阵 $X(x)$ 半负定。
+
+<Def title="LMI 的乘子（讲义 L10，广义不等式）">
+
+- 乘子是一个**同样大小的对称矩阵** $Z\in\mathbf S^k$，要求 $Z\succeq0$；
+- Lagrangian 里加的项是 $\mathrm{tr}\bigl(Z\,X(x)\bigr)$（矩阵内积）；
+- 互补松弛变成 $\mathrm{tr}\bigl(Z^\star X(x^\star)\bigr)=0$。
+
+对照：标量 $f_i(x)\le0$ ↔ 矩阵 $X(x)\preceq0$；$\lambda_i\ge0$ ↔ $Z\succeq0$；$\lambda_if_i(x)$ ↔ $\mathrm{tr}(ZX(x))$。
+
+</Def>
+
+<Thm title="为什么 Z ⪰ 0 保证“可行就不罚”">
+
+若 $X\preceq0$、$Z\succeq0$，则 $\mathrm{tr}(ZX)\le0$。
+
+证明：把 $Z$ 做特征分解 $Z=\sum_k\sigma_ku_ku_k^T$（$\sigma_k\ge0$）。则 $\mathrm{tr}(ZX)=\sum_k\sigma_k\,u_k^TXu_k$。每一项中 $\sigma_k\ge0$、$u_k^TXu_k\le0$，所以和 $\le0$。
+
+这和标量情形“$\lambda\ge0$、$f\le0$ ⇒ $\lambda f\le0$”完全对应，所以弱对偶的三行证明原封不动地成立。
+
+</Thm>
+
+<MathNote title="对 x 求导时 trace 项怎么处理">
+
+$\mathrm{tr}\bigl(Z(\sum_ix_iF_i+G)\bigr)=\sum_ix_i\,\mathrm{tr}(ZF_i)+\mathrm{tr}(ZG)$。
+
+它是 $x$ 的**线性**函数：$x_i$ 的系数是数 $\mathrm{tr}(ZF_i)$，常数项是 $\mathrm{tr}(ZG)$。把这些系数排成向量，记作 $u(Z)=\bigl(\mathrm{tr}(ZF_1),\dots,\mathrm{tr}(ZF_n)\bigr)^T$。
+
+</MathNote>
+
+## 2. 热身：一个 1 维 SDP
+
+<Example title="min x  s.t. diag(1 − x, x − 3) ⪯ 0">
+
+对角矩阵半负定 ⇔ 每个对角元 $\le0$：$x\ge1$ 且 $x\le3$，所以 $p^\star=1$。
+
+写成 LMI 形式：$xF_1+G\preceq0$，$F_1=\mathrm{diag}(-1,1)$，$G=\mathrm{diag}(1,-3)$。
+
+</Example>
+
+<Steps title="热身 SDP 的对偶" steps={[
+  {text:'乘子 Z ⪰ 0（2×2），Lagrangian：', math:'L=x+\\mathrm{tr}\\bigl(Z(xF_1+G)\\bigr)=\\bigl(1+\\mathrm{tr}(ZF_1)\\bigr)x+\\mathrm{tr}(ZG)'},
+  {text:'tr(ZF₁) = −Z₁₁ + Z₂₂，tr(ZG) = Z₁₁ − 3Z₂₂。L 对 x 线性，系数必须为 0：', math:'1-Z_{11}+Z_{22}=0'},
+  {text:'对偶问题：', math:'\\max\\ Z_{11}-3Z_{22}\\quad\\text{s.t.}\\quad Z_{11}=1+Z_{22},\\ \\ Z\\succeq0'},
+  {text:'代入：目标 = 1 + Z₂₂ − 3Z₂₂ = 1 − 2Z₂₂，Z₂₂ ≥ 0（Z ⪰ 0 要求对角元非负）⇒ 取 Z₂₂ = 0，Z₁₁ = 1：', math:'d^\\star=1=p^\\star'}
+]} />
+
+<Thm title="一般 SDP 的对偶（可写在讲义 L10 上）">
+
+$$
+\min\ c^Tx\ \ \text{s.t.}\ \sum_ix_iF_i+G\preceq0
+\quad\Longrightarrow\quad
+\max\ \mathrm{tr}(GZ)\ \ \text{s.t.}\ \mathrm{tr}(F_iZ)+c_i=0\ (i=1..n),\ Z\succeq0
+$$
+
+推法和 LP 一模一样：$L=\sum_i(c_i+\mathrm{tr}(ZF_i))x_i+\mathrm{tr}(ZG)$，系数为 0。
+
+</Thm>
+
+## 3. 真题 2023 Q4（18 分）
+
+<Example title="原题">
+
+You are given the following optimization problem
+
+$$
+\begin{aligned}
+\min_{\mathbf x}\quad&\|\mathbf x\|_2^2\\
+\text{subject to}\quad&x_1F_1+\dots+x_nF_n+G\preceq0\\
+&A\mathbf x=\mathbf b
+\end{aligned}
+$$
+
+with $\mathbf x\in\mathbf R^n$, $A\in\mathbf R^{m\times n}$, $\mathbf b\in\mathbf R^m$, $G\in\mathbf S^n$, $F_i\in\mathbf S^n$, $i=1,\dots,n$. Derive the Lagrange dual of the problem, and find a non-trivial lower bound of the primal optimal value.
+
+</Example>
+
+**思路**：目标是二次的（不是线性的），所以第 3 步要用 S0 的“二次函数最小值”公式，而不是“系数为 0”。其余和热身题一样。
+
+<Steps title="2023 Q4：推导对偶" steps={[
+  {text:'乘子：LMI 配 Z ∈ Sⁿ、Z ⪰ 0；Ax = b 配 ν ∈ Rᵐ。Lagrangian：', math:'L(x,Z,\\nu)=x^Tx+\\mathrm{tr}\\Bigl(Z\\bigl(\\textstyle\\sum_ix_iF_i+G\\bigr)\\Bigr)+\\nu^T(Ax-b)'},
+  {text:'展开 trace，并用 νᵀAx = (Aᵀν)ᵀx 归并 x 的一次项。记 u(Z) = (tr(ZF₁), …, tr(ZFₙ))ᵀ：', math:'L=x^Tx+\\bigl(u(Z)+A^T\\nu\\bigr)^Tx+\\mathrm{tr}(GZ)-b^T\\nu'},
+  {text:'这是 x 的凸二次函数 xᵀx + vᵀx，v = u(Z) + Aᵀν。由 S0：最小点 x = −v/2，最小值 −¼‖v‖²：', math:'g(Z,\\nu)=-\\tfrac14\\bigl\\|u(Z)+A^T\\nu\\bigr\\|_2^2+\\mathrm{tr}(GZ)-b^T\\nu'},
+  {text:'对偶问题（aᵢ 是 A 的第 i 列）：', math:'\\max_{Z,\\nu}\\ -\\tfrac14\\sum_{i=1}^n\\bigl(\\mathrm{tr}(F_iZ)+a_i^T\\nu\\bigr)^2+\\mathrm{tr}(GZ)-b^T\\nu\\quad\\text{s.t.}\\quad Z\\succeq0'}
+]} />
+
+**“非平凡下界”**：由弱对偶，**任何** $Z\succeq0$、$\nu$ 都给出 $g(Z,\nu)\le p^\star$。目标 $\|x\|^2\ge0$，所以 0 是“平凡”下界，要找比 0 更好的。
+
+<Steps title="2023 Q4：找一个具体的下界" steps={[
+  {text:'取最简单的 Z = 0（相当于暂时忽略 LMI）：', math:'g(0,\\nu)=-\\tfrac14\\|A^T\\nu\\|_2^2-b^T\\nu'},
+  {text:'这正是 S1 第 5 节“min xᵀx s.t. Ax = b”的对偶函数。对 ν 最大化（设 A 行满秩）：', math:'-\\tfrac12AA^T\\nu-b=0\\ \\Rightarrow\\ \\nu=-2(AA^T)^{-1}b'},
+  {text:'代回得到下界。b ≠ 0 时它严格大于 0，所以非平凡：', math:'p^\\star\\ \\ge\\ b^T(AA^T)^{-1}b'},
+  {text:'直观：它就是“去掉 LMI 后的最小范数问题”的最优值。去掉一条约束，最优值只会变小，所以是下界。', math:'b^T(AA^T)^{-1}b=\\min_{Ax=b}\\|x\\|_2^2'}
+]} />
+
+<Ch25DualBound />
+
+<Example title="考场写法（英文）">
+
+Introduce $Z\in\mathbf S^n$, $Z\succeq0$ for the LMI and $\nu\in\mathbf R^m$ for $Ax=b$:
+$L(x,Z,\nu)=x^Tx+\mathrm{tr}\bigl(Z(\sum_ix_iF_i+G)\bigr)+\nu^T(Ax-b)=x^Tx+(u+A^T\nu)^Tx+\mathrm{tr}(GZ)-b^T\nu$, where $u_i=\mathrm{tr}(F_iZ)$.
+$L$ is a convex quadratic in $x$, minimized at $x=-\frac12(u+A^T\nu)$, hence
+$g(Z,\nu)=-\frac14\|u+A^T\nu\|_2^2+\mathrm{tr}(GZ)-b^T\nu$.
+
+**Dual problem**: maximize $-\frac14\sum_i(\mathrm{tr}(F_iZ)+a_i^T\nu)^2+\mathrm{tr}(GZ)-b^T\nu$ subject to $Z\succeq0$.
+
+**Lower bound**: by weak duality $g(Z,\nu)\le p^\star$ for all $Z\succeq0$, $\nu$. With $Z=0$ and $\nu=-2(AA^T)^{-1}b$ (assuming $A$ has full row rank), $p^\star\ge b^T(AA^T)^{-1}b$, which is positive when $b\ne0$, hence non-trivial.
+
+</Example>
+
+<Warn title="2023 Q4 常见丢分点">
+
+- LMI 的乘子写成了向量或标量，或者漏了 $Z\succeq0$。
+- $\mathrm{tr}(GZ)$ 被漏掉。它不含 $x$，但属于 $g$。
+- 下界只写了“$g(Z,\nu)$ for any feasible $(Z,\nu)$”，没有给出具体公式。题目要的是一个**具体**的数，并说明它为什么非平凡。
+
+</Warn>
+
+## 4. KKT 条件：四组条件从哪来
+
+<Def title="KKT 条件（讲义 L9）">
+
+对 $\min f_0(x)$，s.t. $f_i(x)\le0$，$h_j(x)=0$（都可微），$(x^\star,\lambda^\star,\nu^\star)$ 满足：
+
+1. **原始可行** primal feasibility：$f_i(x^\star)\le0$，$h_j(x^\star)=0$；
+2. **对偶可行** dual feasibility：$\lambda^\star\succeq0$；
+3. **互补松弛** complementary slackness：$\lambda_i^\star f_i(x^\star)=0$，对每个 $i$；
+4. **驻点** stationarity：$\nabla f_0(x^\star)+\sum_i\lambda_i^\star\nabla f_i(x^\star)+\sum_j\nu_j^\star\nabla h_j(x^\star)=0$。
+
+**凸问题 + 强对偶（例如 Slater 成立）时，KKT 是最优的充要条件。** 教授（10-13 课）：“这是非常重要的结论，因为可以用它解析地或数值地求解凸优化问题。”
+
+</Def>
+
+<Steps title="KKT 是怎么来的（强对偶时的一条等式链）" steps={[
+  {text:'强对偶时 p* = d*，即 f₀(x*) = g(λ*, ν*)。展开 g 的定义：', math:'f_0(x^\\star)=g(\\lambda^\\star,\\nu^\\star)=\\inf_xL(x,\\lambda^\\star,\\nu^\\star)'},
+  {text:'下确界不超过在 x* 处的值；再用 hⱼ(x*) = 0、λᵢ* fᵢ(x*) ≤ 0：', math:'\\inf_xL(x,\\lambda^\\star,\\nu^\\star)\\le f_0(x^\\star)+\\sum_i\\lambda_i^\\star f_i(x^\\star)+\\sum_j\\nu_j^\\star h_j(x^\\star)\\le f_0(x^\\star)'},
+  {text:'头尾都是 f₀(x*)，所以中间两个 “≤” 都必须是 “=”。第二个等号 ⇒ Σ λᵢ* fᵢ(x*) = 0，每一项又都 ≤ 0，所以每一项都为 0：', math:'\\lambda_i^\\star f_i(x^\\star)=0\\quad\\text{(complementary slackness)}'},
+  {text:'第一个等号 ⇒ x* 是 L(·, λ*, ν*) 的最小点，可微时梯度为 0：', math:'\\nabla_xL(x^\\star,\\lambda^\\star,\\nu^\\star)=0\\quad\\text{(stationarity)}'}
+]} />
+
+<Intuition title="互补松弛的大白话">
+
+$\lambda_i^\star f_i(x^\star)=0$ 意味着：**要么约束是紧的**（$f_i=0$，“活跃”），**要么乘子为 0**（这条约束不起作用，“价格”为 0）。S1 的练习 1.2 已经看到过：约束不活跃时 $\lambda^\star=0$。
+
+</Intuition>
+
+<Ch09CompSlack />
+
+<Ch09KKTGeometry />
+
+## 5. 用 KKT 求解：猜活跃集
+
+**套路**（凸问题、约束不多时）：
+
+1. 写出四组 KKT 条件；
+2. **猜**哪些约束活跃（$f_i=0$），其余的乘子令为 0；
+3. 解“驻点 + 活跃约束取等号”组成的方程组；
+4. **检查**：不活跃的约束是否满足、活跃约束的乘子是否 $\ge0$。都满足就是最优解（凸问题 KKT 充分）；不满足就换一种猜法。
+
+<Example title="K1：min x²  s.t. x ≥ 1">
+
+KKT（$f_1=1-x$）：$2x-\lambda=0$，$\lambda\ge0$，$1-x\le0$，$\lambda(1-x)=0$。
+
+- 猜不活跃：$\lambda=0$ ⇒ $x=0$，但 $1-0\le0$ 不成立。✗
+- 猜活跃：$x=1$ ⇒ $\lambda=2\ge0$。✓ 所以 $x^\star=1$，$\lambda^\star=2$（与 S1 的对偶结果一致）。
+
+</Example>
+
+<Example title="K2：把点投影到半平面  min ½‖x − a‖²  s.t. wᵀx ≤ b">
+
+KKT：$x-a+\lambda w=0$，$\lambda\ge0$，$w^Tx\le b$，$\lambda(w^Tx-b)=0$。
+
+- 若 $w^Ta\le b$（$a$ 已可行）：猜 $\lambda=0$，$x=a$，可行。✓
+- 若 $w^Ta>b$：约束必须活跃。$x=a-\lambda w$，代入 $w^Tx=b$：$w^Ta-\lambda\|w\|^2=b$ ⇒ $\lambda^\star=\dfrac{w^Ta-b}{\|w\|^2}>0$。✓
+
+合并：$\lambda^\star=\max\Bigl(0,\dfrac{w^Ta-b}{\|w\|^2}\Bigr)$，$x^\star=a-\lambda^\star w$。
+
+数值：$a=(2,2)$，$w=(1,1)$，$b=2$：$w^Ta=4>2$，$\lambda^\star=2/2=1$，$x^\star=(1,1)$。
+
+</Example>
+
+<Ch26KKTDrill />
+
+<Example title="K3：两条约束  min x₁² + x₂²  s.t. x₁ + x₂ ≥ 2，x₁ ≤ 0.5">
+
+标准形式：$f_1=2-x_1-x_2\le0$（$\lambda_1$），$f_2=x_1-0.5\le0$（$\lambda_2$）。
+
+驻点：$2x_1-\lambda_1+\lambda_2=0$，$2x_2-\lambda_1=0$。
+
+- 猜只有 $f_1$ 活跃（$\lambda_2=0$）：$x_1=x_2=\lambda_1/2$，$x_1+x_2=2$ ⇒ $x=(1,1)$，但 $x_1=1>0.5$，违反 $f_2$。✗
+- 猜两个都活跃：$x_1=0.5$，$x_2=1.5$；$\lambda_1=2x_2=3$，$\lambda_2=\lambda_1-2x_1=2$，都 $\ge0$。✓
+
+所以 $x^\star=(0.5,1.5)$，$p^\star=2.5$，$\lambda^\star=(3,2)$。（这正是上面 2023 Q4 交互图里的那个小例子：$\lambda_1$ 对应等式的 $-\nu$，$\lambda_2$ 对应 $z_1$。）
+
+</Example>
+
+<Reveal label="练习 2.1（经典）：注水 water-filling：min −Σ log(αᵢ + xᵢ) s.t. x ⪰ 0, 1ᵀx = 1">
+
+KKT：$x\succeq0$，$\mathbf 1^Tx=1$，$\lambda\succeq0$，$\lambda_ix_i=0$，$-\dfrac1{\alpha_i+x_i}-\lambda_i+\nu=0$。
+
+由驻点 $\lambda_i=\nu-\frac1{\alpha_i+x_i}\ge0$，分两种情况：
+
+- $\nu<1/\alpha_i$：此时 $x_i$ 不能为 0（否则 $\lambda_i=\nu-1/\alpha_i<0$），所以 $x_i>0$、$\lambda_i=0$，$x_i=1/\nu-\alpha_i$；
+- $\nu\ge1/\alpha_i$：$x_i=0$。
+
+合并：$x_i^\star=\max\{0,\ 1/\nu-\alpha_i\}$，$\nu$ 由 $\sum_i\max\{0,1/\nu-\alpha_i\}=1$ 确定。“$\alpha_i$ 是池底高度，$1/\nu$ 是水面高度。”
+
+</Reveal>
+
+<Ch09WaterFilling />
+
+## 6. 写 KKT 的梯度工具箱
+
+考试的 KKT 题常常**只要求写出条件**，不要求求解（2024 Q4 就是）。难点在于驻点条件里的梯度。
+
+| 项 | 对 $x$ 的梯度 |
+|---|---|
+| $\log\sum_{m}\exp(a_m^Tx+b_m)$ | $\sum_mw_ma_m$，$w_m=\dfrac{\exp(a_m^Tx+b_m)}{\sum_l\exp(a_l^Tx+b_l)}$（softmax 权重） |
+| $\mathrm{tr}\bigl(Z(\sum_ix_iF_i+G)\bigr)$ | $\bigl(\mathrm{tr}(ZF_1),\dots,\mathrm{tr}(ZF_n)\bigr)^T$ |
+| $\lambda\bigl(\lVert Cx+d\rVert_2-p^Tx-q\bigr)$ | $\lambda\Bigl(\dfrac{C^T(Cx+d)}{\lVert Cx+d\rVert_2}-p\Bigr)$（$Cx+d\ne0$） |
+| $\nu^T(Ax-b)$ | $A^T\nu$ |
+| $\tfrac12x^TPx+q^Tx$ | $Px+q$ |
+
+<Steps title="log-sum-exp 的梯度怎么来（链式法则）" steps={[
+  {text:'记 S(x) = Σₘ exp(aₘᵀx + bₘ)，则 f = log S。外层 log 的导数是 1/S：', math:'\\nabla f=\\frac{1}{S(x)}\\nabla S(x)'},
+  {text:'内层每一项 exp(aₘᵀx + bₘ) 的梯度是它自己乘以 aₘ（bₘ 是常数，求导消失）：', math:'\\nabla S(x)=\\sum_m\\exp(a_m^Tx+b_m)\\,a_m'},
+  {text:'合起来，梯度是 aₘ 的加权平均，权重为正且和为 1：', math:'\\nabla f=\\sum_mw_ma_m,\\qquad w_m=\\frac{\\exp(a_m^Tx+b_m)}{\\sum_l\\exp(a_l^Tx+b_l)}'}
+]} />
+
+<Ch24Softmax />
+
+## 7. 真题 2024 Q4（18 分）
+
+<Example title="原题">
+
+You are given the following convex program:
+
+$$
+\begin{aligned}
+\text{minimize}\quad & \log\Bigl(\sum_{m=1}^M\exp(a_m^Tx+b_m)\Bigr)\\
+\text{subject to}\quad & x_1F_1+x_2F_2+\dots+x_nF_n+G\preceq0\\
+& \|Cx+d\|_2\le p^Tx+q
+\end{aligned}
+$$
+
+where the variable is $x=(x_1,\dots,x_n)\in\mathbf R^n$. We have $a_m\in\mathbf R^n$, $b_m\in\mathbf R$, $m=1,\dots,M$, $F_i\in\mathbf S^k$, $i=1,\dots,n$, $G\in\mathbf S^k$, $C\in\mathbf R^{l\times n}$, $d\in\mathbf R^l$, $p\in\mathbf R^n$, and $q\in\mathbf R$. Put down the KKT conditions of this convex program.
+
+</Example>
+
+<Steps title="2024 Q4" steps={[
+  {text:'标准形式与乘子：LMI 配 Z ⪰ 0；二阶锥约束改写成 “≤ 0” 配 λ ≥ 0：', math:'X(x)=\\textstyle\\sum_ix_iF_i+G\\preceq0\\ (Z),\\qquad f_1(x)=\\|Cx+d\\|_2-p^Tx-q\\le0\\ (\\lambda)'},
+  {text:'Lagrangian：', math:'L=\\log\\sum_{m}e^{a_m^Tx+b_m}+\\mathrm{tr}\\bigl(Z\\,X(x)\\bigr)+\\lambda\\bigl(\\|Cx+d\\|_2-p^Tx-q\\bigr)'},
+  {text:'① 原始可行：', math:'\\textstyle\\sum_ix_i^\\star F_i+G\\preceq0,\\qquad\\|Cx^\\star+d\\|_2\\le p^Tx^\\star+q'},
+  {text:'② 对偶可行：', math:'Z^\\star\\succeq0,\\qquad\\lambda^\\star\\ge0'},
+  {text:'③ 互补松弛：', math:'\\mathrm{tr}\\Bigl(Z^\\star\\bigl(\\textstyle\\sum_ix_i^\\star F_i+G\\bigr)\\Bigr)=0,\\qquad\\lambda^\\star\\bigl(\\|Cx^\\star+d\\|_2-p^Tx^\\star-q\\bigr)=0'},
+  {text:'④ 驻点（用工具箱的三个梯度）：', math:'\\sum_mw_m^\\star a_m+\\begin{bmatrix}\\mathrm{tr}(Z^\\star F_1)\\\\\\vdots\\\\\\mathrm{tr}(Z^\\star F_n)\\end{bmatrix}+\\lambda^\\star\\Bigl(\\frac{C^T(Cx^\\star+d)}{\\|Cx^\\star+d\\|_2}-p\\Bigr)=0'}
+]} />
+
+<Example title="考场写法（英文）">
+
+Let $Z\in\mathbf S^k$ be the multiplier of the LMI and $\lambda\in\mathbf R$ that of the SOC constraint, and $w_m=\dfrac{\exp(a_m^Tx+b_m)}{\sum_{l}\exp(a_l^Tx+b_l)}$. The KKT conditions are:
+
+1. Primal feasibility: $\sum_ix_iF_i+G\preceq0$, $\ \|Cx+d\|_2\le p^Tx+q$.
+2. Dual feasibility: $Z\succeq0$, $\ \lambda\ge0$.
+3. Complementary slackness: $\mathrm{tr}\bigl(Z(\sum_ix_iF_i+G)\bigr)=0$, $\ \lambda(\|Cx+d\|_2-p^Tx-q)=0$.
+4. Stationarity: $\sum_mw_ma_m+(\mathrm{tr}(ZF_1),\dots,\mathrm{tr}(ZF_n))^T+\lambda\Bigl(\dfrac{C^T(Cx+d)}{\|Cx+d\|_2}-p\Bigr)=0$.
+
+(If $Cx+d=0$, the term $\frac{C^T(Cx+d)}{\|Cx+d\|_2}$ is replaced by $C^Tu$ with $\|u\|_2\le1$.) Since the problem is convex, these conditions are necessary and sufficient for optimality if Slater's condition holds.
+
+</Example>
+
+<Warn title="写 KKT 的检查清单">
+
+- 四个小标题都写了吗？（最常见的丢分是漏掉一组。）
+- LMI 的乘子是矩阵 $Z\succeq0$ 吗？互补松弛用的是 $\mathrm{tr}(\cdot)$ 吗？
+- 等式约束的乘子**没有**写 $\ge0$ 吧？
+- 教授（10-20 课）：“推导 dual function 过程中出现的显式约束，不算进 KKT 的对偶约束。”比如 LP 对偶里的 $c+A^T\lambda\succeq0$，那是对偶问题的约束，不是 KKT 的一组。
+
+</Warn>
+
+## 8. 灵敏度：λ* 的含义
+
+<Thm title="局部灵敏度（讲义 L8）">
+
+把第 $i$ 条约束放松成 $f_i(x)\le u_i$，最优值 $p^\star(u)$ 随之变化。强对偶且可微时：
+
+$$
+\frac{\partial p^\star}{\partial u_i}\Big|_{u=0}=-\lambda_i^\star .
+$$
+
+**大白话**：$\lambda_i^\star$ 是这条约束的“影子价格”。把约束放宽一点点 $\delta$，最优值大约下降 $\lambda_i^\star\delta$。$\lambda_i^\star=0$ 的约束放宽了也没用（它本来就不紧）。
+
+</Thm>
+
+<Reveal label="练习 2.2：用 K3 验证：把 x₁ + x₂ ≥ 2 放松成 x₁ + x₂ ≥ 2 − u，p*(u) 的导数是多少？">
+
+$f_1=2-x_1-x_2\le u$。活跃集不变时，$x_1=0.5$，$x_2=1.5-u$，$p^\star(u)=0.25+(1.5-u)^2$。
+
+$\dfrac{dp^\star}{du}\Big|_{u=0}=-2(1.5)=-3=-\lambda_1^\star$。✓（数值微分验证过。）
+
+</Reveal>
+
+<Ch10Perturb />
+
+## S2 小结与过关检查
+
+<Summary>
+
+- LMI $X(x)\preceq0$ 的乘子是 $Z\succeq0$，Lagrangian 里加 $\mathrm{tr}(ZX(x))$；对 $x_i$ 的系数是 $\mathrm{tr}(ZF_i)$。
+- 目标是二次时，$\inf_xL$ 用“$\min x^Tx+v^Tx=-\frac14\|v\|^2$”；目标是线性时，用“系数为 0”。
+- **任意**对偶可行的乘子都给出下界；取 $Z=0$ 等于“去掉那条约束”。
+- KKT 四组条件：原始可行、对偶可行、互补松弛、驻点。凸 + Slater ⇒ 充要。
+- 用 KKT 求解：猜活跃集 → 解方程 → 检查可行性和乘子符号。
+- $\lambda_i^\star=-\partial p^\star/\partial u_i$：影子价格。
+
+</Summary>
+
+<Ch26Checkpoint id="s2" items={[
+  '能解释为什么 LMI 的乘子要 Z ⪰ 0（tr(ZX) ≤ 0 的证明）',
+  '能独立推出一般 SDP 的对偶',
+  '能独立写完 2023 Q4：对偶函数、对偶问题、下界 bᵀ(AAᵀ)⁻¹b 及其“非平凡”的理由',
+  '能从强对偶的等式链推出互补松弛和驻点条件',
+  '能用猜活跃集的方法解 K3，并用 KKT 练习器连续答对 3 题',
+  '能默写 log-sum-exp 和 ‖Cx + d‖₂ 的梯度',
+  '能独立写完 2024 Q4 的四组 KKT 条件'
+]} />
+
+<Quiz q="KKT 中，若某条不等式约束在 x* 处不活跃（fᵢ(x*) < 0），则 λᵢ* 必须？" options={['大于 0', '等于 0', '小于 0', '可以是任意值']} answer={1} explain="互补松弛 λᵢ* fᵢ(x*) = 0，而 fᵢ(x*) ≠ 0，所以 λᵢ* = 0。" />
+
+<Quiz q="2023 Q4 中取 Z = 0 得到的下界 bᵀ(AAᵀ)⁻¹b，什么时候恰好等于 p*？" options={['总是相等', '当 LMI 在最小范数解处成立（不起作用）时', '当 b = 0 时才相等', '从不相等']} answer={1} explain="Z = 0 相当于去掉 LMI。如果去掉 LMI 后的最优解（最小范数解）本来就满足 LMI，那么加回 LMI 也不改变最优值，下界是紧的。交互图里 x₁ ≤ 0.5 起作用，所以下界 2 < p* = 2.5。" />
+
+<Quiz q="对 X(x) ⪯ 0 的乘子 Z，Lagrangian 中对 xᵢ 求偏导得到？" options={['Fᵢ', 'Z Fᵢ', 'tr(Z Fᵢ)', 'tr(Fᵢ)']} answer={2} explain="tr(Z(Σ xⱼFⱼ + G)) = Σ xⱼ tr(ZFⱼ) + tr(ZG)，对 xᵢ 的偏导是数 tr(ZFᵢ)。" />
+
+下一站：[S3 对偶算法](#/c/path-3)。

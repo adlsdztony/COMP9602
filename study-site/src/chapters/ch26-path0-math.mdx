@@ -1,0 +1,264 @@
+import { Ch00Gradient, Ch00Quadratic, Ch26Checkpoint } from '../widgets/lazy.jsx'
+
+## 这条路线怎么用
+
+**冲刺路线**是一条按知识点排好顺序、配合做题的学习路径。目标是：**从没怎么学过，走到能上考场**。它**不按试卷顺序**，而是按“先学什么、后学什么”最顺的顺序，把 2023、2024 两套真题的 10 道题拆开，放进对应的知识点里。
+
+为什么是这个顺序：两套真题里，**对偶这条链**（推对偶 → 写 KKT → 对偶算法）每年都占 40–46 分，而且后面的算法题直接建立在对偶上。所以先把它打通，再学建模，最后学凸性证明。
+
+| 阶段 | 内容 | 覆盖的真题 | 建议日期 | 用时 |
+|---|---|---|---|---|
+| **S0** | 数学工具箱（本页） | — | 12-08 | 半天 |
+| [S1](#/c/path-1) | Lagrangian、对偶函数、LP 对偶 | 2024 Q3(b) | 12-08 – 12-09 | 1 天 |
+| [S2](#/c/path-2) | 矩阵乘子、弱对偶下界、KKT | 2023 Q4、2024 Q4 | 12-09 – 12-10 | 1 天 |
+| [S3](#/c/path-3) | 对偶投影次梯度、对偶分解 | 2024 Q5、2023 Q5 | 12-10 | 1 天 |
+| [S4](#/c/path-4) | 整数规划建模 | 2024 Q3(a)、2023 Q3 | 12-11 | 1 天 |
+| [S5](#/c/path-5) | 凸集与凸函数证明 | 2024 Q1、Q2，2023 Q1、Q2 | 12-12 | 1 天 |
+| [S6](#/c/path-6) | 补充考点（ADMM、Newton、内点法…）+ 全真模拟 | 新编模拟卷 | 12-13 – 12-14 | 1.5 天 |
+
+<Intuition title="每个阶段的节奏">
+
+1. **概念**：先讲直觉，再给定义，配一个最小的例子；
+2. **热身题**：数字简单，专门练一个动作；
+3. **进阶题**：把几个动作串起来；
+4. **真题**：原题照录，完整解答，附英文考场写法；
+5. **过关检查**：一个打勾清单。每一条都要做到**合上网页能在白纸上写出来**，才进入下一阶段。
+
+所有题目都请**先在纸上自己写**，卡住了再展开答案。只看不写，考场上是写不出来的。
+
+</Intuition>
+
+<Warn title="考试规则（2026-12-15）">
+
+允许带**讲义纸质版**并在上面**手写**笔记，不能带作业和答案，不能用电子设备。所以每个阶段末尾的“套路卡片”，请**用自己的话**手写到对应讲义页的背面。详见 [期末复习](#/c/final-review)。
+
+</Warn>
+
+## S0 要解决什么
+
+对偶这条链只用到很少的数学，但**这几样一样都不能缺**：
+
+1. 优化问题的**标准形式**：会把任何约束改写成“$\le0$”或“$=0$”；
+2. **向量求导**：会对 $a^Tx$、$x^Tx$、$x^TPx$、$\|Ax-b\|^2$ 求梯度；
+3. **无约束最小化**：凸二次函数令梯度为 0 就是最小点；会配方；
+4. **线性函数的下确界**：什么时候是 $-\infty$；
+5. **矩阵记号**：转置、对称、半正定 $\succeq0$、迹 $\mathrm{tr}$。
+
+本页逐个讲，每个后面都有练习。已经会的部分可以直接做练习，做对了就跳过。
+
+## 1. 向量、内积与范数
+
+$x\in\mathbf R^n$ 是一列 $n$ 个数：$x=(x_1,\dots,x_n)$。默认是**列向量**，$x^T$ 是把它“躺倒”成行向量。
+
+- **内积**：$a^Tx=a_1x_1+\dots+a_nx_n$，结果是一个数。
+- **$x^Tx=x_1^2+\dots+x_n^2=\|x\|_2^2$**：向量长度的平方。题目里 $\|x\|_2^2$ 和 $x^Tx$ 是同一个东西，要能随手互换。
+- 三种范数：
+  - $\|x\|_2=\sqrt{\sum x_i^2}$（长度）；
+  - $\|x\|_1=\sum|x_i|$（各分量绝对值之和）；
+  - $\|x\|_\infty=\max_i|x_i|$（最大的那个分量的绝对值）。
+- 标量的范数就是绝对值，比如 $\|g(x)\|_\infty=|g(x)|$（2024 Q1 用到）。
+
+<MathNote title="矩阵乘向量的两种看法">
+
+$A\in\mathbf R^{m\times n}$，$x\in\mathbf R^n$，$Ax\in\mathbf R^m$。
+
+- **按行看**：$Ax$ 的第 $i$ 个分量是“$A$ 的第 $i$ 行”与 $x$ 的内积。所以 $Ax\preceq b$ 就是 $m$ 条不等式 $a_i^Tx\le b_i$（$\preceq$ 表示逐分量 $\le$）。
+- **按列看**：$Ax=x_1a_1+\dots+x_na_n$，是 $A$ 的各列的加权和。
+
+转置规则：$(Ax)^T=x^TA^T$，$\ \nu^T(Ax)=(A^T\nu)^Tx$。后一条在推对偶时**每次都用**：它把“$x$ 的系数”整理成 $A^T\nu$。
+
+</MathNote>
+
+## 2. 梯度：五个必背公式
+
+**梯度** <T zh="梯度">gradient</T> $\nabla f(x)$ 是把 $f$ 对每个分量的偏导数排成一列：$\nabla f=(\partial f/\partial x_1,\dots,\partial f/\partial x_n)$。它指向 $f$ 增长最快的方向。
+
+| 函数 $f(x)$ | 梯度 $\nabla f(x)$ | 一维类比 |
+|---|---|---|
+| $a^Tx$ | $a$ | $(ax)'=a$ |
+| $x^Tx=\lVert x\rVert_2^2$ | $2x$ | $(x^2)'=2x$ |
+| $\tfrac12x^TPx$（$P$ 对称） | $Px$ | $(\tfrac12px^2)'=px$ |
+| $\lVert Ax-b\rVert_2^2$ | $2A^T(Ax-b)$ | $((ax-b)^2)'=2a(ax-b)$ |
+| $\lVert x\rVert_2$（$x\ne0$） | $x/\lVert x\rVert_2$ | $\lvert x\rvert'=\mathrm{sign}(x)$ |
+
+**链式法则**：若 $f(x)=h(u(x))$，$h$ 是一元函数，则 $\nabla f=h'(u(x))\,\nabla u(x)$。例如 $\nabla\log\bigl(\sum_me^{a_m^Tx}\bigr)=\dfrac{\sum_me^{a_m^Tx}a_m}{\sum_me^{a_m^Tx}}$（S2 的 2024 Q4 会用）。
+
+**Hessian**：二阶偏导组成的矩阵 $\nabla^2f$。$\tfrac12x^TPx+q^Tx$ 的 Hessian 就是 $P$，$\|Ax-b\|^2$ 的 Hessian 是 $2A^TA$。
+
+<Ch00Gradient />
+
+### 练习
+
+<Reveal label="练习 0.1：f(x) = 3x₁² + 2x₁x₂ + x₂² − 4x₁，求梯度、Hessian 和最小点">
+
+逐个求偏导：$\partial f/\partial x_1=6x_1+2x_2-4$，$\partial f/\partial x_2=2x_1+2x_2$。
+
+Hessian $=\begin{bmatrix}6&2\\2&2\end{bmatrix}$。
+
+令梯度为 0：$6x_1+2x_2=4$，$2x_1+2x_2=0$ ⇒ $x_2=-x_1$，$4x_1=4$ ⇒ $x^\star=(1,-1)$，$f^\star=3-2+1-4=-2$。
+
+（Hessian 半正定才能保证这是最小点，见下面第 5 节。）
+
+</Reveal>
+
+<Reveal label="练习 0.2：A = [[1,0],[1,1]]，b = (1,2)，求 min ‖Ax − b‖²">
+
+梯度 $2A^T(Ax-b)=0$ ⇒ 正规方程 $A^TAx=A^Tb$。
+
+$A^TA=\begin{bmatrix}2&1\\1&1\end{bmatrix}$，$A^Tb=(3,2)$。解 $2x_1+x_2=3$，$x_1+x_2=2$，得 $x=(1,1)$。此时 $Ax=(1,2)=b$，最优值为 0。
+
+</Reveal>
+
+## 3. 无约束最小化与配方
+
+**凸**的可微函数，梯度为 0 的点就是全局最小点。推对偶时，第三步“$\inf_xL$”几乎总是下面两种情况之一：**二次函数**（令梯度为 0）或**线性函数**（下一节）。
+
+<Thm title="必背：二次函数的最小值">
+
+$$
+\min_x\ x^Tx+v^Tx=-\tfrac14\|v\|_2^2,\qquad\text{最小点}\ x=-\tfrac v2 .
+$$
+
+更一般地，$P\succ0$ 时 $\min_x\ \tfrac12x^TPx+v^Tx=-\tfrac12v^TP^{-1}v$，最小点 $x=-P^{-1}v$。
+
+</Thm>
+
+<Steps title="两种推法" steps={[
+  {text:'令梯度为 0：', math:'\\nabla(x^Tx+v^Tx)=2x+v=0\\ \\Rightarrow\\ x=-\\tfrac{v}{2}'},
+  {text:'代回：', math:'\\tfrac{v^Tv}{4}-\\tfrac{v^Tv}{2}=-\\tfrac14\\|v\\|_2^2'},
+  {text:'或者配方（和一元的 x² + vx = (x + v/2)² − v²/4 一样）：', math:'x^Tx+v^Tx=\\bigl\\|x+\\tfrac v2\\bigr\\|_2^2-\\tfrac14\\|v\\|_2^2\\ \\ge\\ -\\tfrac14\\|v\\|_2^2'}
+]} />
+
+<Ch00Quadratic />
+
+<Reveal label="练习 0.3：求 min_x  x₁² + x₂² + (2 − λ)x₁ + 3x₂（λ 是常数）">
+
+$v=(2-\lambda,\ 3)$。最小点 $x=-v/2=\bigl(\tfrac{\lambda-2}{2},\ -\tfrac32\bigr)$，最小值 $-\tfrac14\bigl((2-\lambda)^2+9\bigr)$。
+
+这种“带参数 $\lambda$ 的最小化”正是对偶函数的计算方式：结果是 $\lambda$ 的函数。
+
+</Reveal>
+
+## 4. 线性函数的下确界（LP 对偶全靠它）
+
+$\inf$ 可以理解为“最小值”。区别只在于最小值可能取不到，比如 $\inf_{y>0}y=0$；考试里把它当 $\min$ 来想就行。
+
+<Thm title="线性函数的下确界">
+
+- $x$ **没有约束**：$\displaystyle\inf_x\ (c^Tx+d)=\begin{cases}d&c=0\\-\infty&c\ne0\end{cases}$
+- $x\succeq0$：$\displaystyle\inf_{x\succeq0}\ (c^Tx+d)=\begin{cases}d&c\succeq0\\-\infty&\text{otherwise}\end{cases}$
+
+</Thm>
+
+<Intuition title="为什么">
+
+只要 $c$ 有一个分量 $c_i\ne0$，就可以让 $x_i$ 朝着让 $c_ix_i$ 变负的方向一直走，函数值掉到 $-\infty$。
+
+限定 $x\succeq0$ 时，$x_i$ 只能往正方向走：只有 $c_i<0$ 时才会掉下去。
+
+</Intuition>
+
+<Reveal label="练习 0.4：求 inf_x (2 − λ)x + 3λ，以及 inf_{x≥0} (2 − λ)x + 3λ（x 是标量）">
+
+- 无约束：$\lambda=2$ 时结果为 $3\lambda=6$；$\lambda\ne2$ 时为 $-\infty$。
+- $x\ge0$：$2-\lambda\ge0$（即 $\lambda\le2$）时结果为 $3\lambda$；$\lambda>2$ 时为 $-\infty$。
+
+</Reveal>
+
+## 5. 矩阵：对称、半正定、迹
+
+- **对称矩阵** $X=X^T$。所有对称 $n\times n$ 矩阵的集合记为 $\mathbf S^n$。
+- **半正定** <T zh="半正定">positive semidefinite</T> $X\succeq0$：对所有向量 $v$ 都有 $v^TXv\ge0$，等价于所有特征值 $\ge0$。$X\preceq0$ 表示 $-X\succeq0$（所有特征值 $\le0$），$X\preceq Y$ 表示 $Y-X\succeq0$。
+- $2\times2$ 对称矩阵的快速判别：$\begin{bmatrix}a&b\\b&c\end{bmatrix}\succeq0\iff a\ge0,\ c\ge0,\ ac-b^2\ge0$。
+- **迹** <T zh="迹">trace</T>：$\mathrm{tr}(X)=$ 对角元之和。两个规则：$\mathrm{tr}(AB)=\mathrm{tr}(BA)$；$\ \mathrm{tr}(ZF)=\sum_{k,l}Z_{kl}F_{kl}$（$Z,F$ 对称），即“对应元素相乘再全部相加”，是矩阵的**内积**。
+- 迹是**线性**的：$\mathrm{tr}\bigl(Z(x_1F_1+x_2F_2+G)\bigr)=x_1\mathrm{tr}(ZF_1)+x_2\mathrm{tr}(ZF_2)+\mathrm{tr}(ZG)$。所以它对 $x_i$ 的偏导就是 $\mathrm{tr}(ZF_i)$（S2 推 LMI 的对偶要用）。
+
+<Thm title="A^T A 永远半正定（教授 09-10 课强调过）">
+
+对任意 $v$：$v^TA^TAv=(Av)^T(Av)=\|Av\|_2^2\ge0$。所以 $A^TA\succeq0$，$\|Ax-b\|^2$ 是凸函数。
+
+</Thm>
+
+<Reveal label="练习 0.5：Z = [[2,1],[1,3]]，F = [[1,0],[0,−1]]，求 tr(ZF)">
+
+对应元素相乘再相加：$2\cdot1+1\cdot0+1\cdot0+3\cdot(-1)=-1$。
+
+</Reveal>
+
+<Reveal label="练习 0.6：[[2,1],[1,2]] 和 [[1,2],[2,1]] 哪个半正定？">
+
+- $\begin{bmatrix}2&1\\1&2\end{bmatrix}$：$2\ge0$，$2\cdot2-1=3\ge0$，半正定（特征值 1、3）。
+- $\begin{bmatrix}1&2\\2&1\end{bmatrix}$：$1\cdot1-4=-3<0$，不是（特征值 −1、3）。取 $v=(1,-1)$，$v^TXv=1-4-4+1=-6<0$。
+
+</Reveal>
+
+## 6. 优化问题的标准形式
+
+<Def title="标准形式（讲义 L1、L4）">
+
+$$
+\begin{aligned}
+\min\quad&f_0(x)\\
+\text{s.t.}\quad&f_i(x)\le0,\quad i=1,\dots,m\\
+&h_j(x)=0,\quad j=1,\dots,p
+\end{aligned}
+$$
+
+**凸问题**：$f_0$ 和所有 $f_i$ 都是凸函数，$h_j$ 都是**仿射**函数（形如 $a^Tx-b$）。教授 09-17 课：“记住，凸规划里等式约束必须全部是仿射的。”
+
+</Def>
+
+推对偶的**第一步**就是把题目里的约束全部改写成这个形式：**不等式右边是 0，方向是 $\le$**。
+
+| 题目里的写法 | 标准形式 |
+|---|---|
+| $x_1+x_2\ge2$ | $2-x_1-x_2\le0$ |
+| $Ax\preceq b$ | $Ax-b\preceq0$（$m$ 条，每条一个乘子） |
+| $x\succeq0$ | $-x\preceq0$ |
+| $\lVert x\rVert_2\le t$ | $\lVert x\rVert_2-t\le0$ |
+| $\lvert x\rvert\le c$ | $x-c\le0$ 和 $-x-c\le0$（两条） |
+| $Ax=b$ | $Ax-b=0$ |
+| $X(x)\succeq G$（矩阵） | $G-X(x)\preceq0$ |
+
+<Warn title="最常见的错">
+
+$x\ge1$ 写成 $x-1\le0$，方向反了。正确的是 $1-x\le0$。方向错了，后面对偶函数的符号会全部反过来。
+
+</Warn>
+
+<Reveal label="练习 0.7：把下面的约束改写成标准形式：(a) 3x₁ − x₂ ≥ 5；(b) ‖Cx + d‖₂ ≤ pᵀx + q；(c) x₁F₁ + x₂F₂ ⪰ G">
+
+(a) $5-3x_1+x_2\le0$。
+
+(b) $\|Cx+d\|_2-p^Tx-q\le0$（2024 Q4 的写法）。
+
+(c) $G-x_1F_1-x_2F_2\preceq0$，这是一个矩阵不等式（LMI），乘子会是矩阵 $Z\succeq0$（S2 学）。
+
+</Reveal>
+
+## S0 小结与过关检查
+
+<Summary>
+
+- $x^Tx=\|x\|_2^2$；$\nu^TAx=(A^T\nu)^Tx$。
+- 梯度：$\nabla a^Tx=a$，$\nabla x^Tx=2x$，$\nabla\tfrac12x^TPx=Px$，$\nabla\|Ax-b\|^2=2A^T(Ax-b)$，$\nabla\|x\|_2=x/\|x\|_2$。
+- $\min_x\ x^Tx+v^Tx=-\tfrac14\|v\|^2$，在 $x=-v/2$ 处取到。
+- 线性函数：无约束时系数必须为 0，否则下确界为 $-\infty$；在 $x\succeq0$ 上，系数 $\succeq0$ 就够了。
+- $X\succeq0\iff v^TXv\ge0\ \forall v$；$\mathrm{tr}(ZF)=\sum Z_{kl}F_{kl}$，线性。
+- 标准形式：不等式化成 $\le0$，等式化成 $=0$。
+
+</Summary>
+
+<Ch26Checkpoint id="s0" items={[
+  '能默写五个梯度公式，并能对 ‖Ax − b‖² 求梯度',
+  '能求 min x^T x + v^T x 的最小点和最小值（两种方法）',
+  '能说出线性函数的下确界什么时候是 −∞（有约束 x ⪰ 0 和没有约束两种情况）',
+  '能判断一个 2×2 对称矩阵是否半正定，会算 tr(ZF)',
+  '能把 ≥、|·| ≤、⪰ 等约束正确改写成标准形式'
+]} />
+
+<Quiz q="约束 x₁ + 2x₂ ≥ 3 的标准形式是？" options={['x₁ + 2x₂ − 3 ≤ 0', '3 − x₁ − 2x₂ ≤ 0', 'x₁ + 2x₂ − 3 ≥ 0', '−x₁ − 2x₂ ≤ 3']} answer={1} explain="把所有项移到左边，并让方向变成 ≤ 0：3 − x₁ − 2x₂ ≤ 0。选项 D 虽然等价，但右边不是 0，不是标准形式。" />
+
+<Quiz q="min_x xᵀx + vᵀx 的最小值是？" options={['−‖v‖²', '−¼‖v‖²', '−½‖v‖²', '0']} answer={1} explain="令梯度 2x + v = 0 得 x = −v/2，代回得 ¼‖v‖² − ½‖v‖² = −¼‖v‖²。" />
+
+下一站：[S1 Lagrangian 与 LP 对偶](#/c/path-1)。

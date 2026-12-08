@@ -1,0 +1,288 @@
+import { Ch06VertexCover, Ch24Hypergraph, Ch25Placement, Ch26Checkpoint } from '../widgets/lazy.jsx'
+
+**本阶段目标**：学会把一段文字描述的问题写成**整数线性规划**（ILP）。建模题是单题分值最高的题（2024 年 20 分 + 后接对偶 13 分，2023 年 23 分），也是往年**平均得分最低**的题。学完能完成 **2024 Q3(a)** 和 **2023 Q3**。
+
+**前置**：会读 $\sum$ 求和记号；知道什么是线性函数。不依赖对偶。
+
+**用时**：约 1 天。上午学“约束模式库”并做热身；下午做两道真题，各默写两遍。
+
+<Prof>
+
+教授（09-22 课 01:17:42）：“从往年的教学和期末考试看，我发现学生确实很难把问题建模成优化问题。”（11-19 课 01:27:37）“非常重要的是，还有一道建模题：我给你一个具体问题，你要定义变量，写出目标函数、约束等等。”
+
+</Prof>
+
+本阶段路线：
+
+1. 建模三步走 + 英文写法
+2. 约束模式库：9 种最常用的“句子 → 约束”翻译
+3. 热身：背包、顶点覆盖、设施选址、装箱
+4. 真题 2024 Q3(a)：超图划分
+5. 真题 2023 Q3：任务放置 + 路由
+6. 变式练习
+
+## 1. 建模三步走
+
+<Steps title="每道建模题都按这个顺序写" steps={[
+  {text:'① 变量 Variables：要做的“决策”是什么？“谁放在哪 / 选不选”几乎总是 0/1 变量 x_{谁,哪}。每个变量写一句英文解释：“x_ij = 1 if task i is placed on server j, and 0 otherwise.”'},
+  {text:'② 约束 Constraints：把题目里的每一句要求翻译成一条约束（下面的模式库）。在答卷上给每条约束加一个英文括号注释，例如 “(each task on exactly one server)”。'},
+  {text:'③ 目标 Objective：把“最小化 / 最大化的东西”写成变量的线性函数。出现两个变量相乘、绝对值、max 时，用模式库里的技巧线性化。'},
+  {text:'④ 检查：变量的取值范围（∈ {0,1} 还是 ≥ 0）写了吗？求和下标的范围对吗（会不会重复计数）？每一句题目要求都对应了一条约束吗？'}
+]} />
+
+<Intuition title="为什么建模题能“保底”">
+
+阅卷通常按“变量定义 / 每条约束 / 目标”分项给分。即使整题没做对，**变量定义清楚 + 几条基本约束写对**也能拿到相当一部分分数。所以第一步永远是：把变量写清楚。
+
+</Intuition>
+
+## 2. 约束模式库
+
+| # | 题目里的说法 | 约束 | 说明 |
+|---|---|---|---|
+| 1 | 每个 $i$ 恰好分到一个 $j$ | $\sum_jx_{ij}=1,\ \forall i$ | 分配 assignment |
+| 2 | 容量：$j$ 上的总用量不超过 $R_j$ | $\sum_ir_ix_{ij}\le R_j,\ \forall j$ | 背包 / 装箱 |
+| 3 | 每条边至少一个端点被选 | $x_i+x_j\ge1,\ \forall(i,j)\in E$ | 覆盖 cover |
+| 4 | 只有 $j$ 开放时，才能分配到 $j$ | $x_{ij}\le y_j$ | 逻辑蕴含：$x=1\Rightarrow y=1$ |
+| 5 | 两者不能同时选 | $x_i+x_j\le1$ | 互斥 |
+| 6 | 乘积 $z=xy$（$x,y\in\{0,1\}$） | $z\ge x+y-1,\ z\ge0$（$z$ 在 min 目标里系数为正时够用）；$z\le x,\ z\le y$（在 max 目标里时够用）；四条都写则总是精确 | 线性化 |
+| 7 | $\lvert x_i-x_j\rvert$ 出现在 min 目标里 | $d\ge x_i-x_j,\ d\ge x_j-x_i$ | 绝对值 |
+| 8 | 最小化最大值 $\max_jL_j$ | $\min\tau$，$\tau\ge L_j,\ \forall j$ | epigraph 技巧 |
+| 9 | 从 $s$ 到 $t$ 走一条路径 | $\sum_{j'}y_{kj'}-\sum_jy_{jk}=[k=s]-[k=t]$，$y\in\{0,1\}$ | 流守恒 |
+
+<Warn title="模式 6 的关键：线性化的方向">
+
+$z\ge x+y-1$、$z\ge0$ 只给出**下界** $z\ge\max(0,x+y-1)=xy$。只有当优化**想把 $z$ 往下压**时（$z$ 在最小化目标里系数为正），最优解才会让 $z=xy$。如果 $z$ 会被“往上推”，就要用上界 $z\le x$、$z\le y$。2024 Q3 的提示只给了下界，因为那里 $z$ 是“跨分区的流量”，最小化时正好被往下压。
+
+</Warn>
+
+## 3. 热身
+
+<Reveal label="热身 4.1：0-1 背包。n 件物品，价值 vᵢ、重量 wᵢ，背包容量 W，最大化总价值">
+
+变量：$x_i\in\{0,1\}$，$x_i=1$ 表示选物品 $i$。
+
+$$
+\max\ \sum_iv_ix_i\quad\text{s.t.}\quad\sum_iw_ix_i\le W,\quad x_i\in\{0,1\}
+$$
+
+（模式 2）
+
+</Reveal>
+
+<Reveal label="热身 4.2：最小顶点覆盖。图 G = (V, E)，选最少的顶点使每条边至少有一个端点被选">
+
+变量：$x_i\in\{0,1\}$，$x_i=1$ 表示选顶点 $i$。
+
+$$
+\min\ \sum_ix_i\quad\text{s.t.}\quad x_i+x_j\ge1,\ \forall(i,j)\in E,\quad x_i\in\{0,1\}
+$$
+
+（模式 3）讲义 L5 的原例。
+
+</Reveal>
+
+<Ch06VertexCover />
+
+<Reveal label="热身 4.3：设施选址。开设施 j 有固定费用 fⱼ，客户 i 由设施 j 服务的费用 cᵢⱼ，每个客户恰好由一个已开放的设施服务">
+
+变量：$y_j\in\{0,1\}$ 表示是否开设施 $j$；$x_{ij}\in\{0,1\}$ 表示客户 $i$ 是否由设施 $j$ 服务。
+
+$$
+\min\ \sum_jf_jy_j+\sum_{i,j}c_{ij}x_{ij}\quad\text{s.t.}\quad\sum_jx_{ij}=1\ \forall i,\quad x_{ij}\le y_j\ \forall i,j,\quad x,y\in\{0,1\}
+$$
+
+（模式 1 + 模式 4）
+
+</Reveal>
+
+<Reveal label="热身 4.4：装箱 / 最少服务器。n 个虚拟机（大小 rᵢ）放到容量为 R 的服务器上，最少用几台？">
+
+变量：$y_j\in\{0,1\}$ 表示是否使用服务器 $j$；$x_{ij}\in\{0,1\}$ 表示虚拟机 $i$ 是否放在服务器 $j$ 上。
+
+$$
+\min\ \sum_jy_j\quad\text{s.t.}\quad\sum_jx_{ij}=1\ \forall i,\quad\sum_ir_ix_{ij}\le Ry_j\ \forall j,\quad x,y\in\{0,1\}
+$$
+
+技巧：容量约束右边乘以 $y_j$，同时实现了“没开就不能放”（模式 2 + 模式 4 合并）。
+
+</Reveal>
+
+## 4. 真题 2024 Q3(a)（20 分）
+
+<Example title="原题">
+
+You are given a hypergraph $\mathbf G=(\mathbf V,\mathbf E)$, where $\mathbf V=\{v_1,\dots,v_V\}$ is the set of vertexes and $\mathbf E=\{e_1,\dots,e_E\}$ is the set of hyperedges. A hyperedge $e_i$ connects any number of vertexes in $\mathbf V$. The hyperedge connectivities can be expressed by a three-dimensional matrix $H\in\mathbf R^{V\times V\times E}$: $H^e_{ij}=1$ if vertexes $i$ and $j$ are connected by hyperedge $e$, and $H^e_{ij}=0$, otherwise. An illustration of a hypergraph is given below (figure courtesy: Wikipedia), where the hypergraph has 7 vertexes and 4 hyperedges. Suppose there is a traffic amount $s_e$ among vertexes connected by hyperedge $e$ in the hypergraph, $\forall e\in E$. For example, hyperedge $e_3$ in the figure connects vertexes $v_3$, $v_5$ and $v_6$, and there is a traffic amount $s_3$ between each pair of vertexes among $v_3$, $v_5$ and $v_6$.
+
+Suppose you are going to partition vertexes in the hypergraph to $M$ roughly balanced partitions, such that the total amount of traffic crossing the partitions is the smallest. To describe roughly balanced partitions, we require that the number of vertexes in any partition is within $1+\epsilon$ ($\epsilon$ is a small positive value) of the number of vertexes of any other partition.
+
+(a) (20%) Formulate this hypergraph partitioning problem into an integer linear program. Clearly define/explain your variables. You may find the following linearization of function $xy$ (where $x$ and $y$ are binary) useful: $z\ge x+y-1,\ z\ge0$.
+
+</Example>
+
+<Figure src="pastpaper/pp2024_q3_hypergraph.png" caption="原题插图：e₁ = {v₁,v₂,v₃}，e₂ = {v₂,v₃}，e₃ = {v₃,v₅,v₆}，e₄ = {v₄}" source="2024 年 12 月 COMP9602 期末试卷（原图注明来自 Wikipedia）" width="420px" />
+
+<Steps title="按三步走拆解" steps={[
+  {text:'① 决策是“每个顶点分到哪个分区”。变量：x_{im} ∈ {0,1}，x_{im} = 1 表示 v_i 在第 m 个分区。'},
+  {text:'② 约束 1（模式 1）：每个顶点恰好一个分区。', math:'\\textstyle\\sum_{m=1}^Mx_{im}=1,\\quad\\forall i'},
+  {text:'② 约束 2（平衡）：分区 m 的大小是 Σᵢ x_{im}。“任意分区的大小都在任意其他分区的 1 + ε 倍以内”：', math:'\\textstyle\\sum_ix_{im}\\le(1+\\epsilon)\\sum_ix_{im\'},\\quad\\forall m\\ne m\''},
+  {text:'③ 目标：顶点对 (i, j) 的总流量 c_{ij} = Σₑ sₑ H^e_{ij}（同时在多条超边里就累加）。i 在 m、j 在 m′ ≠ m 时流量跨分区，即乘积 x_{im} x_{jm′} = 1：', math:'\\textstyle\\sum_{i<j}c_{ij}\\sum_m\\sum_{m\'\\ne m}x_{im}x_{jm\'}'},
+  {text:'③ 乘积用提示线性化（模式 6）：引入 z_{ijmm′}。它在最小化目标里系数 c_{ij} ≥ 0，会被往下压，所以只需要下界。', math:'z_{ijmm\'}\\ge x_{im}+x_{jm\'}-1,\\quad z_{ijmm\'}\\ge0'}
+]} />
+
+<Thm title="2024 Q3(a) 完整答案">
+
+$$
+\begin{aligned}
+\min_{x,z}\quad & \sum_{i<j}c_{ij}\sum_{m=1}^{M}\sum_{m'\ne m}z_{ijmm'},\qquad c_{ij}=\sum_{e\in E}s_eH^e_{ij}\\
+\text{s.t.}\quad & \sum_{m=1}^Mx_{im}=1, && \forall i\\
+& \sum_{i=1}^Vx_{im}\le(1+\epsilon)\sum_{i=1}^Vx_{im'}, && \forall m\ne m'\\
+& z_{ijmm'}\ge x_{im}+x_{jm'}-1,\quad z_{ijmm'}\ge0, && \forall i<j,\ m\ne m'\\
+& x_{im}\in\{0,1\}, && \forall i,m
+\end{aligned}
+$$
+
+</Thm>
+
+<Ch24Hypergraph />
+
+<Example title="考场写法要点（英文）">
+
+- **Variables**: $x_{im}\in\{0,1\}$: $x_{im}=1$ if vertex $v_i$ is assigned to partition $m$. $z_{ijmm'}\ge0$: linearization of $x_{im}x_{jm'}$, equal to 1 iff $v_i$ is in partition $m$ and $v_j$ is in partition $m'$.
+- $c_{ij}=\sum_es_eH^e_{ij}$ is the total traffic between $v_i$ and $v_j$; we sum over $i<j$ to count each pair once.
+- **Constraints**: (each vertex in exactly one partition); (balance: the size of any partition is within $1+\epsilon$ times that of any other); (linearization).
+- "Since $c_{ij}\ge0$ and we minimize, $z_{ijmm'}$ equals $\max(0,x_{im}+x_{jm'}-1)=x_{im}x_{jm'}$ at the optimum, so $z$ need not be declared integer."
+
+</Example>
+
+<Warn title="检查清单">
+
+- 只对 $i<j$ 求和（否则重复计数，要乘 ½）。
+- 平衡约束按**比例**理解；若按“差值”理解，要写一句说明。
+- 每个变量都有英文解释。
+- 写完 (a) 立刻接 (b)：松弛 + 对偶，方法见 [S1 第 7 节](#/c/path-1)。
+
+</Warn>
+
+## 5. 真题 2023 Q3（23 分）
+
+<Example title="原题">
+
+You are given a job consisting of multiple inter-dependent tasks, which is described by a directed acyclic graph (DAG), $\mathcal H=(\mathbf t,\mathbf d)$. Here $\mathbf t=\{t_1,\dots,t_T\}$ is the set of nodes (i.e., tasks) in the job DAG and $\mathbf d=\{(i,i')\}$ is the set of edges in the job DAG where an edge $(i,i')$ represents that task $t_{i'}$ depends on task $t_i$. Each task $t_i$ consumes a $r_i$ amount of resource and sends a flow of volume $f_{ii'}$ to task $t_{i'}$ if task $t_{i'}$ depends on task $t_i$. We consider $f_{ii'}=0$ if there is no edge from $i$ to $i'$ in $\mathcal H$, and $f_{ii}=0,\ \forall i=1,\dots,T$.
+
+You are also given a directed network $\mathcal G=(\mathbf v,\mathbf e)$, where $\mathbf v=\{v_1,\dots,v_V\}$ is the set of nodes (representing servers) in the network and $\mathbf e=\{(j,j')\}$ is the set of edges where an edge $(j,j')$ represents a network connection from server $v_j$ to server $v_{j'}$ in the network. Each server $v_j$ has a resource capacity $R_j$ and charges a cost $P_j$ for using a unit of its resource. Each connection from server $v_j$ to server $v_{j'}$ has a flow volume capacity of $F_{jj'}$ and charges a cost $C_{jj'}$ for using a unit of its flow capacity. We consider $F_{jj'}=0$ and $C_{jj'}=\infty$ if there is no edge from $v_j$ to $v_{j'}$ in $\mathcal G$, and $F_{jj}=\infty,\ C_{jj}=0,\ \forall j=1,\dots,V$.
+
+You are to place the tasks in the job DAG $\mathcal H$ onto servers in the directed network $\mathcal G$ (an illustration in the figure below), such that the total cost incurred to run all tasks in the job (including resource costs on servers and flow costs on connections between servers) is minimized. Assume all tasks are placed at the same time, one task should only be placed on one server, and each flow $f_{ii'}$ is sent as a whole (i.e., taking one path from the server where task $t_i$ is deployed to the server where task $t_{i'}$ is placed without flow split among multiple paths). Formulate the problem into an integer program. Clearly define/explain your variables.
+
+</Example>
+
+<Figure src="pastpaper/pp2023_q3_dag.png" caption="原题插图：上方任务 DAG ℋ，下方服务器网络 𝒢，虚线是一种放置方案" source="2023 年 12 月 COMP9602 期末试卷" width="380px" />
+
+<Steps title="按三步走拆解" steps={[
+  {text:'① 两类决策：任务放在哪台服务器（x），以及每条流走哪条路径（y）。x_{ij} ∈ {0,1}：x_{ij} = 1 表示任务 t_i 放在服务器 v_j。y^{ii′}_{jj′} ∈ {0,1}：= 1 表示流 f_{ii′} 经过链路 (j, j′)。'},
+  {text:'② “one task should only be placed on one server”（模式 1）：', math:'\\textstyle\\sum_jx_{ij}=1,\\quad\\forall i'},
+  {text:'② “resource capacity R_j”，且所有任务同时运行（模式 2）：', math:'\\textstyle\\sum_ir_ix_{ij}\\le R_j,\\quad\\forall j'},
+  {text:'② “each flow takes one path”（模式 9）。难点：源和汇取决于放置。把右端写成 x_{ik} − x_{i′k}：t_i 所在的服务器净流出 1，t_{i′} 所在的服务器净流入 1；两任务在同一台服务器时右端处处为 0，不走网络。y 是 0/1，保证不分流。', math:'\\textstyle\\sum_{j\'}y^{ii\'}_{kj\'}-\\sum_jy^{ii\'}_{jk}=x_{ik}-x_{i\'k},\\quad\\forall(i,i\')\\in\\mathbf d,\\ \\forall k'},
+  {text:'② “flow volume capacity F_{jj′}”：经过链路的流体积之和（注意乘 f_{ii′}）。没有边时 F = 0，自动禁止。', math:'\\textstyle\\sum_{(i,i\')\\in\\mathbf d}f_{ii\'}y^{ii\'}_{jj\'}\\le F_{jj\'},\\quad\\forall(j,j\')\\in\\mathbf e'},
+  {text:'③ 目标 = 资源代价 + 流量代价，都是“单价 × 用量”：', math:'\\textstyle\\sum_jP_j\\sum_ir_ix_{ij}+\\sum_{(i,i\')\\in\\mathbf d}\\sum_{(j,j\')\\in\\mathbf e}C_{jj\'}f_{ii\'}y^{ii\'}_{jj\'}'}
+]} />
+
+<Thm title="2023 Q3 完整答案">
+
+$$
+\begin{aligned}
+\min_{x,y}\quad&\sum_{j=1}^VP_j\sum_{i=1}^Tr_ix_{ij}+\sum_{(i,i')\in\mathbf d}\ \sum_{(j,j')\in\mathbf e}C_{jj'}f_{ii'}\,y^{ii'}_{jj'}\\
+\text{s.t.}\quad&\sum_{j}x_{ij}=1,&&\forall i\\
+&\sum_{i}r_ix_{ij}\le R_j,&&\forall j\\
+&\sum_{j':(k,j')\in\mathbf e}y^{ii'}_{kj'}-\sum_{j:(j,k)\in\mathbf e}y^{ii'}_{jk}=x_{ik}-x_{i'k},&&\forall(i,i')\in\mathbf d,\ \forall k\\
+&\sum_{(i,i')\in\mathbf d}f_{ii'}\,y^{ii'}_{jj'}\le F_{jj'},&&\forall(j,j')\in\mathbf e\\
+&x_{ij}\in\{0,1\},\ y^{ii'}_{jj'}\in\{0,1\}
+\end{aligned}
+$$
+
+</Thm>
+
+<Ch25Placement />
+
+<Warn title="最常见的错">
+
+把流量代价写成 $\sum C_{jj'}f_{ii'}x_{ij}x_{i'j'}$：这只描述了“一跳直达”，**多跳路径表达不出来**，而且是二次的。题目强调 “taking one path”，就是在提示你用路径变量和流守恒。
+
+</Warn>
+
+## 6. 变式练习
+
+<Reveal label="变式 4.5：在 2023 Q3 上加“t₁ 和 t₂ 不能放在同一台服务器”">
+
+$x_{1j}+x_{2j}\le1,\ \forall j$（模式 5）。
+
+</Reveal>
+
+<Reveal label="变式 4.6：在 2023 Q3 上改成“最小化最忙那台服务器的资源用量”">
+
+$\min\ \tau$，s.t. $\sum_ir_ix_{ij}\le\tau,\ \forall j$，其余约束照旧（模式 8）。
+
+</Reveal>
+
+<Reveal label="变式 4.7：每条流最多走 L 跳（时延约束）">
+
+$\sum_{(j,j')\in\mathbf e}y^{ii'}_{jj'}\le L,\ \forall(i,i')\in\mathbf d$。
+
+</Reveal>
+
+<Reveal label="变式 4.8：普通图的平衡二划分（每条边权重 w_ij），用绝对值线性化">
+
+变量 $x_i\in\{0,1\}$ 表示顶点 $i$ 是否在第 1 块，$d_{ij}\ge0$ 表示边 $(i,j)$ 是否被切断。
+
+$$
+\min\ \sum_{(i,j)\in E}w_{ij}d_{ij}\quad\text{s.t.}\quad d_{ij}\ge x_i-x_j,\ d_{ij}\ge x_j-x_i,\quad\sum_ix_i=\lfloor V/2\rfloor,\quad x_i\in\{0,1\}
+$$
+
+（模式 7）这是 2024 Q3 在 $M=2$ 时的另一种写法。
+
+</Reveal>
+
+<Reveal label="变式 4.9（综合）：J 个作业分到 M 台机器，作业 j 在机器 m 上的费用 c_jm，机器 m 最多接 K_m 个作业。写 ILP，再写 LP 松弛的对偶">
+
+变量 $x_{jm}\in\{0,1\}$。
+
+$$
+\min\ \sum_{j,m}c_{jm}x_{jm}\quad\text{s.t.}\quad\sum_mx_{jm}=1\ (\nu_j),\quad\sum_jx_{jm}\le K_m\ (\lambda_m\ge0),\quad x\in\{0,1\}
+$$
+
+松弛成 $x\ge0$。$L=\sum_{j,m}(c_{jm}+\nu_j+\lambda_m-\kappa_{jm})x_{jm}-\sum_j\nu_j-\sum_mK_m\lambda_m$。
+
+对偶（令 $u_j=-\nu_j$）：
+
+$$
+\max\ \sum_ju_j-\sum_mK_m\lambda_m\quad\text{s.t.}\quad u_j-\lambda_m\le c_{jm}\ \forall j,m,\quad\lambda\succeq0 .
+$$
+
+我用随机实例验证过：松弛 LP 与对偶的最优值相等，而且松弛 LP 的解恰好是整数。这类“分配问题”的约束矩阵是全幺模的，所以 LP 松弛没有损失。这正是 S6 模拟卷第 3 题。
+
+</Reveal>
+
+## S4 小结与过关检查
+
+<Summary>
+
+- **三步走**：变量（每个一句英文）→ 约束（每句话一条，加括号注释）→ 线性目标。
+- **9 个模式**：分配、容量、覆盖、蕴含、互斥、乘积线性化（注意方向）、绝对值、min-max、流守恒。
+- 2024 Q3(a)：$x_{im}$ + 线性化 $z$ + 比例平衡；2023 Q3：$x_{ij}$ + 路径变量 $y$ + 流守恒（右端 $x_{ik}-x_{i'k}$）。
+- 建模题后面常接“松弛 + 对偶”，回到 S1 的四步法。
+
+</Summary>
+
+<Ch26Checkpoint id="s4" items={[
+  '能默写 9 个约束模式，并说出乘积线性化“下界 / 上界”分别在什么时候够用',
+  '能不看答案写出背包、顶点覆盖、设施选址、装箱四个热身模型',
+  '默写 2024 Q3(a) 两遍（含变量英文解释和 i < j 的理由）',
+  '默写 2023 Q3 两遍（含流守恒右端 x_ik − x_i′k 的解释）',
+  '能写出变式 4.9 的 ILP 与 LP 松弛的对偶'
+]} />
+
+<Quiz q="2023 Q3 中，为什么流守恒约束的右端是 x_ik − x_i′k 而不是常数？" options={['因为题目给了 F_jj = ∞', '因为源和汇所在的服务器由放置变量决定，事先不知道', '因为要让约束变成二次', '因为 y 是连续变量']} answer={1} explain="路径的起点是 t_i 所在的服务器，终点是 t_i′ 所在的服务器，这些都是变量。x_ik − x_i′k 在起点为 1、终点为 −1、其他为 0；两任务同处一台服务器时处处为 0。" />
+
+<Quiz q="要在最大化问题里表示 z = xy（x, y 二元，z 在目标中系数为正），需要哪组约束？" options={['z ≥ x + y − 1, z ≥ 0', 'z ≤ x, z ≤ y', 'z = x + y', '不需要约束']} answer={1} explain="最大化时 z 会被往上推，需要上界 z ≤ x、z ≤ y 把它限制在 min(x, y) = xy。" />
+
+下一站：[S5 凸集与凸函数证明](#/c/path-5)。

@@ -25,6 +25,13 @@ export const chapters = [
   { slug: 'cheatsheet', num: '★', part: '练习', title: '总复习速查表', en: 'Cheat Sheet', lecture: '全部', load: () => import('./ch17-cheatsheet.mdx') },
   { slug: 'pastpaper-2024', num: '★', part: '真题', title: '真题精讲 · 2024 期末', en: 'Past Paper Dec 2024', lecture: '真题', load: () => import('./ch24-pastpaper-2024.mdx') },
   { slug: 'pastpaper-2023', num: '★', part: '真题', title: '真题精讲 · 2023 期末 + 补充', en: 'Past Paper Dec 2023', lecture: '真题', load: () => import('./ch25-pastpaper-2023.mdx') },
+  { slug: 'path-0', num: 'S0', part: '冲刺路线', title: '数学工具箱（半天）', en: 'Math Toolkit', lecture: '冲刺', load: () => import('./ch26-path0-math.mdx') },
+  { slug: 'path-1', num: 'S1', part: '冲刺路线', title: 'Lagrangian 与 LP 对偶', en: 'Lagrangian & LP Duality', lecture: '冲刺', load: () => import('./ch27-path1-lpdual.mdx') },
+  { slug: 'path-2', num: 'S2', part: '冲刺路线', title: '矩阵乘子、下界与 KKT', en: 'Matrix Multipliers & KKT', lecture: '冲刺', load: () => import('./ch28-path2-kkt.mdx') },
+  { slug: 'path-3', num: 'S3', part: '冲刺路线', title: '对偶算法：投影次梯度与对偶分解', en: 'Dual Algorithms', lecture: '冲刺', load: () => import('./ch29-path3-dualalg.mdx') },
+  { slug: 'path-4', num: 'S4', part: '冲刺路线', title: '整数规划建模', en: 'Integer Programming Models', lecture: '冲刺', load: () => import('./ch30-path4-modeling.mdx') },
+  { slug: 'path-5', num: 'S5', part: '冲刺路线', title: '凸集与凸函数证明', en: 'Convexity Proofs', lecture: '冲刺', load: () => import('./ch31-path5-proofs.mdx') },
+  { slug: 'path-6', num: 'S6', part: '冲刺路线', title: '补充考点与考前模拟', en: 'Extra Topics & Mock Exam', lecture: '冲刺', load: () => import('./ch32-path6-mock.mdx') },
   { slug: 'final-review', num: '★', part: '练习', title: '期末复习', en: 'Final Exam Review', lecture: '考试', load: () => import('./ch23-final-review.mdx') },
 ]
 

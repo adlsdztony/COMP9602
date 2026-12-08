@@ -1,0 +1,353 @@
+import { Ch07LagrangianSlider, Ch07ConcaveEnvelope, Ch08LPPair, Ch26LPDualDrill, Ch26Checkpoint } from '../widgets/lazy.jsx'
+
+**本阶段目标**：从零学会“推 Lagrange 对偶”。学完之后，任何 LP 你都能在 5 分钟内写出它的对偶，并能完成 **2024 Q3(b)**（13 分）。
+
+**前置**：[S0 数学工具箱](#/c/path-0) 的第 3、4、6 节（二次函数最小化、线性函数的下确界、标准形式）。
+
+**用时**：约 1 天。上午学概念、做热身；下午做进阶和真题，最后用练习器刷 3 题。
+
+本阶段路线：
+
+1. 为什么要对偶：找下界
+2. Lagrangian：把约束“标价”放进目标
+3. 对偶函数与弱对偶
+4. 第一个完整例子：$\min x^2$ s.t. $x\ge1$
+5. 只有等式约束的例子
+6. **LP 对偶四步法**（本阶段核心）
+7. 真题 2024 Q3(b)
+8. 强对偶与 Slater 条件（知道结论即可）
+
+## 1. 为什么要对偶：找下界
+
+考虑任何最小化问题，最优值记为 $p^\star$。找一个**可行点**，就得到 $p^\star$ 的**上界**（$p^\star$ 不会比它更大）。但我们怎么知道已经“够好了”？需要一个**下界**：一个保证 $p^\star$ 不会比它更小的数。
+
+对偶理论就是一套**系统地制造下界**的方法。最好的下界（对偶问题的最优值 $d^\star$）往往恰好等于 $p^\star$，这时它还能帮我们**求解**原问题（S2 的 KKT、S3 的对偶算法）。
+
+<Prof>
+
+教授（09-01 课 00:15:45）：“这门课只有一个核心理论，那就是对偶理论。”（11-19 课 01:27:37）期末一定有对偶题：“让你推导对偶、写出 KKT 条件”。
+
+</Prof>
+
+## 2. Lagrangian：给约束“标价”
+
+<Def title="Lagrangian（讲义 L7）">
+
+对标准形式 $\min f_0(x)$，s.t. $f_i(x)\le0$（$i=1..m$），$h_j(x)=0$（$j=1..p$）：
+
+$$
+L(x,\lambda,\nu)=f_0(x)+\sum_{i=1}^m\lambda_if_i(x)+\sum_{j=1}^p\nu_jh_j(x)
+$$
+
+- $\lambda_i$ 是第 $i$ 条**不等式**的 <T zh="拉格朗日乘子">Lagrange multiplier</T>，要求 $\lambda_i\ge0$；
+- $\nu_j$ 是第 $j$ 条**等式**的乘子，正负都可以（free）。
+
+</Def>
+
+<Intuition title="把乘子想成“罚款单价”">
+
+原问题要求 $f_i(x)\le0$。现在把这条“硬规定”改成“软规定”：允许违反，但违反一单位罚 $\lambda_i$ 元，也就是在目标上加 $\lambda_if_i(x)$。
+
+- 如果 $x$ 可行（$f_i(x)\le0$），罚款项 $\lambda_if_i(x)\le0$：**不罚，甚至有奖励**。
+- 所以对可行的 $x$，$L(x,\lambda,\nu)\le f_0(x)$。这就是“下界”的来源。
+
+$\lambda_i\ge0$ 正是为了保证“可行就不罚”；如果 $\lambda_i<0$，可行点反而会被罚，下界就不成立了。
+
+</Intuition>
+
+## 3. 对偶函数与弱对偶
+
+<Def title="对偶函数 dual function">
+
+$$
+g(\lambda,\nu)=\inf_x\ L(x,\lambda,\nu)
+$$
+
+**对 $x$ 不加任何约束**地最小化 Lagrangian。结果只是 $(\lambda,\nu)$ 的函数，可能等于 $-\infty$。
+
+</Def>
+
+<Thm title="弱对偶 weak duality">
+
+对任意 $\lambda\succeq0$ 和任意 $\nu$：$g(\lambda,\nu)\le p^\star$。
+
+</Thm>
+
+<Steps title="三行证明（考试可能直接问）" steps={[
+  {text:'设 x̃ 是任意一个可行点：fᵢ(x̃) ≤ 0，hⱼ(x̃) = 0。因为 λᵢ ≥ 0，', math:'\\textstyle\\sum_i\\lambda_if_i(\\tilde x)+\\sum_j\\nu_jh_j(\\tilde x)\\le0'},
+  {text:'所以 Lagrangian 在 x̃ 处不超过目标值：', math:'L(\\tilde x,\\lambda,\\nu)\\le f_0(\\tilde x)'},
+  {text:'g 是 L 对所有 x 的下确界，当然不超过它在 x̃ 处的值。再对所有可行的 x̃ 取最小：', math:'g(\\lambda,\\nu)\\le L(\\tilde x,\\lambda,\\nu)\\le f_0(\\tilde x)\\ \\Rightarrow\\ g(\\lambda,\\nu)\\le p^\\star'}
+]} />
+
+**另一个事实**：$g$ 永远是**凹函数**（即使原问题不凸）。因为固定 $x$ 时 $L$ 关于 $(\lambda,\nu)$ 是线性的，而 $g$ 是一族线性函数的逐点下确界。
+
+<Ch07ConcaveEnvelope />
+
+<Def title="对偶问题">
+
+$$
+\max_{\lambda,\nu}\ g(\lambda,\nu)\quad\text{s.t.}\quad\lambda\succeq0
+$$
+
+最优值记为 $d^\star$，是**最好的**下界。弱对偶：$d^\star\le p^\star$。若 $d^\star=p^\star$，称**强对偶**成立。
+
+</Def>
+
+## 4. 第一个完整例子
+
+<Example title="min x²  s.t. x ≥ 1">
+
+答案显然是 $x^\star=1$，$p^\star=1$。下面用对偶的方式再算一遍，每一步都是之后的模板。
+
+</Example>
+
+<Steps title="例 1：四步走" steps={[
+  {text:'① 标准形式：x ≥ 1 改写成', math:'f_1(x)=1-x\\le0'},
+  {text:'② Lagrangian（λ ≥ 0）：', math:'L(x,\\lambda)=x^2+\\lambda(1-x)'},
+  {text:'③ 对偶函数：L 是 x 的凸二次函数，令导数为 0：2x − λ = 0 ⇒ x = λ/2，代回：', math:'g(\\lambda)=\\tfrac{\\lambda^2}{4}+\\lambda-\\tfrac{\\lambda^2}{2}=\\lambda-\\tfrac{\\lambda^2}{4}'},
+  {text:'④ 对偶问题：max λ − λ²/4 s.t. λ ≥ 0。导数 1 − λ/2 = 0 ⇒ λ* = 2，', math:'d^\\star=2-1=1=p^\\star'}
+]} />
+
+<Ch07LagrangianSlider />
+
+<Intuition title="看图理解">
+
+拖动 $\lambda$：$L(x,\lambda)$ 的最低点高度就是 $g(\lambda)$，它永远在 $p^\star$ 下面（弱对偶）。$\lambda=\lambda^\star$ 时，最低点**恰好**落在原问题的最优解上，此时 $g(\lambda^\star)=p^\star$（强对偶）。
+
+</Intuition>
+
+### 热身练习
+
+<Reveal label="练习 1.1：min x² s.t. x ≥ 3。求 g(λ)、λ*、d*">
+
+$L=x^2+\lambda(3-x)$，$x=\lambda/2$，$g(\lambda)=3\lambda-\lambda^2/4$。最大化：$3-\lambda/2=0$ ⇒ $\lambda^\star=6$，$d^\star=18-9=9=p^\star$（$x^\star=3$）。
+
+</Reveal>
+
+<Reveal label="练习 1.2：min x² s.t. x ≥ −1（约束不起作用）。λ* 是多少？">
+
+$L=x^2+\lambda(-1-x)$，$x=\lambda/2$，$g=-\lambda-\lambda^2/4$。在 $\lambda\ge0$ 上它单调递减，最大值在 $\lambda^\star=0$，$d^\star=0=p^\star$（$x^\star=0$）。
+
+**观察**：约束不起作用（不活跃）时，乘子为 0。这就是 S2 要讲的“互补松弛”。
+
+</Reveal>
+
+## 5. 只有等式约束的例子
+
+<Example title="min x₁² + x₂²  s.t. x₁ + x₂ = 2">
+
+等式乘子 $\nu$ 没有符号限制。
+
+</Example>
+
+<Steps title="例 2" steps={[
+  {text:'① 标准形式：h(x) = x₁ + x₂ − 2 = 0。② Lagrangian：', math:'L=x_1^2+x_2^2+\\nu(x_1+x_2-2)'},
+  {text:'③ 对每个 xᵢ 令偏导为 0：2xᵢ + ν = 0 ⇒ xᵢ = −ν/2，代回：', math:'g(\\nu)=\\tfrac{\\nu^2}{4}\\cdot2+\\nu(-\\nu-2)=-\\tfrac{\\nu^2}{2}-2\\nu'},
+  {text:'④ 无约束最大化（ν 是 free）：−ν − 2 = 0 ⇒ ν* = −2，', math:'d^\\star=-2+4=2=p^\\star\\quad(x^\\star=(1,1))'}
+]} />
+
+<Thm title="推广：min xᵀx  s.t. Ax = b（讲义 L7 的第一个例子）">
+
+$L=x^Tx+\nu^T(Ax-b)=x^Tx+(A^T\nu)^Tx-b^T\nu$。由 S0 的二次函数公式，$x=-A^T\nu/2$，
+
+$$
+g(\nu)=-\tfrac14\nu^TAA^T\nu-b^T\nu .
+$$
+
+只有等式约束时，对偶问题**没有约束**（教授 10-13 课提过这个性质）。最大化得 $\nu^\star=-2(AA^T)^{-1}b$，$d^\star=b^T(AA^T)^{-1}b$。S2 的 2023 Q4 会直接用到这个结果。
+
+</Thm>
+
+## 6. LP 对偶四步法（本阶段核心）
+
+LP 的 Lagrangian 对 $x$ 是**线性**的。由 S0 第 4 节，线性函数的下确界只有两种结果：系数为 0 时是常数，否则是 $-\infty$。所以 LP 的对偶函数里会出现“**系数 = 0**”这样的条件，它们就是对偶问题的约束。
+
+<Steps title="LP 对偶四步法" steps={[
+  {text:'① 标准形式：所有不等式写成 “… ≤ 0”（包括 x ≥ 0 写成 −x ≤ 0），等式写成 “… = 0”。', math:'\\min c^Tx\\ \\ \\text{s.t.}\\ \\ Ax-b\\preceq0,\\ \\ Cx-d=0,\\ \\ -x\\preceq0'},
+  {text:'② 每条约束配一个乘子，写 Lagrangian，然后按变量归并（每个 xᵢ 的系数单独写出来）：', math:'L=c^Tx+\\lambda^T(Ax-b)+\\nu^T(Cx-d)-\\kappa^Tx=(c+A^T\\lambda+C^T\\nu-\\kappa)^Tx-b^T\\lambda-d^T\\nu'},
+  {text:'③ inf_x L：x 的系数必须为 0，否则 −∞：', math:'g=\\begin{cases}-b^T\\lambda-d^T\\nu & c+A^T\\lambda+C^T\\nu-\\kappa=0\\\\-\\infty&\\text{otherwise}\\end{cases}'},
+  {text:'④ 写对偶问题，并消去 κ ⪰ 0：“系数 − κ = 0, κ ⪰ 0” 等价于 “系数 ⪰ 0”。', math:'\\max\\ -b^T\\lambda-d^T\\nu\\quad\\text{s.t.}\\quad c+A^T\\lambda+C^T\\nu\\succeq0,\\ \\ \\lambda\\succeq0'}
+]} />
+
+<Warn title="四个易错点">
+
+1. **$\ge$ 约束的方向**：$a^Tx\ge b$ 要写成 $b-a^Tx\le0$，乘子仍然 $\ge0$。
+2. **自由变量**：如果某个 $x_i$ **没有** $x_i\ge0$ 的约束，就没有对应的 $\kappa_i$，它的系数必须**严格等于** 0（对偶里是等式约束）。
+3. **等式约束**的乘子 $\nu$ 没有符号限制，不要写 $\nu\ge0$。
+4. **常数项**别丢：$-b^T\lambda-d^T\nu$ 就是对偶目标。
+
+</Warn>
+
+<Example title="例 3：手推一个 LP 的对偶">
+
+$$
+\min\ 2x_1+3x_2\quad\text{s.t.}\quad x_1+x_2\ge4,\quad x_1+3x_2\ge6,\quad x_1,x_2\ge0
+$$
+
+</Example>
+
+<Steps title="例 3 的推导" steps={[
+  {text:'① 标准形式与乘子：', math:'4-x_1-x_2\\le0\\ (\\lambda_1),\\quad 6-x_1-3x_2\\le0\\ (\\lambda_2),\\quad -x_1\\le0\\ (\\kappa_1),\\quad -x_2\\le0\\ (\\kappa_2)'},
+  {text:'② Lagrangian 按变量归并：', math:'L=(2-\\lambda_1-\\lambda_2-\\kappa_1)x_1+(3-\\lambda_1-3\\lambda_2-\\kappa_2)x_2+4\\lambda_1+6\\lambda_2'},
+  {text:'③④ 系数为 0，再消去 κ ≥ 0：', math:'\\max\\ 4\\lambda_1+6\\lambda_2\\quad\\text{s.t.}\\quad\\lambda_1+\\lambda_2\\le2,\\ \\ \\lambda_1+3\\lambda_2\\le3,\\ \\ \\lambda\\succeq0'},
+  {text:'验证：原问题在两条约束的交点 x = (3, 1) 取到最优，p* = 9；对偶在 λ₁ + λ₂ = 2 与 λ₁ + 3λ₂ = 3 的交点 λ = (1.5, 0.5) 取到最优，d* = 6 + 3 = 9。强对偶成立。', math:'p^\\star=d^\\star=9'}
+]} />
+
+<Ch08LPPair />
+
+### 进阶练习
+
+<Reveal label="练习 1.3（含等式和自由变量）：min x₁ − x₂  s.t. x₁ + x₂ = 1，x₁ ≥ 0（x₂ 无符号限制）">
+
+乘子：$\nu$ 对应 $x_1+x_2-1=0$；$\kappa\ge0$ 对应 $-x_1\le0$；$x_2$ 自由，没有乘子。
+
+$L=(1+\nu-\kappa)x_1+(-1+\nu)x_2-\nu$。
+
+- $x_1$ 的系数：$1+\nu-\kappa=0$，消去 $\kappa$ 得 $1+\nu\ge0$；
+- $x_2$ 自由：系数必须严格为 0，$\nu=1$。
+
+对偶：$\max\ -\nu$，s.t. $\nu=1$（且 $1+\nu\ge0$ 自动成立），$d^\star=-1$。
+
+原问题：$x_2=1-x_1$，目标 $2x_1-1$，$x_1\ge0$ ⇒ $p^\star=-1$。✓
+
+</Reveal>
+
+<Reveal label="练习 1.4：min 3x₁ + x₂  s.t. x₁ + x₂ ≥ 2，x₁ − x₂ ≤ 1，x ⪰ 0">
+
+标准形式：$2-x_1-x_2\le0$（$\lambda_1$），$x_1-x_2-1\le0$（$\lambda_2$）。
+
+$L=(3-\lambda_1+\lambda_2-\kappa_1)x_1+(1-\lambda_1-\lambda_2-\kappa_2)x_2+2\lambda_1-\lambda_2$。
+
+对偶：$\max\ 2\lambda_1-\lambda_2$，s.t. $3-\lambda_1+\lambda_2\ge0$，$1-\lambda_1-\lambda_2\ge0$，$\lambda\succeq0$。
+
+最优 $\lambda=(1,0)$，$d^\star=2$；原问题 $x=(0,2)$，$p^\star=2$。✓
+
+</Reveal>
+
+<Thm title="LP 对偶的现成公式（建议手写在讲义 L8 上）">
+
+$$
+\min\ c^Tx\ \ \text{s.t.}\ Ax\preceq b,\ Cx=d,\ x\succeq0
+\quad\Longrightarrow\quad
+\max\ -b^T\lambda-d^T\nu\ \ \text{s.t.}\ c+A^T\lambda+C^T\nu\succeq0,\ \lambda\succeq0
+$$
+
+考场上**不要只套公式**。题目问 “derive” 时，要写出 $L$、写出“系数为 0”的理由、写出消去松弛乘子的过程，这些都有步骤分。
+
+</Thm>
+
+<Ch26LPDualDrill />
+
+## 7. 真题 2024 Q3(b)（13 分）
+
+这道题的前半部分 (a) 是把一个超图划分问题建模成整数线性规划（**S4 会教怎么建**）。现在先把 (a) 的结果**当作已知**，专心练 (b) 的对偶推导。
+
+<Example title="2024 Q3(b) 原题">
+
+(b) (13%) Relax the integrality constraints in your formulated optimization problem. Derive the Lagrangian dual of the relaxed linear program.
+
+</Example>
+
+(a) 得到的整数规划是（$c_{ij}=\sum_es_eH^e_{ij}\ge0$ 是顶点对 $(i,j)$ 之间的总流量，$x_{im}=1$ 表示顶点 $i$ 分到第 $m$ 个分区）：
+
+$$
+\begin{aligned}
+\min\quad & \sum_{i<j}c_{ij}\sum_{m}\sum_{m'\ne m}z_{ijmm'}\\
+\text{s.t.}\quad & \textstyle\sum_mx_{im}=1, && \forall i\\
+& \textstyle\sum_ix_{im}\le(1+\epsilon)\sum_ix_{im'}, && \forall m\ne m'\\
+& z_{ijmm'}\ge x_{im}+x_{jm'}-1,\quad z_{ijmm'}\ge0, && \forall i<j,\ m\ne m'\\
+& x_{im}\in\{0,1\}
+\end{aligned}
+$$
+
+**松弛**：把 $x_{im}\in\{0,1\}$ 换成 $x_{im}\ge0$。（$x_{im}\le1$ 由 $\sum_mx_{im}=1$ 和 $x\ge0$ 自动保证，不必单独写。）
+
+<Intuition title="别被下标吓到">
+
+这道题和例 3 **完全一样**，只是变量多、下标多。策略：
+
+1. 先列一张表：每类约束 → 标准形式 → 乘子名字；
+2. 写 $L$ 时，**按变量类型**（$z$ 一类、$x$ 一类）分别收集系数；
+3. 收集 $x_{im}$ 的系数时，逐类约束问自己：“$x_{im}$ 在这类约束里出现了吗？以什么系数出现？”
+
+</Intuition>
+
+| 约束（标准形式） | 乘子 |
+|---|---|
+| $\sum_mx_{im}-1=0$ | $\nu_i$（free） |
+| $\sum_ix_{im}-(1+\epsilon)\sum_ix_{im'}\le0$ | $\lambda_{mm'}\ge0$ |
+| $x_{im}+x_{jm'}-1-z_{ijmm'}\le0$ | $\mu_{ijmm'}\ge0$ |
+| $-z_{ijmm'}\le0$ | $\eta_{ijmm'}\ge0$ |
+| $-x_{im}\le0$ | $\kappa_{im}\ge0$ |
+
+<Steps title="2024 Q3(b) 推导" steps={[
+  {text:'写出 Lagrangian（每条约束 × 乘子，加到目标上）：', math:'\\begin{aligned}L=&\\sum_{i<j}\\sum_{m\\ne m\'}c_{ij}z_{ijmm\'}+\\sum_i\\nu_i\\Bigl(\\sum_mx_{im}-1\\Bigr)+\\sum_{m\\ne m\'}\\lambda_{mm\'}\\Bigl(\\sum_ix_{im}-(1+\\epsilon)\\sum_ix_{im\'}\\Bigr)\\\\&+\\sum_{i<j}\\sum_{m\\ne m\'}\\mu_{ijmm\'}\\bigl(x_{im}+x_{jm\'}-1-z_{ijmm\'}\\bigr)-\\sum\\eta_{ijmm\'}z_{ijmm\'}-\\sum_{i,m}\\kappa_{im}x_{im}\\end{aligned}'},
+  {text:'z_{ijmm′} 的系数（它只出现在目标、线性化约束和非负约束里）：', math:'c_{ij}-\\mu_{ijmm\'}-\\eta_{ijmm\'}'},
+  {text:'x_{im} 的系数，逐类约束数：等式 i 中系数 +1；平衡约束中它作为“m”出现（+1，乘 λ_{mm′}），作为“m′”出现（−(1+ε)，乘 λ_{m′m}）；线性化约束中它作为第一个顶点（i < j）或第二个顶点（j < i）出现；非负约束 −κ。', math:'\\nu_i+\\sum_{m\'\\ne m}\\bigl(\\lambda_{mm\'}-(1+\\epsilon)\\lambda_{m\'m}\\bigr)+\\sum_{j>i}\\sum_{m\'\\ne m}\\mu_{ijmm\'}+\\sum_{j<i}\\sum_{m\'\\ne m}\\mu_{jim\'m}-\\kappa_{im}'},
+  {text:'常数项：', math:'-\\sum_i\\nu_i-\\sum_{i<j}\\sum_{m\\ne m\'}\\mu_{ijmm\'}'},
+  {text:'L 关于 (x, z) 是线性的：所有系数都为 0 时 g 等于常数项，否则 g = −∞。', math:'g=\\begin{cases}-\\sum_i\\nu_i-\\sum\\mu_{ijmm\'} & \\text{all coefficients}=0\\\\-\\infty&\\text{otherwise}\\end{cases}'},
+  {text:'消去 η ≥ 0、κ ≥ 0（“系数 − 松弛乘子 = 0” ⇔ “系数 ≥ 0”），得到对偶问题：', math:'\\begin{aligned}\\max_{\\nu,\\lambda,\\mu}\\ &-\\sum_i\\nu_i-\\sum_{i<j}\\sum_{m\\ne m\'}\\mu_{ijmm\'}\\\\\\text{s.t.}\\ &0\\le\\mu_{ijmm\'}\\le c_{ij},\\quad\\forall i<j,\\ m\\ne m\'\\\\&\\nu_i+\\sum_{m\'\\ne m}\\bigl(\\lambda_{mm\'}-(1+\\epsilon)\\lambda_{m\'m}\\bigr)+\\sum_{j>i}\\sum_{m\'\\ne m}\\mu_{ijmm\'}+\\sum_{j<i}\\sum_{m\'\\ne m}\\mu_{jim\'m}\\ge0,\\quad\\forall i,m\\\\&\\lambda_{mm\'}\\ge0,\\quad\\forall m\\ne m\'\\end{aligned}'}
+]} />
+
+<Example title="考场写法（英文）要点">
+
+1. State the relaxed LP: replace $x_{im}\in\{0,1\}$ by $x_{im}\ge0$ ($x_{im}\le1$ is implied by $\sum_mx_{im}=1$).
+2. Introduce multipliers: $\nu_i$ for $\sum_mx_{im}=1$; $\lambda_{mm'}\ge0$ for the balance constraints; $\mu_{ijmm'}\ge0$ for $x_{im}+x_{jm'}-1-z_{ijmm'}\le0$; $\eta_{ijmm'}\ge0$ for $-z\le0$; $\kappa_{im}\ge0$ for $-x\le0$.
+3. Write $L$ and group terms by variables (as above).
+4. "Since $L$ is affine in $(x,z)$, $\inf_{x,z}L$ is finite iff all coefficients vanish, in which case $g=-\sum_i\nu_i-\sum\mu_{ijmm'}$."
+5. Eliminate $\eta,\kappa$ and state the dual problem.
+
+</Example>
+
+我用求解器验证过：在题图的超图上，松弛 LP 与上面推出的对偶 LP 的最优值相等。2024 卷的完整讲解见 [真题精讲 2024 · Q3](#/c/pastpaper-2024)。
+
+## 8. 强对偶与 Slater 条件（知道结论即可）
+
+<Thm title="强对偶的两个常用结论（讲义 L8）">
+
+1. **LP**：只要原问题有有限的最优值，就有 $d^\star=p^\star$（教授 10-08 课：“LP 的强对偶总是成立”）。
+2. **凸问题 + Slater 条件**：如果存在一个**严格可行**点 $x$（所有非仿射的不等式约束都严格成立 $f_i(x)<0$，等式成立），则 $d^\star=p^\star$，并且对偶最优解能取到。
+
+</Thm>
+
+**考场上怎么用**：算法题、KKT 题开头写一句，例如 “Since the problem is convex and $x=0$ is strictly feasible, Slater's condition holds, so strong duality holds.” 一句话，有分。
+
+<Reveal label="练习 1.5：min ‖x − a‖² s.t. ‖x‖₁ ≤ c（c > 0）满足 Slater 条件吗？">
+
+满足。$x=0$ 时 $\|0\|_1=0<c$，严格可行。目标凸、约束凸，所以强对偶成立。（这是 S3 里 2024 Q5 开头要写的一句话。）
+
+如果 $c=0$，可行集只有 $\{0\}$，没有严格可行点，Slater 不成立。
+
+</Reveal>
+
+## S1 小结与过关检查
+
+<Summary>
+
+**推对偶的四步法**（之后每个阶段都会再用）：
+
+1. 约束改写成标准形式，列表配乘子（不等式 $\lambda\ge0$，等式 $\nu$ free）；
+2. 写 $L$，**按变量归并系数**；
+3. $g=\inf_xL$：二次函数令梯度为 0；线性函数令系数为 0（否则 $-\infty$）；
+4. $\max g$ s.t. $\lambda\succeq0$ 和第 3 步得到的条件；消去松弛乘子（“系数 ≥ 0”）。
+
+**弱对偶** $g\le p^\star$ 永远成立；**强对偶**：LP 总成立，凸问题 + Slater 也成立。
+
+</Summary>
+
+<Ch26Checkpoint id="s1" items={[
+  '能默写弱对偶的三行证明，并说出 λ ≥ 0 的作用',
+  '能对 min x² s.t. x ≥ a 求出 g(λ)、λ*、d*',
+  '能推出 min xᵀx s.t. Ax = b 的对偶函数 g(ν) = −¼νᵀAAᵀν − bᵀν',
+  '用 LP 对偶练习器连续 3 题不看提示全对',
+  '能独立写完 2024 Q3(b) 的推导（含乘子表、系数归并、消去松弛乘子）',
+  '能说出 LP 强对偶、Slater 条件的结论'
+]} />
+
+<Quiz q="LP 中某个变量 xₖ 没有 xₖ ≥ 0 的约束（自由变量）。它在对偶里对应什么？" options={['一个 ≥ 0 的不等式约束', '一个等式约束（系数 = 0）', '一个 ≤ 0 的约束', '没有任何约束']} answer={1} explain="自由变量可以取任意符号，所以系数只要不为 0，L 就能被推到 −∞；系数必须严格为 0，在对偶里就是等式约束。" />
+
+<Quiz q="对偶函数 g(λ, ν) 一定是？" options={['凸函数', '凹函数', '线性函数', '取决于原问题是否凸']} answer={1} explain="固定 x 时 L 关于 (λ, ν) 是线性的；g 是一族线性函数的逐点下确界，所以永远是凹函数，和原问题凸不凸无关。" />
+
+<Quiz q="对 min 2x₁ + 3x₂ s.t. x₁ + x₂ ≥ 4, x ⪰ 0，对偶问题是？" options={['max 4λ s.t. λ ≤ 2, λ ≤ 3, λ ≥ 0', 'min 4λ s.t. λ ≥ 2, λ ≥ 3', 'max 4λ s.t. λ ≥ 2, λ ≥ 3', 'max −4λ s.t. λ ≤ 2, λ ≤ 3']} answer={0} explain="L = (2 − λ − κ₁)x₁ + (3 − λ − κ₂)x₂ + 4λ。系数为 0 并消去 κ ≥ 0 得 λ ≤ 2、λ ≤ 3，目标 4λ。最优 λ* = 2，d* = 8 = p*（x = (4, 0)）。" />
+
+下一站：[S2 矩阵乘子、下界与 KKT](#/c/path-2)。

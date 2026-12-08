@@ -1,0 +1,316 @@
+import { Ch02Intersection, Ch24SlabSet, Ch25Perspective, Ch03Conjugate, Ch24InfConv, Ch25LogConcave, Ch26Checkpoint } from '../widgets/lazy.jsx'
+
+**本阶段目标**：学会写**严谨的凸性证明**：证明集合凸 / 不凸、证明函数凸 / 凹、求共轭函数。学完能完成 **2024 Q1**（14 分）、**2023 Q1**（15 分）、**2024 Q2**（20 分）、**2023 Q2**（22 分）。
+
+**前置**：[S0](#/c/path-0) 的梯度、Hessian、半正定。和对偶无关。
+
+**用时**：约 1 天。上午集合（两道真题较容易，争取全拿）；下午函数（两道真题较难，掌握工具即可）。
+
+<Intuition title="这部分的策略">
+
+集合题套路固定，**必须拿满**。函数题每年形式不同（2024 是共轭，2023 是 log-concave），押不中具体题目，所以重点是**工具箱**：定义法、一阶 / 二阶条件、保凸运算、共轭定义。考场上遇到难的小问可以先跳过，最后再回来做。
+
+</Intuition>
+
+本阶段路线：
+
+1. 凸集：定义与证明三板斧
+2. 热身：四个集合的凸 / 不凸
+3. 真题 2024 Q1、2023 Q1
+4. 凸函数：定义与判定工具箱
+5. 热身：五个函数
+6. 共轭函数 + 真题 2024 Q2
+7. log-concave + 真题 2023 Q2
+
+## 1. 凸集：定义与证明三板斧
+
+<Def title="凸集 convex set（讲义 L2）">
+
+集合 $C$ 是凸的，如果对任意 $x,y\in C$ 和 $\theta\in[0,1]$，都有 $\theta x+(1-\theta)y\in C$。
+
+**大白话**：集合里任意两点之间的线段整个都在集合里。
+
+</Def>
+
+<Thm title="证明集合凸的三板斧">
+
+1. **定义法**：任取 $x,y\in C$、$\theta\in[0,1]$，验证 $\theta x+(1-\theta)y$ 满足所有条件。
+2. **写成已知凸集的交**：超平面 $\{a^Tx=b\}$、半空间 $\{a^Tx\le b\}$、范数球、多面体、PSD 锥、**凸函数的下水平集** $\{x\mid f(x)\le\alpha\}$。**任意多个**（包括无穷多个）凸集的交是凸集。
+3. **保凸运算的像 / 原像**：仿射映射 $Ax+b$、**透视函数** $P(x,t)=x/t$（$t>0$）、线性分式函数。
+
+**证明不凸**：找两个点在集合里，它们的中点不在集合里。
+
+</Thm>
+
+<Ch02Intersection />
+
+## 2. 热身
+
+<Reveal label="热身 5.1：{ x | ‖x − a‖₂ ≤ ‖x − b‖₂ }（离 a 比离 b 近的点）是凸集吗？">
+
+是。两边非负，可以平方：$\|x\|^2-2a^Tx+\|a\|^2\le\|x\|^2-2b^Tx+\|b\|^2$，$\|x\|^2$ 消掉，得
+
+$$
+2(b-a)^Tx\le\|b\|^2-\|a\|^2 ,
+$$
+
+这是一个**半空间**，凸。
+
+</Reveal>
+
+<Reveal label="热身 5.2：{ x ∈ R² | x₁x₂ ≥ 1, x ⪰ 0 } 凸吗？去掉 x ⪰ 0 呢？">
+
+**有 $x\succeq0$**：凸。在 $x\succ0$ 上，$x_1x_2\ge1\iff\log x_1+\log x_2\ge0$。$\log x_1+\log x_2$ 是凹函数，它的上水平集是凸集。
+
+**去掉 $x\succeq0$**：不凸。$(1,1)$ 和 $(-1,-1)$ 都满足 $x_1x_2=1\ge1$，中点 $(0,0)$ 不满足。
+
+</Reveal>
+
+<Reveal label="热身 5.3：{ x | xᵀAx ≤ 1 }。A ⪰ 0 时凸吗？A = diag(1, −1) 时呢？">
+
+$A\succeq0$：$x^TAx$ 是凸函数（Hessian $2A\succeq0$），它的下水平集是凸集。
+
+$A=\mathrm{diag}(1,-1)$：条件是 $x_1^2-x_2^2\le1$。$(2,2)$ 和 $(2,-2)$ 都满足（$0\le1$），中点 $(2,0)$ 不满足（$4>1$）。不凸。
+
+</Reveal>
+
+<Reveal label="热身 5.4（考过的概念题）：为什么凸包 conv S 是包含 S 的最小凸集？">
+
+设 $C$ 是任意包含 $S$ 的凸集。由凸集的定义（推广到多个点），$C$ 包含 $S$ 中点的**所有凸组合**，即 $\mathrm{conv}\,S\subseteq C$。又 $\mathrm{conv}\,S$ 本身是凸的、包含 $S$，所以它是最小的。
+
+教授（09-03 课）：“这曾经出现在早年的一次期末考试里……一定要弄明白。”
+
+</Reveal>
+
+## 3. 集合真题
+
+### 2024 Q1（14 分）
+
+<Example title="原题">
+
+Prove whether the set $\{c=(c_1,c_2,\dots,c_m)\in\mathbf R^m \mid g(2)=5,\ \|g(x)\|_\infty\le 10 \text{ for } a\le x\le b\}$, where $g(x)=c_1x+c_2x^2+\dots+c_mx^m$, $x\in\mathbf R$, is convex or not.
+
+</Example>
+
+**陷阱**：集合的变量是系数 $c$，不是 $x$。固定 $x$ 时，$g(x)=p(x)^Tc$，其中 $p(x)=(x,x^2,\dots,x^m)$ 是常数向量。
+
+<Steps title="2024 Q1" steps={[
+  {text:'g(2) = 5 即 p(2)ᵀc = 5：超平面，凸。', math:'H=\\{c\\mid p(2)^Tc=5\\}'},
+  {text:'对每个固定的 x ∈ [a,b]，|g(x)| ≤ 10 即 −10 ≤ p(x)ᵀc ≤ 10：两个半空间的交（slab），凸。', math:'S_x=\\{c\\mid -10\\le p(x)^Tc\\le10\\}'},
+  {text:'原集合 = H 与所有 S_x 的交。无穷多个凸集的交仍是凸集。', math:'C=H\\cap\\bigcap_{a\\le x\\le b}S_x\\ \\text{is convex}'}
+]} />
+
+<Ch24SlabSet />
+
+<Example title="考场写法（英文）">
+
+**The set is convex.** Let $p(x)=(x,x^2,\dots,x^m)^T$; for fixed $x$, $g(x)=p(x)^Tc$ is linear in $c$. Then $\{c\mid g(2)=5\}$ is a hyperplane, and for each $x\in[a,b]$, $\{c\mid |p(x)^Tc|\le10\}$ is the intersection of two halfspaces. The given set is the intersection of the hyperplane and these (infinitely many) convex sets, hence convex.
+
+</Example>
+
+### 2023 Q1（15 分）
+
+<Example title="原题">
+
+Prove that the set $\{\frac{\mathbf x}{t}\mid\sum_{i=1}^ne^{x_i}\le e^t,\ t>0\}$ where $\mathbf x=\{x_1,\dots,x_n\}\in\mathbf R^n$, $t\in\mathbf R$, is a convex set.
+
+</Example>
+
+**识别**：“$\{x/t\mid\dots\}$” 正是**透视函数**的像。
+
+<Steps title="2023 Q1" steps={[
+  {text:'记原像 C。log 递增，约束等价于 lse(x) − t ≤ 0：', math:'C=\\{(x,t)\\mid\\log\\textstyle\\sum_ie^{x_i}-t\\le0\\}\\cap\\{t>0\\}'},
+  {text:'log-sum-exp 是凸函数（讲义 L3），减去线性的 t 仍凸，它的下水平集凸；{t > 0} 是半空间。所以 C 凸。', math:'C\\ \\text{convex}'},
+  {text:'题目中的集合是 C 在透视函数 P(x,t) = x/t 下的像，凸集的透视像是凸集。', math:'S=P(C)\\ \\text{is convex}'}
+]} />
+
+<Ch25Perspective />
+
+<Example title="考场写法（英文）">
+
+Let $C=\{(x,t)\mid\sum_ie^{x_i}\le e^t,\ t>0\}=\{(x,t)\mid\log\sum_ie^{x_i}-t\le0\}\cap\{t>0\}$. Since log-sum-exp is convex, $\log\sum_ie^{x_i}-t$ is convex and its sublevel set is convex; $\{t>0\}$ is a halfspace. So $C$ is convex. The given set is $P(C)$ with the perspective function $P(x,t)=x/t$, $\mathbf{dom}\,P=\{t>0\}$, which preserves convexity. Hence the set is convex.
+
+</Example>
+
+## 4. 凸函数：判定工具箱
+
+<Def title="凸函数（讲义 L3）">
+
+$f$ 是凸的，如果 $\mathbf{dom}f$ 是凸集，且对任意 $x,y$ 和 $\theta\in[0,1]$：
+
+$$
+f(\theta x+(1-\theta)y)\le\theta f(x)+(1-\theta)f(y) .
+$$
+
+**大白话**：弦在函数图像上方。$-f$ 凸则 $f$ 凹。
+
+</Def>
+
+| 方法 | 内容 | 什么时候用 |
+|---|---|---|
+| 定义法 | 直接验证上面的不等式 | 函数由 inf / 拆分定义时（2024 Q2） |
+| 一阶条件 | $f(y)\ge f(x)+\nabla f(x)^T(y-x)$；一维时 ⇔ $f'$ 单调不减 | 只知道一阶可微（2023 Q2） |
+| 二阶条件 | $\nabla^2f(x)\succeq0$ | 二阶可微的具体函数 |
+| 保凸运算 | 非负加权和；仿射复合 $f(Ax+b)$；逐点 max / sup；复合规则；partial minimization $\inf_yf(x,y)$；透视 $tf(x/t)$ | 由已知凸函数“搭”出来的函数 |
+
+**常见凸函数清单**：$e^{ax}$；$x^p$（$p\ge1$，$x\ge0$）；$-\log x$；$x\log x$；任何范数；$\max_ix_i$；log-sum-exp；$x^TPx$（$P\succeq0$）；$x^2/y$（$y>0$）。
+
+## 5. 热身
+
+<Reveal label="热身 5.5：f(x) = ‖Ax − b‖₂² 凸">
+
+Hessian $=2A^TA\succeq0$（S0：$v^TA^TAv=\|Av\|^2\ge0$），二阶条件成立。或者：范数平方是凸的，复合仿射映射仍凸。
+
+</Reveal>
+
+<Reveal label="热身 5.6：f(x) = maxᵢ (aᵢᵀx + bᵢ) 凸">
+
+每个 $a_i^Tx+b_i$ 是仿射函数（凸），**逐点最大值**保凸。
+
+</Reveal>
+
+<Reveal label="热身 5.7：f(x, y) = x²/y（y > 0）凸">
+
+Hessian：$f_{xx}=2/y$，$f_{xy}=-2x/y^2$，$f_{yy}=2x^2/y^3$。
+
+$$
+\nabla^2f=\frac{2}{y^3}\begin{bmatrix}y^2&-xy\\-xy&x^2\end{bmatrix}=\frac{2}{y^3}\begin{bmatrix}y\\-x\end{bmatrix}\begin{bmatrix}y&-x\end{bmatrix}\succeq0
+$$
+
+（$y>0$ 时系数为正，$vv^T$ 总是半正定。）也可以看成 $x^2$ 的**透视** $y\cdot(x/y)^2$。
+
+</Reveal>
+
+<Reveal label="热身 5.8：f(x) = x³ 在 R 上凸吗？">
+
+不凸。$f''=6x$ 在 $x<0$ 时为负。反例：$x=-2$、$y=0$、$\theta=\tfrac12$：$f(-1)=-1>\tfrac12(-8)+\tfrac12\cdot0=-4$，弦在图像下方。
+
+</Reveal>
+
+## 6. 共轭函数 + 真题 2024 Q2
+
+<Def title="共轭函数（讲义 L3）">
+
+$$
+f^*(z)=\sup_{y\in\mathbf{dom}f}\bigl(z^Ty-f(y)\bigr)
+$$
+
+无论 $f$ 是否凸，$f^*$ 都是凸函数（一族仿射函数的 sup）。教授（10-06 课）：“会推导共轭，在推导 dual function 时很有用。”
+
+**求法**：固定 $z$，把 $z^Ty-f(y)$ 当作 $y$ 的函数求最大值（令导数为 0），代回。
+
+</Def>
+
+<Reveal label="练习 5.9：求 f(y) = ½yᵀQy（Q ≻ 0）和 f(y) = −log y 的共轭">
+
+- $\tfrac12y^TQy$：$z-Qy=0$ ⇒ $y=Q^{-1}z$，$f^*(z)=z^TQ^{-1}z-\tfrac12z^TQ^{-1}z=\tfrac12z^TQ^{-1}z$。
+- $-\log y$（$y>0$）：$\sup_y(zy+\log y)$。$z\ge0$ 时无界；$z<0$ 时令 $z+1/y=0$ ⇒ $y=-1/z$，$f^*(z)=-1-\log(-z)$（$z<0$）。
+
+</Reveal>
+
+<Ch03Conjugate />
+
+### 2024 Q2（20 分）
+
+<Example title="原题">
+
+Consider function $g(x)=\inf\{b_1f_1(y_1)+b_2f_2(y_2)+\dots+b_kf_k(y_k)\mid b_1y_1+b_2y_2+\dots+b_ky_k=x\}$, with $\mathbf{dom}\,g=\mathbf R^n$. Here $f_1,\dots,f_k$ are convex functions with $f_i:\mathbf R^n\to\mathbf R$, $y_i\in\mathbf R^n$, and $b_i>0$, $i=1,\dots,k$.
+
+(a) (11%) Prove whether $g$ is convex or not.
+
+(b) (9%) Show that $g^*=b_1f_1^*+b_2f_2^*+\dots+b_kf_k^*$.
+
+</Example>
+
+**读懂 $g$**：把 $x$ 拆成 $\sum b_iy_i$，每种拆法代价 $\sum b_if_i(y_i)$，$g(x)$ 是最便宜的拆法。
+
+<Steps title="(a) 定义法" steps={[
+  {text:'任取 x, x′，θ ∈ [0,1]，ε > 0。由 inf 的定义，存在 ε-最优的拆法：', math:'\\textstyle\\sum b_iy_i=x,\\ \\sum b_if_i(y_i)\\le g(x)+\\varepsilon;\\quad\\sum b_iy_i\'=x\',\\ \\sum b_if_i(y_i\')\\le g(x\')+\\varepsilon'},
+  {text:'把两种拆法做凸组合，ŷᵢ = θyᵢ + (1−θ)yᵢ′，它是 θx + (1−θ)x′ 的合法拆法：', math:'\\textstyle\\sum b_i\\hat y_i=\\theta x+(1-\\theta)x\''},
+  {text:'g 不超过这种拆法的代价；再用 fᵢ 凸、bᵢ > 0，以及第一步的不等式：', math:'\\textstyle g(\\theta x+(1-\\theta)x\')\\le\\sum b_if_i(\\hat y_i)\\le\\theta\\sum b_if_i(y_i)+(1-\\theta)\\sum b_if_i(y_i\')\\le\\theta g(x)+(1-\\theta)g(x\')+\\varepsilon'},
+  {text:'ε → 0，g 是凸函数。（另一种写法：Σ bᵢfᵢ(yᵢ) 关于 (x, y) 联合凸，约束集 Σ bᵢyᵢ = x 是仿射集，partial minimization 保凸。）', math:'g(\\theta x+(1-\\theta)x\')\\le\\theta g(x)+(1-\\theta)g(x\')'}
+]} />
+
+<Steps title="(b) 代入定义，合并 sup" steps={[
+  {text:'定义，并代入 g（−inf = sup(−·)）：', math:'\\textstyle g^*(z)=\\sup_x\\Bigl(z^Tx-g(x)\\Bigr)=\\sup_x\\sup_{\\sum b_iy_i=x}\\Bigl(z^Tx-\\sum b_if_i(y_i)\\Bigr)'},
+  {text:'两层 sup 合并成对 y₁,…,y_k 的自由 sup，并把 x 换成 Σ bᵢyᵢ：', math:'\\textstyle g^*(z)=\\sup_{y_1,\\dots,y_k}\\Bigl(\\sum_ib_iz^Ty_i-\\sum_ib_if_i(y_i)\\Bigr)'},
+  {text:'各 yᵢ 互不相干，sup 逐项拆开，bᵢ > 0 提出：', math:'\\textstyle g^*(z)=\\sum_ib_i\\sup_{y_i}\\bigl(z^Ty_i-f_i(y_i)\\bigr)=\\sum_ib_if_i^*(z)'}
+]} />
+
+<Ch24InfConv />
+
+完整的英文考场写法见 [真题精讲 2024 · Q2](#/c/pastpaper-2024)。
+
+## 7. log-concave + 真题 2023 Q2
+
+<Def title="log-concave（讲义 L3）">
+
+正函数 $f$ 是 log-concave，如果 $\log f$ 是凹函数。例子：$e^{ax}$、正态密度、正态 CDF。注意 $f$ 本身不必凹（$e^x$ 是凸的，但 $\log e^x=x$ 是线性的，所以 $e^x$ 是 log-concave）。
+
+</Def>
+
+<Thm title="一维：可微 h 凹 ⇔ h′ 单调不增（2023 Q2 的核心引理）">
+
+(⇒) 一阶条件写两次：$h(y)\le h(x)+h'(x)(y-x)$，$h(x)\le h(y)+h'(y)(x-y)$。相加得 $(h'(x)-h'(y))(y-x)\ge0$。
+
+(⇐) 中值定理：$h(y)-h(x)=h'(\xi)(y-x)$，$\xi$ 在 $x,y$ 之间。$y>x$ 时 $h'(\xi)\le h'(x)$；$y<x$ 时 $h'(\xi)\ge h'(x)$ 而 $y-x<0$。两种情况都得到 $h(y)\le h(x)+h'(x)(y-x)$。
+
+</Thm>
+
+### 2023 Q2（22 分）
+
+<Example title="原题">
+
+(a) Show that a continuously differentiable function $f:\mathbf R\to\mathbf R_{++}$ is log-concave if and only if $\frac{f'(x)}{f(x)}$ is a non-increasing function of $x$.
+
+(b) Let $f$ be a continuously differentiable probability density function on $\mathbf R$, and $F$ be the corresponding cumulative distribution function, i.e., $F(x)=\int_{-\infty}^xf(x)dx$. Show that $F$ is log-concave if and only if $f'(x)F(x)-f(x)^2$ is non-positive.
+
+(c) Use the results of (a) and (b) to show that if $f$ is continuously differentiable and log-concave, then $F$ is also log-concave. Hint: use result of (a) to obtain an inequality between $\frac{f'(x)}{f(x)}F(x)$ and $f(x)$.
+
+</Example>
+
+<Steps title="2023 Q2" steps={[
+  {text:'(a) f log-concave ⇔ h = log f 凹。h′ = f′/f（链式法则），由引理：', math:'f\\ \\text{log-concave}\\iff h\'=\\frac{f\'}{f}\\ \\text{non-increasing}'},
+  {text:'(b) F′ = f 连续，对 F 用 (a)：F log-concave ⇔ f/F 单调不增 ⇔ 导数 ≤ 0。商的求导，分母 F² > 0：', math:'\\Bigl(\\frac{f}{F}\\Bigr)\'=\\frac{f\'F-f^2}{F^2}\\le0\\iff f\'(x)F(x)-f(x)^2\\le0'},
+  {text:'(c) 由 (a)，f′/f 单调不增：对 u ≤ x，f′(u)/f(u) ≥ f′(x)/f(x)。乘以 f(u) > 0：', math:'f\'(u)\\ge\\frac{f\'(x)}{f(x)}f(u),\\qquad u\\le x'},
+  {text:'对 u 从 −∞ 到 x 积分。左边 = f(x)（密度在 −∞ 处趋于 0），右边 = (f′(x)/f(x))·F(x)：', math:'f(x)\\ge\\frac{f\'(x)}{f(x)}F(x)'},
+  {text:'乘以 f(x) > 0，由 (b) 得 F log-concave。', math:'f\'(x)F(x)-f(x)^2\\le0\\ \\Rightarrow\\ F\\ \\text{log-concave}'}
+]} />
+
+<Ch25LogConcave />
+
+<Warn title="2023 Q2 常见丢分点">
+
+- (a) 用了二阶导。题目只给了一阶连续可微，要用一阶条件或中值定理。
+- 乘除 $f(u)$、$F^2$ 时没说明它们为正，不等号方向就没有依据。
+- (c) 没说明 $\lim_{u\to-\infty}f(u)=0$。
+
+</Warn>
+
+完整的英文考场写法见 [真题精讲 2023 · Q2](#/c/pastpaper-2023)。
+
+## S5 小结与过关检查
+
+<Summary>
+
+- **集合**：找准变量 → 认出超平面 / 半空间 / 下水平集 / 透视像 → 引用“交 / 像保凸”。不凸：找两点和中点。
+- **函数**：定义法（inf 定义的函数用 ε-最优拆法）、一阶 / 二阶条件、保凸运算清单。
+- **共轭**：固定 $z$，对 $y$ 求 sup；嵌套 sup 合并，可分离时逐项拆开。
+- **log-concave**：$(\log f)'=f'/f$ 单调不增。
+
+</Summary>
+
+<Ch26Checkpoint id="s5" items={[
+  '能说出证明集合凸的三板斧，并会写“两点 + 中点”反例',
+  '独立写完 2024 Q1 和 2023 Q1（含英文写法）',
+  '能用二阶条件证明 x²/y 凸，并能举出 x³ 不凸的反例',
+  '能求 ½yᵀQy 和 −log y 的共轭',
+  '独立写完 2024 Q2(a)(b)',
+  '能证明“一维可微函数凹 ⇔ 导数单调不增”，并写完 2023 Q2'
+]} />
+
+<Quiz q="证明“集合 { c | pₓᵀc ≤ 1 对所有 x ∈ [0,1] }”凸，最直接的理由是？" options={['它是有限个半空间的交', '它是无穷多个半空间的交', '它是一个范数球', '它是透视函数的像']} answer={1} explain="对每个 x 都有一个半空间，x 取遍区间，所以是无穷多个半空间的交。任意多个凸集的交都是凸集。" />
+
+<Quiz q="e^x 是 log-concave 吗？" options={['是', '不是，因为 eˣ 是凸函数', '只在 x > 0 时是', '无法判断']} answer={0} explain="log eˣ = x 是线性函数，既凸又凹，所以 eˣ 是 log-concave（同时也是 log-convex）。函数本身凸不凸无关。" />
+
+下一站：[S6 补充考点与考前模拟](#/c/path-6)。

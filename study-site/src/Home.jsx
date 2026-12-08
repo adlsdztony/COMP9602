@@ -19,6 +19,7 @@ export default function Home({ done }) {
         <p>按讲义 L1–L18 与 22 节课堂录音整理。每个知识点配讲义原图、可拖动的交互图和自测题。默认你数学基础薄弱：遇到需要的数学，会先给你补。</p>
         <div className="hero-cta">
           <Link className="btn primary" to={`/c/${first.slug}`}>{Object.keys(done).some((k) => done[k]) ? '继续学习：' : '从这里开始：'}{first.title} →</Link>
+          <Link className="btn" to="/c/path-0">考前冲刺路线</Link>
           <Link className="btn" to="/c/cheatsheet">速查表</Link>
         </div>
       </section>

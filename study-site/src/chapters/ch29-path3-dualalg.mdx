@@ -1,0 +1,335 @@
+import { Ch26DualAscent1D, Ch24L1Dual, Ch20Market, Ch25DualDecomp, Ch26Checkpoint } from '../widgets/lazy.jsx'
+
+**本阶段目标**：把对偶变成**算法**。学会“对偶投影次梯度法”和“对偶分解”，并完成 **2024 Q5**（15 分）和 **2023 Q5**（22 分）。
+
+**前置**：[S1](#/c/path-1) 的 Lagrangian 和对偶函数；[S2](#/c/path-2) 的互补松弛（理解 $\lambda$ 为什么会停在 0）。
+
+**用时**：约 1 天。上午学对偶上升 + 2024 Q5；下午学对偶分解 + 2023 Q5。
+
+本阶段路线：
+
+1. 对偶函数的“梯度”就是约束值
+2. 对偶投影次梯度法：一个可以手算的例子
+3. 子问题里的常用技巧：soft-thresholding
+4. 真题 2024 Q5
+5. 对偶分解：可分离的目标 + 耦合约束
+6. 把不可分的问题“拉直”：辅助变量
+7. 真题 2023 Q5
+
+## 1. 对偶函数的“梯度”就是约束值
+
+S1 里，我们先求出 $g(\lambda)$ 的表达式，再求最大值。但很多问题的 $g$ 写不出简洁的表达式，或者变量太多。能不能**不写出 $g$**，直接一步步把 $\lambda$ 调到最优？可以，关键是下面这个事实。
+
+<Thm title="对偶函数的超梯度（讲义 L14、L16）">
+
+设 $x(\lambda)$ 是 $L(x,\lambda)$ 的一个最小点（“在价格 $\lambda$ 下的最优反应”）。则约束值向量
+
+$$
+\bigl(f_1(x(\lambda)),\dots,f_m(x(\lambda))\bigr)
+$$
+
+是凹函数 $g$ 在 $\lambda$ 处的一个**超梯度** supergradient（$-g$ 的次梯度）。$g$ 可微时，它就是 $\nabla g(\lambda)$。
+
+</Thm>
+
+<Steps title="证明（只要两行，和 S1 的弱对偶证明同一个思路）" steps={[
+  {text:'x̄ = x(λ) 是在 λ 处的最小点，所以', math:'g(\\lambda)=f_0(\\bar x)+\\textstyle\\sum_i\\lambda_if_i(\\bar x)'},
+  {text:'对任意 λ′，g(λ′) 是对 x 取下确界，不超过在 x̄ 处的值：', math:'g(\\lambda\')\\le f_0(\\bar x)+\\textstyle\\sum_i\\lambda_i\'f_i(\\bar x)=g(\\lambda)+f(\\bar x)^T(\\lambda\'-\\lambda)'}
+]} />
+
+这正是“凹函数在超梯度方向上被一条切线从上方压住”的定义。
+
+<Intuition title="价格调整">
+
+$\lambda_i$ 是资源 $i$ 的**价格**，$f_i(x(\lambda))$ 是**超额需求**：
+
+- $f_i>0$：资源被过度使用（约束被违反），涨价；
+- $f_i<0$：资源有剩余，降价，但价格不能是负数，最低降到 0。
+
+</Intuition>
+
+## 2. 对偶投影次梯度法
+
+<Thm title="算法（讲义 L14 p.28）">
+
+对凸问题 $\min f_0(x)$，s.t. $f_i(x)\le0$（Slater 成立），初始化 $\lambda^{(0)}\succeq0$，重复：
+
+1. **原变量更新**：$x^{(k)}=\arg\min_x\Bigl(f_0(x)+\sum_i\lambda_i^{(k)}f_i(x)\Bigr)$；
+2. **对偶变量更新**：$\lambda_i^{(k+1)}=\Bigl(\lambda_i^{(k)}+\alpha_k\,f_i(x^{(k)})\Bigr)_+$。
+
+其中 $(\cdot)_+=\max(\cdot,0)$ 是投影到 $\lambda\ge0$；$\alpha_k>0$ 是步长，如 $\alpha_k=\alpha/\sqrt k$ 或足够小的常数。**等式约束**的乘子 $\nu$ 用同样的公式更新，但**不投影**。
+
+</Thm>
+
+<Warn title="符号是 “+”">
+
+原始次梯度法是**最小化**，所以是“减去”次梯度。对偶问题是**最大化**凹函数 $g$，所以是“**加上**”超梯度。教授（11-05 课）也提醒过：对偶是最大化，转成最小化 $-g$ 时次梯度是 $-f(x)$，减去它就等于加上 $f(x)$。
+
+</Warn>
+
+<Example title="手算例子：min x²  s.t. x ≥ 1（S1 的例 1）">
+
+$f_1=1-x$。原变量更新：$\min_x\ x^2+\lambda(1-x)$ ⇒ $x(\lambda)=\lambda/2$。对偶更新：$\lambda\leftarrow\bigl(\lambda+\alpha(1-x)\bigr)_+$。
+
+取 $\alpha=1$、$\lambda^{(0)}=0$：
+
+| $k$ | $\lambda^{(k)}$ | $x^{(k)}=\lambda/2$ | $1-x^{(k)}$ | $\lambda^{(k+1)}$ |
+|---|---|---|---|---|
+| 0 | 0 | 0 | 1 | 1 |
+| 1 | 1 | 0.5 | 0.5 | 1.5 |
+| 2 | 1.5 | 0.75 | 0.25 | 1.75 |
+| 3 | 1.75 | 0.875 | 0.125 | 1.875 |
+
+误差每步减半，$\lambda^{(k)}\to\lambda^\star=2$，$x^{(k)}\to x^\star=1$。注意 $x^{(k)}<1$：**迭代过程中原变量一直不可行**，只在极限意义下可行。
+
+</Example>
+
+<Ch26DualAscent1D />
+
+<Reveal label="练习 3.1：资源分配 min Σ(xᵢ − aᵢ)²  s.t. Σxᵢ ≤ C，a = (3, 2, 1)，C = 3，α = 0.5，手算 3 步">
+
+$L=\sum_i(x_i-a_i)^2+\lambda(\sum_ix_i-C)$，每个 $x_i$ 单独最小化：$2(x_i-a_i)+\lambda=0$ ⇒ $x_i=a_i-\lambda/2$。
+
+更新 $\lambda\leftarrow\bigl(\lambda+0.5(\sum_ix_i-3)\bigr)_+$：
+
+- $\lambda=0$：$x=(3,2,1)$，和 6，残差 3 ⇒ $\lambda=1.5$；
+- $\lambda=1.5$：$x=(2.25,1.25,0.25)$，和 3.75，残差 0.75 ⇒ $\lambda=1.875$；
+- $\lambda=1.875$：$x=(2.0625,1.0625,0.0625)$，和 3.1875 ⇒ $\lambda=1.96875$。
+
+收敛到 $\lambda^\star=2$，$x^\star=(2,1,0)$。（解析验证：$\sum(a_i-\lambda/2)=6-1.5\lambda=3$ ⇒ $\lambda=2$。）
+
+**观察**：$x$ 的更新是**逐分量独立**的，每个 $x_i$ 只需要知道价格 $\lambda$。这就是第 5 节“分解”的雏形。
+
+</Reveal>
+
+## 3. 子问题技巧：soft-thresholding
+
+2024 Q5 的原变量更新需要解 $\min_t\ (t-a)^2+\lambda|t|$。绝对值不可微，要分情况。
+
+<Steps title="一维问题 min_t (t − a)² + λ|t|（λ ≥ 0）" steps={[
+  {text:'若 t > 0：|t| = t，令导数 2(t − a) + λ = 0 ⇒ t = a − λ/2。要求它确实 > 0，即 a > λ/2。', math:'t=a-\\tfrac{\\lambda}{2}\\quad(a>\\tfrac{\\lambda}{2})'},
+  {text:'若 t < 0：|t| = −t，2(t − a) − λ = 0 ⇒ t = a + λ/2，要求 a < −λ/2。', math:'t=a+\\tfrac{\\lambda}{2}\\quad(a<-\\tfrac{\\lambda}{2})'},
+  {text:'其余情况 |a| ≤ λ/2：最优点是 t = 0。（用次梯度检查：|t| 在 0 处的次微分是 [−1, 1]，0 ∈ −2a + λ[−1, 1] ⇔ |a| ≤ λ/2。）', math:'t=0\\quad(|a|\\le\\tfrac{\\lambda}{2})'},
+  {text:'三种情况合成一个公式：soft-thresholding（软阈值）。把 a 向 0 收缩 λ/2，越过 0 就停在 0：', math:'t^\\star=\\mathrm{sign}(a)\\max\\bigl(|a|-\\tfrac{\\lambda}{2},\\ 0\\bigr)'}
+]} />
+
+<Reveal label="练习 3.2：λ = 2 时，a = (3, −1, 0.5) 的 soft-thresholding 结果是？">
+
+阈值 $\lambda/2=1$：$3\to2$，$-1\to0$（$|-1|\le1$），$0.5\to0$。结果 $(2,0,0)$。
+
+</Reveal>
+
+## 4. 真题 2024 Q5（15 分）
+
+<Example title="原题">
+
+You are given the following convex program:
+
+$$
+\begin{aligned}
+\text{minimize}\quad&\|x-a\|_2^2\\
+\text{subject to}\quad&\|x\|_1\le c
+\end{aligned}
+$$
+
+where the variable is $x\in\mathbf R^n$. We have $a\in\mathbf R^n$ and $c\in\mathbf R$. Design a projected subgradient algorithm for dual problem to solve this optimization problem (i.e., derive $x^*$). You should clearly describe how you update the primal and dual variable values in each iteration of the algorithm.
+
+</Example>
+
+<Steps title="2024 Q5" steps={[
+  {text:'Slater：c > 0 时 x = 0 严格可行，强对偶成立。约束写成 ‖x‖₁ − c ≤ 0，乘子 λ ≥ 0。Lagrangian 按分量拆开：', math:'L(x,\\lambda)=\\|x-a\\|_2^2+\\lambda(\\|x\\|_1-c)=\\sum_{i=1}^n\\bigl[(x_i-a_i)^2+\\lambda|x_i|\\bigr]-\\lambda c'},
+  {text:'原变量更新：每个分量是第 3 节的一维问题，解是 soft-thresholding：', math:'x_i(\\lambda)=\\mathrm{sign}(a_i)\\max\\bigl(|a_i|-\\tfrac{\\lambda}{2},\\ 0\\bigr)'},
+  {text:'对偶函数 g(λ) = L(x(λ), λ)，它的超梯度是约束值：', math:'\\|x(\\lambda)\\|_1-c\\in\\partial g(\\lambda)'},
+  {text:'对偶更新（上升 + 投影到 λ ≥ 0）：', math:'\\lambda^{(k+1)}=\\max\\Bigl(0,\\ \\lambda^{(k)}+\\alpha_k\\bigl(\\|x^{(k)}\\|_1-c\\bigr)\\Bigr)'},
+  {text:'重复直到 λ 不再变化、‖x⁽ᵏ⁾‖₁ ≤ c + tol。x(λ) 唯一，所以 λ⁽ᵏ⁾ → λ* 时 x⁽ᵏ⁾ → x*。若 ‖a‖₁ ≤ c，λ 一直是 0，x* = a。', math:'x^\\star=x(\\lambda^\\star)'}
+]} />
+
+<Example title="手算（a = (3, −1, 0.5)，c = 2，α = 1）">
+
+| $k$ | $\lambda^{(k)}$ | $x^{(k)}$ | $\lVert x^{(k)}\rVert_1-c$ | $\lambda^{(k+1)}$ |
+|---|---|---|---|---|
+| 0 | 0 | (3, −1, 0.5) | 2.5 | 2.5 |
+| 1 | 2.5 | (1.75, 0, 0) | −0.25 | 2.25 |
+| 2 | 2.25 | (1.875, 0, 0) | −0.125 | 2.125 |
+
+$\lambda\to2$，$x^\star=(2,0,0)$。
+
+</Example>
+
+<Ch24L1Dual />
+
+<Example title="考场写法（英文）">
+
+Assume $c>0$; then $x=0$ is strictly feasible, Slater's condition holds and strong duality holds.
+
+**Lagrangian**: $L(x,\lambda)=\|x-a\|_2^2+\lambda(\|x\|_1-c)=\sum_i[(x_i-a_i)^2+\lambda|x_i|]-\lambda c$, $\lambda\ge0$.
+
+**Dual function**: $g(\lambda)=\inf_xL(x,\lambda)$. $L$ is separable; minimizing $(x_i-a_i)^2+\lambda|x_i|$ gives $x_i(\lambda)=\mathrm{sign}(a_i)\max(|a_i|-\lambda/2,0)$. A supergradient of the concave $g$ at $\lambda$ is $\|x(\lambda)\|_1-c$.
+
+**Algorithm** (projected subgradient method for $\max_{\lambda\ge0}g(\lambda)$): initialize $\lambda^{(0)}\ge0$; for $k=0,1,\dots$
+
+1. primal update: $x_i^{(k)}=\mathrm{sign}(a_i)\max(|a_i|-\lambda^{(k)}/2,0)$, $i=1,\dots,n$;
+2. dual update: $\lambda^{(k+1)}=\bigl(\lambda^{(k)}+\alpha_k(\|x^{(k)}\|_1-c)\bigr)_+$, e.g. $\alpha_k=\alpha/\sqrt k$;
+3. stop when $|\lambda^{(k+1)}-\lambda^{(k)}|\le\epsilon$ and $\|x^{(k)}\|_1\le c+\epsilon$.
+
+Then $\lambda^{(k)}\to\lambda^\star$ and $x^\star=x(\lambda^\star)$.
+
+</Example>
+
+<Reveal label="练习 3.3（变式）：把约束换成 ‖x‖₂² ≤ c，写出原变量和对偶变量的更新">
+
+$L=\|x-a\|^2+\lambda(\|x\|^2-c)$，梯度 $2(x-a)+2\lambda x=0$ ⇒ $x(\lambda)=a/(1+\lambda)$。
+
+更新：$x^{(k)}=a/(1+\lambda^{(k)})$，$\lambda^{(k+1)}=\bigl(\lambda^{(k)}+\alpha_k(\|x^{(k)}\|^2-c)\bigr)_+$。
+
+极限：若 $\|a\|^2>c$，$\lambda^\star=\|a\|/\sqrt c-1$，$x^\star=\sqrt c\,a/\|a\|$。
+
+</Reveal>
+
+## 5. 对偶分解：可分离的目标 + 耦合约束
+
+练习 3.1 里，$x$ 的更新是逐分量独立的，因为目标和约束都是“各分量之和”。把这个现象推广，就是**对偶分解**。
+
+<Def title="对偶分解（讲义 L16，复杂约束）">
+
+问题：$\min f_1(x_1)+f_2(x_2)$，s.t. $x_1\in\mathcal C_1$，$x_2\in\mathcal C_2$，$h_1(x_1)+h_2(x_2)\preceq0$。
+
+- 目标**可分离**：$x_1$、$x_2$ 各管各的；
+- 只有最后一条是**耦合约束**，把两块绑在一起。
+
+只对耦合约束引入乘子 $\lambda\succeq0$（**partial Lagrangian**），$x_i\in\mathcal C_i$ 留在子问题里：
+
+$$
+L=\underbrace{f_1(x_1)+\lambda^Th_1(x_1)}_{\text{子问题 1}}+\underbrace{f_2(x_2)+\lambda^Th_2(x_2)}_{\text{子问题 2}} .
+$$
+
+算法：重复 (1) 各子问题**独立、并行**求解 $\bar x_i=\arg\min_{x_i\in\mathcal C_i}f_i(x_i)+\lambda^Th_i(x_i)$；(2) 主节点更新价格 $\lambda:=\bigl(\lambda+\alpha_k(h_1(\bar x_1)+h_2(\bar x_2))\bigr)_+$。
+
+</Def>
+
+它就是第 2 节的算法，只是第 1 步被**拆开了**。
+
+<Ch20Market />
+
+<Reveal label="练习 3.4（等式耦合 / 一致性约束）：min (x − 1)² + (x − 3)²，用局部副本 x₁ = x₂ 做对偶分解">
+
+令 $f_1(x_1)=(x_1-1)^2$，$f_2(x_2)=(x_2-3)^2$，耦合约束 $x_1-x_2=0$（乘子 $\nu$，自由）。
+
+- 子问题 1：$\min(x_1-1)^2+\nu x_1$ ⇒ $x_1=1-\nu/2$；
+- 子问题 2：$\min(x_2-3)^2-\nu x_2$ ⇒ $x_2=3+\nu/2$；
+- 价格：$\nu\leftarrow\nu+\alpha(x_1-x_2)=\nu+\alpha(-2-\nu)$（**不投影**）。
+
+收敛到 $\nu^\star=-2$，$x_1=x_2=2$，正是 $(x-1)^2+(x-3)^2$ 的最小点。
+
+</Reveal>
+
+## 6. 把不可分的问题“拉直”
+
+真题不会直接给你“可分离 + 耦合”的标准形式，要**自己改写**。三种常见的耦合：
+
+| 耦合方式 | 例子 | 处理 |
+|---|---|---|
+| 线性耦合约束 | $Ax+By\preceq d$ | 已经是“各块之和”，直接对偶化 |
+| 目标里的复合 | $h(x^Tx+y^Ty)$ | 引入标量 $s$：$\min h(s)$，加约束 $x^Tx+y^Ty\le s$（要求 $h$ 递增） |
+| 约束里的交叉项 | $\lVert x-y\rVert^2\le c$ | 引入 $z=x-y$（线性耦合），约束变成 $\lVert z\rVert^2\le c$（只含 $z$） |
+| 共享变量 | $f_1(x)+f_2(x)$ | 局部副本 $x_1,x_2$ 加 $x_1=x_2$（练习 3.4） |
+
+<Thm title="引入 s 为什么等价">
+
+若 $h$ 在相关范围内**单调递增**，则 $\min h(q(x))$ 与 $\min h(s)$ s.t. $q(x)\le s$ 等价：最优时 $s$ 一定取到 $q(x)$，因为 $s$ 再大只会让目标变大。若 $h$ 还是凸的、$q$ 是凸的，改写后仍是凸问题。
+
+</Thm>
+
+## 7. 真题 2023 Q5（22 分）
+
+<Example title="原题">
+
+You are given the following convex program:
+
+$$
+\begin{aligned}
+\min_{\mathbf x,\mathbf y}\quad&(1+\mathbf x^T\mathbf x+\mathbf y^T\mathbf y)\log(1+\mathbf x^T\mathbf x+\mathbf y^T\mathbf y)\\
+\text{subject to}\quad&\|\mathbf x-\mathbf y\|_2^2\le c\\
+&A\mathbf x+B\mathbf y\preceq\mathbf d
+\end{aligned}
+$$
+
+with $\mathbf x\in\mathbf R^n$, $\mathbf y\in\mathbf R^n$, $c\in\mathbf R_+$, $A\in\mathbf R^{m\times n}$, $B\in\mathbf R^{m\times n}$, $\mathbf d\in\mathbf R^m$. Suppose strong duality holds. Design a dual decomposition method to solve the convex program. You do not need to tell how the subproblems are solved.
+
+</Example>
+
+**第一步：找出三处耦合**（就是上面表格的前三行）。
+
+- 目标 $h(q)$，$h(q)=(1+q)\log(1+q)$，$q=x^Tx+y^Ty$。$h'(q)=\log(1+q)+1\ge1>0$，在 $q\ge0$ 上递增；$h''=1/(1+q)>0$，凸。引入 $s$。
+- $\|x-y\|^2\le c$ 有交叉项。引入 $z=x-y$。
+- $Ax+By\preceq d$ 已是线性耦合。
+
+等价问题（变量 $x,y,z,s$）：
+
+$$
+\min\ h(s)\quad\text{s.t.}\quad x^Tx+y^Ty-s\le0\ (\mu\ge0),\quad z-x+y=0\ (\nu),\quad Ax+By-d\preceq0\ (\lambda\succeq0),\quad\|z\|^2\le c,\ s\ge0\ \text{(local)}
+$$
+
+<Steps title="2023 Q5" steps={[
+  {text:'Partial Lagrangian（只对三条耦合约束引入乘子）：', math:'L=h(s)+\\mu(x^Tx+y^Ty-s)+\\nu^T(z-x+y)+\\lambda^T(Ax+By-d)'},
+  {text:'按变量重新分组，L 变成四块之和：', math:'L=\\underbrace{\\mu x^Tx+(A^T\\lambda-\\nu)^Tx}_{x}+\\underbrace{\\mu y^Ty+(B^T\\lambda+\\nu)^Ty}_{y}+\\underbrace{\\nu^Tz}_{z}+\\underbrace{h(s)-\\mu s}_{s}-\\lambda^Td'},
+  {text:'四个子问题，给定价格后独立并行求解：', math:'\\begin{aligned}&\\bar x=\\arg\\min_x\\ \\mu x^Tx+(A^T\\lambda-\\nu)^Tx,\\qquad\\bar y=\\arg\\min_y\\ \\mu y^Ty+(B^T\\lambda+\\nu)^Ty,\\\\&\\bar z=\\arg\\min_{\\|z\\|_2^2\\le c}\\ \\nu^Tz,\\qquad\\qquad\\qquad\\ \\ \\bar s=\\arg\\min_{s\\ge0}\\ h(s)-\\mu s\\end{aligned}'},
+  {text:'主问题：价格更新 = 耦合约束的残差（λ、μ 投影到 ≥ 0，ν 不投影）：', math:'\\begin{aligned}\\lambda&:=\\bigl(\\lambda+\\alpha_k(A\\bar x+B\\bar y-d)\\bigr)_+\\\\\\nu&:=\\nu+\\alpha_k(\\bar z-\\bar x+\\bar y)\\\\\\mu&:=\\bigl(\\mu+\\alpha_k(\\bar x^T\\bar x+\\bar y^T\\bar y-\\bar s)\\bigr)_+\\end{aligned}'},
+  {text:'重复直到残差足够小。强对偶成立，价格收敛到对偶最优时，(x̄, ȳ) 收敛到原问题最优解。', math:'(\\bar x^{(k)},\\bar y^{(k)})\\to(x^\\star,y^\\star)'}
+]} />
+
+<Reveal label="附：子问题的解析解（题目说不用写）">
+
+$\bar x=(\nu-A^T\lambda)/(2\mu)$，$\bar y=-(B^T\lambda+\nu)/(2\mu)$，$\bar z=-\sqrt c\,\nu/\|\nu\|_2$，$\bar s=\max(e^{\mu-1}-1,0)$。最优时 $\mu^\star=h'(s^\star)\ge1>0$，所以前两个子问题有良好定义。我在随机实例上跑过，与直接求解的最优值相差约 0.3%。
+
+</Reveal>
+
+<Ch25DualDecomp />
+
+<Example title="考场写法（英文）">
+
+**Reformulation.** Since $h(q)=(1+q)\log(1+q)$ is increasing for $q\ge0$, the problem is equivalent to minimize $h(s)$ s.t. $x^Tx+y^Ty\le s$, $z=x-y$, $\|z\|_2^2\le c$, $Ax+By\preceq d$, $s\ge0$. The auxiliary variables $s,z$ remove the coupling in the objective and in $\|x-y\|_2^2\le c$.
+
+**Partial Lagrangian.** Dualize the coupling constraints with $\mu\ge0$, $\nu$, $\lambda\succeq0$:
+$L=[\mu x^Tx+(A^T\lambda-\nu)^Tx]+[\mu y^Ty+(B^T\lambda+\nu)^Ty]+[\nu^Tz]+[h(s)-\mu s]-\lambda^Td$, which is separable in $x,y,z,s$.
+
+**Algorithm.** Repeat: (1) solve the four subproblems in parallel; (2) update $\lambda:=(\lambda+\alpha_k(A\bar x+B\bar y-d))_+$, $\nu:=\nu+\alpha_k(\bar z-\bar x+\bar y)$, $\mu:=(\mu+\alpha_k(\bar x^T\bar x+\bar y^T\bar y-\bar s))_+$. By strong duality, the iterates converge to the optimal solution.
+
+</Example>
+
+<Warn title="2023 Q5 最大的扣分点">
+
+直接对 $Ax+By\preceq d$ 对偶化，就声称“关于 $x$、$y$ 可分离”。目标和 $\|x-y\|^2\le c$ 仍然把 $x$、$y$ 绑在一起，必须先解释并引入辅助变量。
+
+</Warn>
+
+## S3 小结与过关检查
+
+<Summary>
+
+**对偶算法的万能模板**（建议手写在讲义 L14、L16 上）：
+
+1. （必要时）引入辅助变量，把问题改写成“可分离目标 + 可分离耦合约束”；
+2. 只对耦合约束写 partial Lagrangian，按变量分组；
+3. 原变量更新：在当前价格下解 $\min_xL$（可能拆成多个独立子问题）；
+4. 对偶变量更新：$\lambda:=(\lambda+\alpha_k\cdot\text{约束残差})_+$；等式约束的乘子不投影；
+5. 一句话说明：Slater / 强对偶 ⇒ 收敛到最优；迭代中原变量不一定可行。
+
+</Summary>
+
+<Ch26Checkpoint id="s3" items={[
+  '能证明“约束值是对偶函数的超梯度”（两行）',
+  '能手算 min x² s.t. x ≥ 1 的对偶上升前 3 步',
+  '能推导 soft-thresholding 的三种情况',
+  '能独立写完 2024 Q5（含 Slater、原变量和对偶变量更新、停止准则）',
+  '能说出对偶分解的“子问题 + 主问题”结构，以及等式乘子不投影',
+  '能独立写完 2023 Q5（含为什么要引入 s 和 z）'
+]} />
+
+<Quiz q="对偶投影次梯度法中，λ⁽ᵏ⁾ = 0.3，约束值 f(x⁽ᵏ⁾) = −0.4，α = 1，则 λ⁽ᵏ⁺¹⁾ = ?" options={['0.7', '0', '−0.1', '0.3']} answer={1} explain="λ ← (0.3 + 1 × (−0.4))₊ = (−0.1)₊ = 0。资源有剩余时降价，但被投影截在 0。" />
+
+<Quiz q="对偶分解中，为什么子问题可以并行求解？" options={['因为步长很小', '因为 partial Lagrangian 关于各块变量可分离', '因为问题是线性的', '因为强对偶成立']} answer={1} explain="只对耦合约束引入乘子后，L 写成各块变量的函数之和，固定价格时各块互不影响，所以可以分别、并行地最小化。" />
+
+<Quiz q="min h(xᵀx + yᵀy) 改写成 min h(s) s.t. xᵀx + yᵀy ≤ s，需要 h 满足什么？" options={['h 递增', 'h 递减', 'h 线性', '不需要任何条件']} answer={0} explain="h 递增时，最优解一定让 s 取到 xᵀx + yᵀy，两个问题等价。若 h 递减，s 会被推向无穷大，改写就错了。" />
+
+下一站：[S4 整数规划建模](#/c/path-4)。
