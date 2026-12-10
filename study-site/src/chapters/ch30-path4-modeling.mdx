@@ -20,6 +20,7 @@ import { Ch06VertexCover, Ch24Hypergraph, Ch25Placement, Ch26Checkpoint } from '
 4. 真题 2024 Q3(a)：超图划分
 5. 真题 2023 Q3：任务放置 + 路由
 6. 变式练习
+7. 连续建模：minimax 与绝对值（作业三 Q1）
 
 ## 1. 建模三步走
 
@@ -262,6 +263,104 @@ $$
 
 </Reveal>
 
+## 7. 连续建模：minimax 与绝对值（作业三 Q1）
+
+前面都是整数规划。作业三 Q1 考的是另一种建模：变量连续，要求把文字描述写成**凸优化问题**，并**证明**它是凸的。这类题的评分点是“写清楚 + 每一步凸性都给依据”。
+
+<Def title="两个常用改写（约束模式库 7、8 的连续版）">
+
+- **绝对值**：$\lvert y\rvert\le t\iff -t\le y\le t$。
+- **min-max（上镜图 epigraph 技巧）**：$\min_x\max_jf_j(x)\iff\min_{x,t}\ t$ s.t. $f_j(x)\le t,\ \forall j$。
+
+两者合起来：$\min_x\max_j\lvert a_j^Tx-b_j\rvert$ 等价于 LP
+
+$$\min_{x,t}\ t\quad\text{s.t.}\quad -t\mathbf 1\preceq Ax-b\preceq t\mathbf 1 .$$
+
+</Def>
+
+### A3 Q1（30 分）：最坏情况配方设计
+
+> **Worst-case recipe design under ingredient caps.** 工厂混合 $n$ 种原料。配方是 $x\in\mathbb{R}^n$，$x_i$ 是第 $i$ 种原料的比例，满足
+>
+> $$
+> 0\le\ell_i\le x_i\le u_i\le 1\quad\text{and}\quad\sum_{i=1}^nx_i=1.
+> $$
+>
+> 实验室有一个质量极好的参考配方，但它某些原料的用量超过了工厂的上限 $u_i$。质量由 $m$ 项测量来检验：参考配方的测量值是 $b=(b_1,\dots,b_m)\in\mathbb{R}^m$；对其他配方 $x$，第 $j$ 项测量的预测值是 $a_j^Tx$，其中 $a_j\in\mathbb{R}^n$。令 $A\in\mathbb{R}^{m\times n}$ 的第 $j$ 行为 $a_j^T$。因为只要有一项测量不合格配方就会被拒收，工厂要最小化最大绝对偏差
+>
+> $$
+> \max_{1\le j\le m}\left|a_j^Tx-b_j\right| .
+> $$
+>
+> 各项测量的尺度可比。令
+>
+> $$
+> \mathcal{C}=\left\{x\in\mathbb{R}^n:\ \ell_i\le x_i\le u_i\ (i=1,\dots,n),\ \ \mathbf{1}^Tx=1\right\}.
+> $$
+>
+> 假设对所有 $i$ 有 $0\le\ell_i<u_i\le1$，且 $\sum_{i=1}^n\ell_i<1<\sum_{i=1}^nu_i$。
+
+> 把工厂的问题写成定义在 $\mathcal{C}$ 上的凸优化问题。证明 $\mathcal{C}$ 是凸的且非空，并证明目标函数是凸的。
+
+<Intuition title="用本阶段哪个工具">
+
+建模三步走：变量 $x$（配方比例）→ 约束（盒子 + 和为 1）→ 目标（最大绝对偏差）。然后两个证明都用 [S5](#/c/path-5) 的三板斧：集合是“半空间 ∩ 超平面”；函数是“仿射 → 绝对值 → 逐点最大”。非空性要**构造**一个点。
+
+</Intuition>
+
+<Reveal label="A3 Q1 完整解答">
+
+**第 1 步：写出优化问题**。（6 分）
+
+$$\begin{aligned}\min_{x\in\mathbf R^n}\quad&F(x)=\max_{1\le j\le m}\lvert a_j^Tx-b_j\rvert=\lVert Ax-b\rVert_\infty\\\text{s.t.}\quad&\ell_i\le x_i\le u_i,\quad i=1,\dots,n\\&\mathbf 1^Tx=1\end{aligned}$$
+
+即 $\min F(x)$ s.t. $x\in\mathcal C$。
+
+**第 2 步：$\mathcal C$ 是凸的**。（6 分）每个 $\{x\mid x_i\ge\ell_i\}$、$\{x\mid x_i\le u_i\}$ 是半空间，$\{x\mid\mathbf 1^Tx=1\}$ 是超平面，都是凸集。$\mathcal C$ 是它们（有限个）的交，所以是凸集（事实上是多面体）。
+
+**第 3 步：$\mathcal C$ 非空**。（8 分）构造
+
+$$\hat x=\ell+\theta(u-\ell),\qquad\theta=\frac{1-\sum_i\ell_i}{\sum_i(u_i-\ell_i)} .$$
+
+- 由假设 $\sum\ell_i\lt1$，分子 $\gt0$；由 $\sum u_i\gt1$，分子 $\lt\sum u_i-\sum\ell_i$ = 分母。所以 $0\lt\theta\lt1$。
+- 盒约束：$\hat x_i=(1-\theta)\ell_i+\theta u_i$ 是 $\ell_i$ 与 $u_i$ 的凸组合，所以 $\ell_i\le\hat x_i\le u_i$。
+- 等式：$\mathbf 1^T\hat x=\sum\ell_i+\theta\sum(u_i-\ell_i)=\sum\ell_i+1-\sum\ell_i=1$。
+
+所以 $\hat x\in\mathcal C$。
+
+**第 4 步：目标是凸的**。（10 分）逐层引用保凸运算：
+
+1. $x\mapsto a_j^Tx-b_j$ 是仿射函数；
+2. $\lvert\cdot\rvert$ 是凸函数（范数），凸函数与仿射映射复合仍凸，所以 $\lvert a_j^Tx-b_j\rvert$ 凸；
+3. 有限个凸函数的逐点最大仍凸，所以 $F$ 凸。
+
+（也可以一句话：$F(x)=\lVert Ax-b\rVert_\infty$ 是范数与仿射映射的复合。）
+
+**结论**：凸目标 + 凸可行集，是凸优化问题。用上面的 epigraph 技巧还能改写成 LP：$\min t$ s.t. $-t\le a_j^Tx-b_j\le t$，$x\in\mathcal C$。
+
+注意 $F$ **不可微**（绝对值和 max 都有尖点），所以 Q3 用次梯度法而不是梯度下降（见 [S3 第 8 节](#/c/path-3)）。
+
+</Reveal>
+
+<Warn title="A3 Q1 常见丢分点">
+
+- 只写“$\mathcal C$ 显然凸”，不说明是半空间与超平面的交。
+- 非空性只复述假设，没有给出**具体的点**并逐条验证。
+- 目标凸性只说“max 和绝对值都是凸的”，没有说明“与仿射映射复合”这一步。
+
+</Warn>
+
+<Reveal label="变式 4.10：min ∑ⱼ |aⱼᵀx − bⱼ|（总偏差）怎么写成 LP？">
+
+每一项引入一个 $t_j$：
+
+$$\min_{x,t}\ \mathbf 1^Tt\quad\text{s.t.}\quad -t_j\le a_j^Tx-b_j\le t_j,\ j=1,\dots,m,\quad x\in\mathcal C .$$
+
+和 minimax 的区别：minimax 只用**一个** $t$（所有偏差共享上界），$\ell_1$ 用 $m$ 个 $t_j$（每项各自的上界再求和）。
+
+</Reveal>
+
+
 ## S4 小结与过关检查
 
 <Summary>
@@ -278,7 +377,8 @@ $$
   '能不看答案写出背包、顶点覆盖、设施选址、装箱四个热身模型',
   '默写 2024 Q3(a) 两遍（含变量英文解释和 i < j 的理由）',
   '默写 2023 Q3 两遍（含流守恒右端 x_ik − x_i′k 的解释）',
-  '能写出变式 4.9 的 ILP 与 LP 松弛的对偶'
+  '能写出变式 4.9 的 ILP 与 LP 松弛的对偶',
+  '能把 min max |aⱼᵀx − bⱼ| 改写成 LP，并独立写完 A3 Q1（凸性 + 构造非空点）'
 ]} />
 
 <Quiz q="2023 Q3 中，为什么流守恒约束的右端是 x_ik − x_i′k 而不是常数？" options={['因为题目给了 F_jj = ∞', '因为源和汇所在的服务器由放置变量决定，事先不知道', '因为要让约束变成二次', '因为 y 是连续变量']} answer={1} explain="路径的起点是 t_i 所在的服务器，终点是 t_i′ 所在的服务器，这些都是变量。x_ik − x_i′k 在起点为 1、终点为 −1、其他为 0；两任务同处一台服务器时处处为 0。" />

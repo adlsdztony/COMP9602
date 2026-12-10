@@ -15,6 +15,7 @@ import { Ch26DualAscent1D, Ch24L1Dual, Ch20Market, Ch25DualDecomp, Ch26Checkpoin
 5. 对偶分解：可分离的目标 + 耦合约束
 6. 把不可分的问题“拉直”：辅助变量
 7. 真题 2023 Q5
+8. 原始投影次梯度法：作业三 Q2(c)、Q3
 
 ## 1. 对偶函数的“梯度”就是约束值
 
@@ -303,6 +304,136 @@ $L=[\mu x^Tx+(A^T\lambda-\nu)^Tx]+[\mu y^Ty+(B^T\lambda+\nu)^Ty]+[\nu^Tz]+[h(s)-
 
 </Warn>
 
+## 8. 原始投影次梯度法（作业三 Q2(c)、Q3）
+
+前面 7 节都是在**对偶**上做次梯度。作业三考的是另一半：直接在**原问题**上做投影次梯度（L14 p.19–22）。两者的更新式长得很像，考试时最容易混，所以放在一起对比。
+
+| | 原始投影次梯度（本节） | 对偶投影次梯度（第 2 节） |
+|---|---|---|
+| 求什么 | $\min f(x)$ s.t. $x\in C$ | $\max g(\lambda)$ s.t. $\lambda\succeq0$ |
+| 方向 | $-g^{(k)}$，$g^{(k)}\in\partial f(x^{(k)})$ | $+h^{(k)}$，$h^{(k)}=$ 约束值 |
+| 投影到 | 原可行集 $C$（可能很复杂） | 非负象限（取正部，非常简单） |
+| 迭代点 | 始终可行 | 原变量一般不可行 |
+| 需要记录 | best-so-far $f_{\rm best}^{(k)}$（不是下降法） | 同样不单调 |
+
+### 8.1 max 函数与绝对值的次梯度
+
+<Thm title="逐点最大的次梯度（L14 p.5）">
+
+$f(x)=\max_jf_j(x)$，$f_j$ 凸可微。在 $x$ 处取**任意一个达到最大值的**下标 $j$，则 $\nabla f_j(x)\in\partial f(x)$。
+
+特别地，$F(x)=\max_j\lvert a_j^Tx-b_j\rvert=\max_j\max\bigl(a_j^Tx-b_j,\ -(a_j^Tx-b_j)\bigr)$，所以
+
+$$g=\mathrm{sgn}(r_j)\,a_j\in\partial F(x),\qquad r=Ax-b,\quad j\ \text{使}\ \lvert r_j\rvert=F(x).$$
+
+</Thm>
+
+<Reveal label="为什么 sgn(r_j)·a_j 是次梯度？两行证明">
+
+设 $\lvert r_j\rvert=F(x)$，$s=\mathrm{sgn}(r_j)$，则 $F(x)=s\,(a_j^Tx-b_j)$。对任意 $y$：
+
+$$F(y)\ge\lvert a_j^Ty-b_j\rvert\ge s\,(a_j^Ty-b_j)=s\,(a_j^Tx-b_j)+s\,a_j^T(y-x)=F(x)+(s\,a_j)^T(y-x).$$
+
+这正是次梯度的定义 $F(y)\ge F(x)+g^T(y-x)$。若 $F(x)=0$，$x$ 已经是全局最小点，取 $g=0$ 即可。
+
+</Reveal>
+
+### 8.2 A3 Q2(c)（作业三）：投影的二分法
+
+> **(c)** 证明 $H$ 连续且单调不增，并证明
+>
+> $$
+> \tau_L=\min_{1\le i\le n}(v_i-u_i),\qquad \tau_U=\max_{1\le i\le n}(v_i-\ell_i) \tag{4}
+> $$
+>
+> 夹住 (3) 的一个解，即 $H(\tau_L)\ge1\ge H(\tau_U)$。给出一个在 $[\tau_L,\tau_U]$ 上求解投影问题 (1) 的二分法 <T zh="二分法">bisection</T>，当 $|H(\tau)-1|\le\varepsilon_{\text{proj}}$ 时停止，或在给定的最大迭代次数后停止。
+
+<Reveal label="A3 Q2(c) 完整解答">
+
+**第 1 步：$H$ 连续、单调不增**。对单个分量，$\tau\mapsto v_i-\tau$ 连续且递减，$t\mapsto\mathrm{clip}(t;\ell_i,u_i)$ 连续且单调不减，复合后连续且单调不增。$n$ 个这样的函数相加，仍然连续且单调不增。
+
+**第 2 步：端点。**
+
+- 在 $\tau_L=\min_i(v_i-u_i)$：对每个 $i$，$v_i-\tau_L\ge v_i-(v_i-u_i)=u_i$，被截到上界，所以 $H(\tau_L)=\sum_iu_i\gt1$。
+- 在 $\tau_U=\max_i(v_i-\ell_i)$：对每个 $i$，$v_i-\tau_U\le\ell_i$，被截到下界，所以 $H(\tau_U)=\sum_i\ell_i\lt1$。
+
+由介值定理，$[\tau_L,\tau_U]$ 内存在 $\tau$ 使 $H(\tau)=1$。
+
+**第 3 步：二分法。**
+
+```text
+input: v, l, u, eps_proj, max_iter
+lo = min_i(v_i - u_i);  hi = max_i(v_i - l_i)        # H(lo) >= 1 >= H(hi)
+for k = 1..max_iter:
+    tau = (lo + hi) / 2
+    h = sum_i clip(v_i - tau, l_i, u_i)
+    if |h - 1| <= eps_proj: break
+    if h > 1: lo = tau        # 总和太大 -> 需要更大的平移 tau
+    else:     hi = tau
+return z = clip(v - tau, l, u), tau
+```
+
+关键：$H$ **不增**，所以 $H(\tau)\gt1$ 时要**增大** $\tau$（移动左端点）。区间每步减半，迭代 $N$ 次后长度为 $(\tau_U-\tau_L)/2^N$。
+
+</Reveal>
+
+<Warn title="二分法易错点">
+
+- 更新方向写反（把 $H\gt1$ 时移右端点），会收敛到端点而不是根。
+- 停止判据是题目规定的 $\lvert H(\tau)-1\rvert\le\varepsilon_{\rm proj}$，同时要有最大迭代次数。
+- 返回 $z=\mathrm{clip}(v-\tau)$，它总在盒子里；$\mathbf 1^Tz$ 与 1 的误差由 $\varepsilon_{\rm proj}$ 控制。
+
+</Warn>
+
+### 8.3 A3 Q3（作业三）：投影次梯度法求最小最大偏差
+
+题目（Q1 的建模结果，见 [S4](#/c/path-4)）：
+
+$$\min_x\ F(x)=\max_{1\le j\le m}\lvert a_j^Tx-b_j\rvert\quad\text{s.t.}\quad x\in\mathcal C .$$
+
+要求：用 8.1 的次梯度（平局取**最小**下标），从 $x^{(0)}=P_{\mathcal C}(0)$ 出发，
+
+$$x^{(k+1)}=P_{\mathcal C}\bigl(x^{(k)}-\alpha_kg^{(k)}\bigr),\qquad \alpha_k=\frac{0.5\sqrt2}{G\sqrt{k+1}},\quad G=\max_j\lVert a_j\rVert_2,$$
+
+跑 $K=100$ 步，记录 $x_{\rm best}$、$F_{\rm best}$。$G=0$ 时直接返回 $x^{(0)}$；$F(x^{(k)})=0$ 时取 $g^{(k)}=0$。
+
+<Reveal label="A3 Q3 算法与结果">
+
+**算法**（每步 4 个动作）：
+
+1. 残差 $r=Ax^{(k)}-b$，$F=\max_j\lvert r_j\rvert$；取最小的 $j_k$ 使 $\lvert r_{j_k}\rvert=F$。
+2. $g^{(k)}=\mathrm{sgn}(r_{j_k})\,a_{j_k}$（$F=0$ 时 $g=0$）。
+3. $x^{(k+1)}=P_{\mathcal C}(x^{(k)}-\alpha_kg^{(k)})$，投影用 8.2 的二分法。
+4. 若 $F(x^{(k+1)})\lt F_{\rm best}$，更新 $x_{\rm best}$、$F_{\rm best}$。
+
+**步长**：$\alpha_k\propto1/\sqrt{k+1}$ 是“不可和、趋于 0”的递减步长（L14 p.11），保证 $F_{\rm best}^{(k)}\to F^\star$。
+
+**test 实例结果**（$n=5$，$m=20$，$u_i=0.3$，$K=100$，$\varepsilon_{\rm proj}=10^{-10}$，用 Python 独立复现）：
+
+| 量 | 值 |
+|---|---|
+| $x^{(0)}=P_{\mathcal C}(0)$ | $(0.2,0.2,0.2,0.2,0.2)$，$F=0.5487$ |
+| $x^{(K)}$ | $(0.3,\ 0.3,\ 0.0738,\ 0.2720,\ 0.0542)$，$F=0.3543$ |
+| $x_{\rm best}$（第 79 步） | $(0.3,\ 0.3,\ 0.0341,\ 0.3,\ 0.0659)$ |
+| $F_{\rm best}$ | $0.3467$ |
+| 参考：LP 精确最优值 | $0.34666$ |
+
+$x_{\rm best}$ 已经非常接近精确最优（LP 改写见 S4）。前两个分量贴在上限 0.3：参考配方 $x_{\rm ideal}=(0.5,0.5,0,0,0)$ 想多用这两种原料，但被上限挡住了。
+
+曲线特征：$F(x^{(k)})$ 上下波动（不是下降法），$F_{\rm best}^{(k)}$ 单调不增。
+
+</Reveal>
+
+<Warn title="A3 Q3 易错点">
+
+- 用梯度下降的思路“每步一定下降”：次梯度法**不是下降法**，必须记录 best-so-far。
+- 步长里是 $\sqrt{k+1}$，$k$ 从 0 开始。
+- 平局规则：`argmax` 返回第一个最大值的下标，正好是“最小下标”。
+- 不能在主求解器里调用通用优化器；LP 只用来独立核对。
+
+</Warn>
+
+
 ## S3 小结与过关检查
 
 <Summary>
@@ -323,7 +454,10 @@ $L=[\mu x^Tx+(A^T\lambda-\nu)^Tx]+[\mu y^Ty+(B^T\lambda+\nu)^Ty]+[\nu^Tz]+[h(s)-
   '能推导 soft-thresholding 的三种情况',
   '能独立写完 2024 Q5（含 Slater、原变量和对偶变量更新、停止准则）',
   '能说出对偶分解的“子问题 + 主问题”结构，以及等式乘子不投影',
-  '能独立写完 2023 Q5（含为什么要引入 s 和 z）'
+  '能独立写完 2023 Q5（含为什么要引入 s 和 z）',
+  '能说出原始投影次梯度与对偶投影次梯度的区别（方向、投影到哪里、可行性）',
+  '能证明 sgn(r_j)·a_j 是 max |a_jᵀx − b_j| 的次梯度',
+  '能写出 A3 Q2(c) 的二分法（端点、更新方向、停止准则）和 A3 Q3 的四步循环'
 ]} />
 
 <Quiz q="对偶投影次梯度法中，λ⁽ᵏ⁾ = 0.3，约束值 f(x⁽ᵏ⁾) = −0.4，α = 1，则 λ⁽ᵏ⁺¹⁾ = ?" options={['0.7', '0', '−0.1', '0.3']} answer={1} explain="λ ← (0.3 + 1 × (−0.4))₊ = (−0.1)₊ = 0。资源有剩余时降价，但被投影截在 0。" />

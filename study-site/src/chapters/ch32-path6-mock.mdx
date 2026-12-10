@@ -4,11 +4,11 @@ import { Ch21RhoResiduals, Ch11Newton1D, Ch13CentralPath, Ch06Robust, Ch26LPDual
 
 **前置**：S1–S5 全部过关。
 
-**用时**：约 1.5 天。
+**用时**：约 1 天（加入作业题后，S2、S5 各多了半天，所以 S6 压缩到 12-14 一天）。
 
-- 12-13 上午：补充考点（第 1 节）。
-- 12-13 下午：模拟卷 C，限时 2 小时，然后对答案、订正。
-- 12-14：在讲义上手写批注；重做错题；如果还有时间，做 [期末复习](#/c/final-review) 里的模拟卷 A / B。
+- 12-14 上午：补充考点（第 1 节），然后模拟卷 C，限时 2 小时。
+- 12-14 下午：对答案、订正；在讲义上手写批注。
+- 还有时间：做 [期末复习](#/c/final-review) 里的模拟卷 A / B。
 
 <Intuition title="为什么补充考点只讲到“会算一步”">
 
@@ -233,19 +233,19 @@ is convex. What does $S$ look like when $\theta=1$? Is $S$ still convex when $\t
 
 <Reveal label="C1 解答与评分点">
 
-**第 1 步：去掉根号。**两边都非负，平方不改变不等号（2 分）：
+**第 1 步：去掉根号**。两边都非负，平方不改变不等号（2 分）：
 
 $$\lVert x-a\rVert_2^2\le\theta^2\lVert x-b\rVert_2^2$$
 
-**第 2 步：展开整理。**$\lVert x-a\rVert^2=x^Tx-2a^Tx+a^Ta$，右边同理（4 分）：
+**第 2 步：展开整理**。$\lVert x-a\rVert^2=x^Tx-2a^Tx+a^Ta$，右边同理（4 分）：
 
 $$(1-\theta^2)\,x^Tx-2(a-\theta^2b)^Tx+\bigl(\lVert a\rVert_2^2-\theta^2\lVert b\rVert_2^2\bigr)\le0$$
 
-**第 3 步：认出下水平集。**记左边为 $q(x)$。它的 Hessian 是 $2(1-\theta^2)I$。因为 $0\le\theta\le1$，所以 $1-\theta^2\ge0$，Hessian 半正定，$q$ 是凸函数。$S=\{x\mid q(x)\le0\}$ 是凸函数的 0-下水平集，因此是凸集（5 分）。
+**第 3 步：认出下水平集**。记左边为 $q(x)$。它的 Hessian 是 $2(1-\theta^2)I$。因为 $0\le\theta\le1$，所以 $1-\theta^2\ge0$，Hessian 半正定，$q$ 是凸函数。$S=\{x\mid q(x)\le0\}$ 是凸函数的 0-下水平集，因此是凸集（5 分）。
 
-**第 4 步：θ = 1。**二次项消失，$S=\{x\mid 2(b-a)^Tx\le\lVert b\rVert_2^2-\lVert a\rVert_2^2\}$，是一个**半空间**（离 $a$ 不比离 $b$ 远的点），即 S5 热身 5.1（2 分）。
+**第 4 步：θ = 1**。二次项消失，$S=\{x\mid 2(b-a)^Tx\le\lVert b\rVert_2^2-\lVert a\rVert_2^2\}$，是一个**半空间**（离 $a$ 不比离 $b$ 远的点），即 S5 热身 5.1（2 分）。
 
-**第 5 步：θ > 1。**二次项系数 $1-\theta^2<0$，$q$ 是凹函数，$S$ 是一个球的**补集**，一般不凸（2 分）。
+**第 5 步：θ > 1**。二次项系数 $1-\theta^2<0$，$q$ 是凹函数，$S$ 是一个球的**补集**，一般不凸（2 分）。
 
 反例：$n=1$，$a=0$，$b=1$，$\theta=2$。条件 $\lvert x\rvert\le2\lvert x-1\rvert$ 的解集是 $x\le2/3$ 或 $x\ge2$。取 $x=0$ 和 $x=2$ 都在 $S$ 中，中点 $1$ 不在：$1\le0$ 不成立。
 
@@ -285,20 +285,20 @@ $$\frac2{t^3}\begin{pmatrix}t\\-x_i\end{pmatrix}\begin{pmatrix}t\\-x_i\end{pmatr
 
 所以每一项凸。凸函数的非负和仍是凸函数。
 
-**(b) 第 1 步：写定义，指示函数把定义域限制为 $x\succeq0$。**（3 分）
+**(b) 第 1 步：写定义，指示函数把定义域限制为 $x\succeq0$**。（3 分）
 
 $$f^*(y)=\sup_x\bigl(y^Tx-f(x)\bigr)=\sup_{x\succeq0}\Bigl(y^Tx-\frac12\lVert x\rVert_2^2\Bigr)$$
 
-**第 2 步：可分离，逐分量求 sup。**（3 分）
+**第 2 步：可分离，逐分量求 sup**。（3 分）
 
 $$f^*(y)=\sum_{i=1}^n\ \sup_{x_i\ge0}\Bigl(y_ix_i-\frac12x_i^2\Bigr)$$
 
-**第 3 步：一维问题。**$h(x_i)=y_ix_i-\frac12x_i^2$ 是凹二次函数，无约束最大点为 $x_i=y_i$（4 分）。
+**第 3 步：一维问题**。$h(x_i)=y_ix_i-\frac12x_i^2$ 是凹二次函数，无约束最大点为 $x_i=y_i$（4 分）。
 
 - 若 $y_i\ge0$：$x_i=y_i$ 可行，最大值为 $\frac12y_i^2$。
 - 若 $y_i<0$：$h$ 在 $[0,\infty)$ 上递减，在 $x_i=0$ 处取最大值 $0$。
 
-**第 4 步：合并。**（2 分）
+**第 4 步：合并**。（2 分）
 
 $$f^*(y)=\frac12\sum_{i=1}^n\bigl(\max(y_i,0)\bigr)^2=\frac12\lVert(y)_+\rVert_2^2,\qquad\operatorname{dom}f^*=\mathbf R^n$$
 
@@ -322,16 +322,16 @@ There are $N$ customers and $M$ candidate facility sites. Customer $i$ has deman
 
 <Reveal label="C3 解答与评分点">
 
-**(a) 第 1 步：定义变量。**（2 分）
+**(a) 第 1 步：定义变量**。（2 分）
 
 - $x_{ij}\in\{0,1\}$：$x_{ij}=1$ 表示顾客 $i$ 由设施 $j$ 服务。
 - $y_j\in\{0,1\}$：$y_j=1$ 表示开设施 $j$。
 
-**第 2 步：目标函数。**服务成本 = 单位成本 × 需求，加上开设成本（2 分）：
+**第 2 步：目标函数**。服务成本 = 单位成本 × 需求，加上开设成本（2 分）：
 
 $$\min\ \sum_{i=1}^N\sum_{j=1}^M l_{ij}d_i\,x_{ij}+\sum_{j=1}^M f_jy_j$$
 
-**第 3 步：约束。**（6 分）
+**第 3 步：约束**。（6 分）
 
 $$\begin{aligned}&\sum_{j=1}^M x_{ij}=1,&&i=1,\dots,N&&\text{（每个顾客恰好一个设施）}\\&\sum_{i=1}^N d_ix_{ij}\le K_jy_j,&&j=1,\dots,M&&\text{（容量；未开的设施不能服务）}\\&x_{ij}\le y_j,&&\forall i,j&&\text{（加强约束，见下）}\\&x_{ij},y_j\in\{0,1\}\end{aligned}$$
 
@@ -339,13 +339,13 @@ $$\begin{aligned}&\sum_{j=1}^M x_{ij}=1,&&i=1,\dots,N&&\text{（每个顾客恰�
 
 $x_{ij}\le y_j$ 在整数解里是多余的，因为容量约束已经保证了这一点。但它能让 LP 松弛**更紧**（下界更好），属于加分项。不写也对。
 
-**(b) LP 松弛。**把 $\{0,1\}$ 换成区间（4 分）：
+**(b) LP 松弛**。把 $\{0,1\}$ 换成区间（4 分）：
 
 $$x_{ij}\ge0,\qquad 0\le y_j\le1$$
 
 $x_{ij}\le1$ 不必写，由 $\sum_jx_{ij}=1$ 和 $x\ge0$ 已经蕴含。
 
-**(c) 第 1 步：给每组约束配乘子。**（2 分）
+**(c) 第 1 步：给每组约束配乘子**。（2 分）
 
 | 约束 | 乘子 | 符号 |
 |---|---|---|
@@ -356,13 +356,13 @@ $x_{ij}\le1$ 不必写，由 $\sum_jx_{ij}=1$ 和 $x\ge0$ 已经蕴含。
 
 $x\ge0$、$y\ge0$ 保留为定义域，不对偶化（S1 的 LP 四步法）。
 
-**第 2 步：写 Lagrangian，按变量合并系数。**（2 分）
+**第 2 步：写 Lagrangian，按变量合并系数**。（2 分）
 
 $$L=\sum_i\nu_i-\sum_j\rho_j+\sum_{i,j}\bigl(l_{ij}d_i-\nu_i+\lambda_jd_i+\mu_{ij}\bigr)x_{ij}+\sum_j\Bigl(f_j-\lambda_jK_j-\sum_i\mu_{ij}+\rho_j\Bigr)y_j$$
 
-**第 3 步：对 $x\ge0$、$y\ge0$ 取 inf。**线性函数在非负象限上的 inf：系数全 $\ge0$ 时为 0，否则为 $-\infty$（2 分）。
+**第 3 步：对 $x\ge0$、$y\ge0$ 取 inf**。线性函数在非负象限上的 inf：系数全 $\ge0$ 时为 0，否则为 $-\infty$（2 分）。
 
-**第 4 步：写出对偶。**（2 分）
+**第 4 步：写出对偶**。（2 分）
 
 $$\begin{aligned}\max_{\nu,\lambda,\mu,\rho}\quad&\sum_{i=1}^N\nu_i-\sum_{j=1}^M\rho_j\\\text{s.t.}\quad&\nu_i\le(l_{ij}+\lambda_j)d_i+\mu_{ij},&&\forall i,j\\&\lambda_jK_j+\sum_{i=1}^N\mu_{ij}\le f_j+\rho_j,&&\forall j\\&\lambda\succeq0,\ \mu\succeq0,\ \rho\succeq0\end{aligned}$$
 
@@ -402,38 +402,38 @@ where $A\in\mathbf R^{m\times n}$, $b\in\mathbf R^m$.
 
 <Reveal label="C4 解答与评分点">
 
-**(a) 第 1 步：Lagrangian。**（2 分）
+**(a) 第 1 步：Lagrangian**。（2 分）
 
 $$L(x,\lambda)=\frac12\lVert x\rVert_2^2+\lambda^T(Ax-b),\qquad\lambda\succeq0$$
 
-**第 2 步：对 $x$ 求 inf。**$L$ 是 $x$ 的严格凸二次函数，令梯度为 0（3 分）：
+**第 2 步：对 $x$ 求 inf**。$L$ 是 $x$ 的严格凸二次函数，令梯度为 0（3 分）：
 
 $$\nabla_xL=x+A^T\lambda=0\ \Rightarrow\ x=-A^T\lambda$$
 
-**第 3 步：代回。**（2 分）
+**第 3 步：代回**。（2 分）
 
 $$g(\lambda)=\frac12\lVert A^T\lambda\rVert_2^2-\lVert A^T\lambda\rVert_2^2-b^T\lambda=-\frac12\lVert A^T\lambda\rVert_2^2-b^T\lambda$$
 
 也可以直接套 S0 的公式：$\inf_x(\frac12\lVert x\rVert^2+v^Tx)=-\frac12\lVert v\rVert^2$，其中 $v=A^T\lambda$。
 
-**第 4 步：对偶问题。**（1 分）
+**第 4 步：对偶问题**。（1 分）
 
 $$\max_\lambda\ -\frac12\lVert A^T\lambda\rVert_2^2-b^T\lambda\quad\text{s.t.}\quad\lambda\succeq0$$
 
 **(b)** 强对偶成立（4 分）。目标凸，约束全部是**仿射**的。对仿射不等式约束，Slater 条件只需要可行（不需要严格可行），题目已假设可行，所以 $p^\star=d^\star$。
 
-**(c) KKT。**（4 分，每条 1 分）
+**(c) KKT**。（4 分，每条 1 分）
 
 - 原始可行：$Ax^\star\preceq b$
 - 对偶可行：$\lambda^\star\succeq0$
 - 互补松弛：$\lambda_i^\star(a_i^Tx^\star-b_i)=0$，对所有 $i$
 - 驻点：$x^\star+A^T\lambda^\star=0$
 
-**(d) 第 1 步：猜有效集。**$x=0$ 不可行（$0\le-2$ 不成立），所以约束必须是 active：$x_1+x_2=-2$，$\lambda>0$（1 分）。
+**(d) 第 1 步：猜有效集**。$x=0$ 不可行（$0\le-2$ 不成立），所以约束必须是 active：$x_1+x_2=-2$，$\lambda>0$（1 分）。
 
-**第 2 步：联立。**驻点给出 $x=-\lambda(1,1)$。代入 $x_1+x_2=-2$：$-2\lambda=-2$，所以 $\lambda^\star=1$，$x^\star=(-1,-1)$。$\lambda^\star=1\ge0$，KKT 全部满足（2 分）。
+**第 2 步：联立**。驻点给出 $x=-\lambda(1,1)$。代入 $x_1+x_2=-2$：$-2\lambda=-2$，所以 $\lambda^\star=1$，$x^\star=(-1,-1)$。$\lambda^\star=1\ge0$，KKT 全部满足（2 分）。
 
-**第 3 步：验证。**（2 分）
+**第 3 步：验证**。（2 分）
 
 - $p^\star=\frac12(1+1)=1$。
 - $g(\lambda)=-\frac12\cdot2\lambda^2+2\lambda=-\lambda^2+2\lambda$，在 $\lambda=1$ 处取最大值 $d^\star=1$。
@@ -462,33 +462,33 @@ $$\min_x\ \lVert x-a\rVert_2^2\quad\text{s.t.}\quad\mathbf 1^Tx=1,\ x\succeq0.$$
 
 <Reveal label="C5 解答与评分点">
 
-**(a) 第 1 步：部分 Lagrangian。**（2 分）
+**(a) 第 1 步：部分 Lagrangian**。（2 分）
 
 $$L(x,\nu)=\lVert x-a\rVert_2^2+\nu(\mathbf 1^Tx-1)=\sum_{i=1}^n\bigl((x_i-a_i)^2+\nu x_i\bigr)-\nu,\qquad x\succeq0$$
 
-**第 2 步：可分离，逐分量最小化。**（3 分）
+**第 2 步：可分离，逐分量最小化**。（3 分）
 
 $$\min_{x_i\ge0}\ (x_i-a_i)^2+\nu x_i$$
 
 一维凸二次函数，无约束最小点：$2(x_i-a_i)+\nu=0$，即 $x_i=a_i-\nu/2$。
 
-**第 3 步：加上 $x_i\ge0$。**凸二次函数在 $[0,\infty)$ 上的最小点是无约束最小点投影到 $[0,\infty)$（3 分）：
+**第 3 步：加上 $x_i\ge0$**。凸二次函数在 $[0,\infty)$ 上的最小点是无约束最小点投影到 $[0,\infty)$（3 分）：
 
 $$x_i(\nu)=\max\Bigl(0,\ a_i-\frac\nu2\Bigr)$$
 
-**(b) 第 1 步：超梯度。**由 S3：$g(\nu)=L(x(\nu),\nu)$ 的超梯度就是该点的**约束值**（2 分）：
+**(b) 第 1 步：超梯度**。由 S3：$g(\nu)=L(x(\nu),\nu)$ 的超梯度就是该点的**约束值**（2 分）：
 
 $$\mathbf 1^Tx(\nu)-1\in\partial g(\nu)$$
 
-**第 2 步：更新式。**（2 分）
+**第 2 步：更新式**。（2 分）
 
 $$x^k=x(\nu^k),\qquad\nu^{k+1}=\nu^k+\alpha\bigl(\mathbf 1^Tx^k-1\bigr)$$
 
-**第 3 步：不需要投影。**$\nu$ 是**等式**约束的乘子，在 $\mathbf R$ 上自由取值。只有不等式乘子 $\lambda\succeq0$ 才需要 $[\cdot]_+$ 投影（2 分）。
+**第 3 步：不需要投影**。$\nu$ 是**等式**约束的乘子，在 $\mathbf R$ 上自由取值。只有不等式乘子 $\lambda\succeq0$ 才需要 $[\cdot]_+$ 投影（2 分）。
 
 直观理解：$\nu$ 是“价格”。分配总量 $\mathbf 1^Tx>1$ 时提价（$\nu$ 增大，$x$ 缩小）；总量 $<1$ 时降价。
 
-**(c) 逐步计算。**（每行 2 分，共 6 分）
+**(c) 逐步计算**。（每行 2 分，共 6 分）
 
 | $k$ | $\nu^k$ | $x(\nu^k)$ | $\mathbf 1^Tx-1$ | $\nu^{k+1}$ |
 |---|---|---|---|---|
@@ -498,7 +498,7 @@ $$x^k=x(\nu^k),\qquad\nu^{k+1}=\nu^k+\alpha\bigl(\mathbf 1^Tx^k-1\bigr)$$
 
 第三个分量始终是 $\max(0,-0.2-\nu/2)=0$。
 
-**极限。**（2 分）只要前两个分量为正，$\mathbf 1^Tx-1=0.4-\nu$，所以 $\nu^{k+1}=\nu^k+0.5(0.4-\nu^k)$：误差每步减半，$\nu^k\to\nu^\star=0.4$。
+**极限**。（2 分）只要前两个分量为正，$\mathbf 1^Tx-1=0.4-\nu$，所以 $\nu^{k+1}=\nu^k+0.5(0.4-\nu^k)$：误差每步减半，$\nu^k\to\nu^\star=0.4$。
 
 $$x^\star=x(0.4)=(0.6,\ 0.4,\ 0),\qquad\mathbf 1^Tx^\star=1\ ✓$$
 
@@ -551,15 +551,15 @@ $$x^\star=x(0.4)=(0.6,\ 0.4,\ 0),\qquad\mathbf 1^Tx^\star=1\ ✓$$
 | L7–L8 Duality | LP 四步法；$\inf_x(\frac12\lVert x\rVert^2+v^Tx)=-\frac12\lVert v\rVert^2$；线性函数 inf 的规则；LMI 乘子 $Z\succeq0$ 与 $\operatorname{tr}(ZX)\le0$ |
 | L9 KKT | KKT 四条；有效集猜法流程；注水公式 |
 | L11–L13 | Newton 步、$\lambda^2$；barrier 子问题、$\lambda_i=1/(-tf_i)$、间隙 $m/t$ |
-| L14–L16 | 超梯度 = 约束值；投影只对 $\lambda$；对偶分解“价格”框架；soft-thresholding |
+| L14–L16 | 超梯度 = 约束值；投影只对 $\lambda$；对偶分解“价格”框架；soft-thresholding；max 函数次梯度 $\mathrm{sgn}(r_j)a_j$；盒子 ∩ 单纯形投影 $\mathrm{clip}(v-\tau)$ + 二分法（A3） |
 | L17 ADMM | scaled form 三步更新；lasso 的 $x$、$z$ 更新式 |
 
 ### 4.3 最后两天
 
 | 日期 | 安排 |
 |---|---|
-| 12-13 日 | 上午第 1 节补充考点；下午模拟卷 C 限时 + 订正 |
-| 12-14 一 | 上午：按 4.2 批注讲义；下午：重做 S1–S5 所有过关检查里没打勾的项，再做一遍两份真题的 Q4、Q5（对偶链） |
+| 12-13 日 | 收尾 S5（凸性证明 + A1 作业题）；晚上快速重做 ★ 作业题：A2 Q3、A2 Q5、A3 Q1、A3 Q2 |
+| 12-14 一 | 上午：第 1 节补充考点 + 模拟卷 C 限时；下午：订正、按 4.2 批注讲义、补 S1–S5 过关检查里没打勾的项 |
 | 12-15 二（考试当天）早上 | 只看自己的批注和本章 4.1 的拿分纪律，不再做新题 |
 
 ## S6 小结与最终过关检查
@@ -579,7 +579,7 @@ $$x^\star=x(0.4)=(0.6,\ 0.4,\ 0),\qquad\mathbf 1^Tx^\star=1\ ✓$$
   '能把椭球不确定性下的鲁棒线性约束写成 SOC 约束',
   '限时完成模拟卷 C，自评 ≥ 70 分',
   '讲义批注完成（按 4.2 的表）',
-  'S0–S5 的过关检查全部打勾'
+  'S0–S5 的过关检查全部打勾（含作业题）'
 ]} />
 
 <Quiz q="对偶次梯度法中，什么时候需要把乘子投影到非负？" options={['总是需要', '只有不等式约束的乘子 λ 需要；等式约束的乘子 ν 不需要', '只有等式约束的乘子需要', '从不需要']} answer={1} explain="λ 必须 ⪰ 0，所以更新后取 [·]₊；ν 在 R 上自由，直接加步长乘以约束值即可（见 C5）。" />

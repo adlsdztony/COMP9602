@@ -16,11 +16,12 @@ import { Ch02Intersection, Ch24SlabSet, Ch25Perspective, Ch03Conjugate, Ch24InfC
 
 1. 凸集：定义与证明三板斧
 2. 热身：四个集合的凸 / 不凸
-3. 真题 2024 Q1、2023 Q1
+3. 真题 2024 Q1、2023 Q1 + 作业 A1 Q1、Q2
 4. 凸函数：定义与判定工具箱
-5. 热身：五个函数
+5. 热身：五个函数 + 作业 A1 Q3、Q5、Q4
 6. 共轭函数 + 真题 2024 Q2
 7. log-concave + 真题 2023 Q2
+8. 作业 A1 Q6、A2 Q2(b)(c)
 
 ## 1. 凸集：定义与证明三板斧
 
@@ -132,6 +133,73 @@ Let $C=\{(x,t)\mid\sum_ie^{x_i}\le e^t,\ t>0\}=\{(x,t)\mid\log\sum_ie^{x_i}-t\le
 
 </Example>
 
+### 作业题：A1 Q1、A1 Q2
+
+两道作业题，正好对应三板斧里的“定义法 + 反例”和“无穷多个半空间的交”。完整版见 [作业精讲](#/c/practice)。
+
+#### A1 Q1（10 分）：判断集合是否为凸
+
+> 证明下面两个集合是否为凸集：
+>
+> (a) $S_a=\{(x,y)\in\mathbb{R}^2 : xy\le 0\}\cap\{(x,y)\in\mathbb{R}^2 : y\ge 3x\}$
+>
+> (b) $S_b=\{(x,y)\in\mathbb{R}^2_+ : e^{2y}\ge e^{\sqrt{2x}}\}$
+
+<Intuition title="用本阶段哪个工具">
+
+(a) $\{xy\le0\}$ 本身不凸，不能直接说“凸集的交”。先把两个条件联立化简，看清集合是什么。(b) 怀疑不凸时，找两点和中点。
+
+</Intuition>
+
+<Reveal label="A1 Q1 完整解答">
+
+<Steps title="A1 Q1(a)" steps={[
+  {text:'第一步：证明 x 不能大于 0。若 x > 0，则 y ≥ 3x > 0，于是 xy > 0，与 xy ≤ 0 矛盾。', math:'x\\le 0'},
+  {text:'第二步：证明 y ≥ 0。若 x < 0，xy ≤ 0 两边除以负数 x 要变号，得 y ≥ 0；若 x = 0，由 y ≥ 3x 直接得 y ≥ 0。', math:'y\\ge 0'},
+  {text:'第三步：反过来，若 x ≤ 0 且 y ≥ 0，则 xy ≤ 0（非正 × 非负），且 y ≥ 0 ≥ 3x。所以两个条件都成立。', math:'S_a=\\{(x,y): x\\le 0,\\ y\\ge 0\\}'},
+  {text:'第四步：这是“西北象限”，等于两个半空间 {x ≤ 0} 与 {y ≥ 0} 的交。半空间是凸的，凸集的交还是凸的。', math:'S_a=\\{x\\le 0\\}\\cap\\{y\\ge 0\\}\\ \\Rightarrow\\ \\text{convex}'},
+]} />
+
+<Steps title="A1 Q1(b)" steps={[
+  {text:'第一步：指数函数严格递增，所以可以把两边的 e 去掉，不等号方向不变。', math:'e^{2y}\\ge e^{\\sqrt{2x}}\\iff 2y\\ge\\sqrt{2x}\\iff y\\ge\\sqrt{x/2}\\quad(x,y\\ge 0)'},
+  {text:'第二步：边界 y = √(x/2) 是凹函数，“凹函数上方”的区域一般不是凸的。下面找具体反例。', math:'(x_1,y_1)=(0,0),\\qquad (x_2,y_2)=(2,1)'},
+  {text:'第三步：两点都在集合里：(0,0) 处 1 ≥ 1；(2,1) 处 e² ≥ e^{√4} = e²。', math:'e^{0}\\ge e^{0},\\qquad e^{2}\\ge e^{2}'},
+  {text:'第四步：中点 (1, 1/2) 不在集合里，因为 1 < √2。所以集合不凸。', math:'e^{2\\cdot\\frac12}=e^{1}\\ <\\ e^{\\sqrt{2}}'},
+]} />
+
+</Reveal>
+
+#### A1 Q2（15 分）：矩阵集合是否为凸锥
+
+> 设 $n\ge 2$，固定 $r\succ 0$（即每个 $r_i>0$），定义
+>
+> $$
+> C=\{A\in\mathbb{S}^n : x^TAx\ge 0\ \text{对所有满足}\ r_i\le x_i\le 3r_i\ \text{的}\ x\}.
+> $$
+>
+> 判断真假并证明：(a) $C$ 是凸锥 <T zh="凸锥">convex cone</T>；(b) $\mathbb{S}^n_+\subseteq C$。
+
+<Intuition title="用本阶段哪个工具">
+
+$x^TAx=\mathrm{tr}(A\,xx^T)$ 对 $A$ 是**线性**的。所以每个固定的 $x$ 给出 $A$ 空间里一个过原点的半空间，$C$ 是无穷多个这样的半空间之交。
+
+</Intuition>
+
+<Reveal label="A1 Q2 完整解答">
+
+<Steps title="A1 Q2(a)" steps={[
+  {text:'取 A, B ∈ C，α, β ≥ 0。记方盒 𝓑 = {x : r_i ≤ x_i ≤ 3r_i}。对每个 x ∈ 𝓑，x^TAx ≥ 0 且 x^TBx ≥ 0。', math:'x^T(\\alpha A+\\beta B)x=\\alpha\\,x^TAx+\\beta\\,x^TBx\\ \\ge 0\\quad\\forall x\\in\\mathcal B'},
+  {text:'αA + βB 仍然对称，所以属于 C。取 β = 0 得到“锥”（对非负缩放封闭）；取 α + β = 1 得到“凸”。', math:'\\alpha A+\\beta B\\in C\\ \\Rightarrow\\ C\\ \\text{is a convex cone}'},
+  {text:'另一种看法：C 是无穷多个（过原点的）半空间之交，每个半空间对应一个 x ∈ 𝓑。', math:'C=\\bigcap_{x\\in\\mathcal B}\\{A\\in\\mathbb S^n:\\ \\operatorname{tr}(A\\,xx^T)\\ge 0\\}'},
+]} />
+
+**(b) 真。** 若 $A\succeq 0$，则对**所有** $x\in\mathbb{R}^n$ 有 $x^TAx\ge 0$，当然对方盒里的 $x$ 也成立，所以 $A\in C$。直观上：$C$ 的条件只要求在一个子集上非负，比 PSD 更弱，所以 $C$ 更大。
+
+不要把 $C$ 误认为就是 $\mathbb{S}^n_+$。比如 $n=2$ 时 $A=\begin{pmatrix}0&1\\1&0\end{pmatrix}$ 不是 PSD（特征值为 $\pm1$），但方盒里的 $x$ 全是正分量，$x^TAx=2x_1x_2>0$，所以 $A\in C$。因此 $\mathbb{S}^n_+\subsetneq C$。
+
+</Reveal>
+
+
 ## 4. 凸函数：判定工具箱
 
 <Def title="凸函数（讲义 L3）">
@@ -186,6 +254,118 @@ $$
 不凸。$f''=6x$ 在 $x<0$ 时为负。反例：$x=-2$、$y=0$、$\theta=\tfrac12$：$f(-1)=-1>\tfrac12(-8)+\tfrac12\cdot0=-4$，弦在图像下方。
 
 </Reveal>
+
+### 作业题：A1 Q3、Q5、Q4
+
+三道作业题分别练工具箱里的三件工具：**二阶条件 + 复合规则**（Q3）、**二次型半正定**（Q5）、**逐点上确界**（Q4）。
+
+#### A1 Q3（15 分）：Hessian 与复合规则
+
+> 设 $f(x,t)=-\log(t^2-2x^Tx)$，$\operatorname{dom}f=\{(x,t)\in\mathbb{R}^n\times\mathbb{R}: t>\sqrt2\,\|x\|_2\}$。
+>
+> (a) 证明 $h(x,t)=t-\dfrac{2x^Tx}{t}$ 在 $\operatorname{dom}f$ 上是凹的；
+> (b) 证明 $-\log\big(t-\frac{2x^Tx}{t}\big)$ 在 $\operatorname{dom}f$ 上是凸的；
+> (c) 证明 $f$ 在 $\operatorname{dom}f$ 上是凸的。
+
+<Intuition title="用本阶段哪个工具">
+
+(a) 就是热身里的 quadratic-over-linear $x^Tx/t$，Hessian 凑完全平方。(b) 复合规则：外层 $-\log$ **凸且递减**，内层凹。(c) 用 $t^2-2x^Tx=t\cdot h$ 拆成两项。
+
+</Intuition>
+
+<Reveal label="A1 Q3 完整解答">
+
+**定义域是凸的**（2 分）：对 $\theta\in[0,1]$，由三角不等式
+
+$$
+\sqrt2\,\|\theta x_1+(1-\theta)x_2\|_2\le\theta\sqrt2\|x_1\|_2+(1-\theta)\sqrt2\|x_2\|_2<\theta t_1+(1-\theta)t_2 .
+$$
+
+它其实是二阶锥 <T zh="二阶锥">second-order cone</T> 的内部。另外在定义域上 $t>0$。
+
+<Steps title="(a) h 是凹的" steps={[
+  {text:'令 q(x,t) = x^Tx / t（t > 0）。逐项求导：∂q/∂x = 2x/t，∂q/∂t = −x^Tx/t²。再求一次导得到 Hessian：', math:'\\nabla^2 q(x,t)=\\begin{pmatrix}\\frac{2}{t}I_n & -\\frac{2x}{t^2}\\\\[1mm] -\\frac{2x^T}{t^2} & \\frac{2\\|x\\|_2^2}{t^3}\\end{pmatrix}'},
+  {text:'对任意方向 (v, τ) 计算二次型，提出 2/t 后正好是一个完全平方：', math:'(v,\\tau)^T\\nabla^2q\\,(v,\\tau)=\\frac{2}{t}\\|v\\|_2^2-\\frac{4\\tau}{t^2}x^Tv+\\frac{2\\tau^2}{t^3}\\|x\\|_2^2=\\frac{2}{t}\\Big\\|v-\\frac{\\tau}{t}x\\Big\\|_2^2\\ \\ge 0'},
+  {text:'所以 Hessian 半正定，q 在开凸集 {t > 0} 上凸。h = t − 2q 是“线性函数减去凸函数”，所以是凹的。', math:'h=t-2q\\ \\text{concave}'},
+]} />
+
+<Steps title="(b) −log h 是凸的" steps={[
+  {text:'在定义域上 h > 0（分子分母都为正），所以 −log h 有定义。', math:'h(x,t)=\\frac{t^2-2x^Tx}{t}=\\frac{(t-\\sqrt2\\|x\\|_2)(t+\\sqrt2\\|x\\|_2)}{t}>0'},
+  {text:'取 p = θp₁ + (1−θ)p₂。由 h 凹：h(p) ≥ θh(p₁) + (1−θ)h(p₂)。由 −log 递减：', math:'-\\log h(p)\\le-\\log\\big(\\theta h(p_1)+(1-\\theta)h(p_2)\\big)'},
+  {text:'再由 −log 凸（Jensen）：', math:'\\le\\theta\\big(-\\log h(p_1)\\big)+(1-\\theta)\\big(-\\log h(p_2)\\big)'},
+]} />
+
+**(c)** 因为 $t^2-2x^Tx=t\cdot h(x,t)$ 且 $t>0,\ h>0$：
+
+$$
+f(x,t)=-\log\big(t\,h(x,t)\big)=-\log t-\log h(x,t).
+$$
+
+第一项在 $t>0$ 上凸，第二项由 (b) 凸，凸函数之和仍凸。
+
+</Reveal>
+
+#### A1 Q5（20 分）：积分定义的二次函数
+
+> 设 $F_1,\dots,F_m$ 是 CDF（取值在 $[0,1]$），$y\in\mathbb{R}$ 固定。对 $a\in\mathbb{R}^m$ 令 $F(u)=\sum_i a_iF_i(u)$，$\operatorname{dom}C=\{a\succeq0,\ \mathbf1^Ta=1\}$，$\omega(u)=1/(1+(u-y)^2)$，
+>
+> $$
+> C_\omega(a)=\int_{-\infty}^{y}\omega(u)F(u)^2\,du+\int_{y}^{\infty}\omega(u)\big(1-F(u)\big)^2\,du .
+> $$
+>
+> 证明 $C_\omega$ 是 $a$ 的二次函数（二次型 + 仿射项 + 常数），且在 $\operatorname{dom}C$ 上是凸的。
+
+<Intuition title="用本阶段哪个工具">
+
+二次函数 $a^TQa+\dots$ 凸 ⇔ $Q\succeq0$。证 $Q\succeq0$ 要写出 $v^TQv$ 并说明它 $\ge0$，**不能只看元素非负**。
+
+</Intuition>
+
+<Reveal label="A1 Q5 完整解答">
+
+<Steps title="A1 Q5" steps={[
+  {text:'可积性：0 ≤ F_i ≤ 1，且 ω 在全实轴上的积分是 π（代换 s = u − y），所以下面所有积分都收敛。', math:'\\int_{-\\infty}^{\\infty}\\frac{du}{1+(u-y)^2}=\\int_{-\\infty}^{\\infty}\\frac{ds}{1+s^2}=\\pi'},
+  {text:'展开第二个积分里的平方，并把两段 F² 合在一起：', math:'C_\\omega(a)=\\int_{-\\infty}^{\\infty}\\omega F^2\\,du-2\\int_y^{\\infty}\\omega F\\,du+\\int_y^{\\infty}\\omega\\,du'},
+  {text:'代入 F = Σ a_i F_i，定义三个常数：', math:'q_{ij}=\\int_{-\\infty}^{\\infty}\\omega F_iF_j\\,du,\\quad r_i=\\int_y^{\\infty}\\omega F_i\\,du,\\quad \\rho=\\int_y^{\\infty}\\omega\\,du'},
+  {text:'于是得到“二次型 + 仿射项 + 常数”，Q = (q_ij) 对称。', math:'C_\\omega(a)=a^TQa-2r^Ta+\\rho'},
+  {text:'Q 半正定：对任意 v，v^TQv 是一个非负函数的积分（ω > 0，平方 ≥ 0）。', math:'v^TQv=\\int_{-\\infty}^{\\infty}\\omega(u)\\Big(\\sum_i v_iF_i(u)\\Big)^2du\\ \\ge 0'},
+  {text:'Hessian = 2Q ⪰ 0，所以 C_ω 在 ℝ^m 上凸；dom C（概率单纯形）是凸集，限制在凸集上仍凸。', math:'\\nabla^2C_\\omega(a)=2Q\\succeq0'},
+]} />
+
+</Reveal>
+
+#### A1 Q4（20 分）：逐点上确界与方向导数
+
+> (a) 对 $x\in\mathbb{R}^n$（$n\ge2$），令 $q_x(t)=\sum_{i=1}^n x_i\cos((i-1)t)$，$t\in[0,\pi]$。证明
+> $f(x)=\sup_{t\in[0,\pi]}q_x(t)-\inf_{t\in[0,\pi]}q_x(t)$ 在 $\mathbb{R}^n$ 上是凸的。（提示：固定 $t$ 时 $q_x(t)$ 对 $x$ 是仿射的。）
+>
+> (b) 设 $g:\mathbb{R}^n\to\mathbb{R}$ 凸，$B\in\mathbb{R}^{n\times p}$，$c\in\mathbb{R}^p$，$y\in\operatorname{dom}g$。证明
+> $f(x)=c^Tx+\inf_{\alpha>0}\dfrac{g(y+\alpha Bx)-g(y)}{\alpha}$ 在 $\mathbb{R}^p$ 上是凸的。
+
+<Intuition title="用本阶段哪个工具">
+
+(a) 把“sup 减 inf”合成**一个** sup：$\sup_t a_t-\inf_sa_s=\sup_{s,t}(a_t-a_s)$，每项对 $x$ 线性。(b) 比较难：inf 一般不保凸，要先证差商关于 $\alpha$ 单调，于是 inf 是极限。考场上遇到这种难度的小问可以先跳过。
+
+</Intuition>
+
+<Reveal label="A1 Q4 完整解答">
+
+<Steps title="A1 Q4(a)" steps={[
+  {text:'把 q 写成内积：固定 t 时它是 x 的线性函数。', math:'q_x(t)=\\langle x,c(t)\\rangle,\\qquad c(t)=\\big(1,\\cos t,\\dots,\\cos((n-1)t)\\big)'},
+  {text:'q 关于 t 连续、区间 [0,π] 紧，所以 sup 和 inf 都有限且可达。把差写成对一对 (s,t) 的 sup：', math:'f(x)=\\sup_{t}q_x(t)-\\inf_{s}q_x(s)=\\sup_{(s,t)\\in[0,\\pi]^2}\\big\\langle x,\\ c(t)-c(s)\\big\\rangle'},
+  {text:'每个固定的 (s,t) 给出一个 x 的线性函数；线性函数族的逐点上确界是凸的。', math:'f\\ \\text{convex on }\\mathbb R^n'},
+]} />
+
+<Steps title="A1 Q4(b)" steps={[
+  {text:'固定方向 d ∈ ℝⁿ，定义差商 ψ_d(α)。', math:'\\psi_d(\\alpha)=\\frac{g(y+\\alpha d)-g(y)}{\\alpha},\\quad\\alpha>0'},
+  {text:'单调性：对 0 < α < β，y + αd 是 y 和 y + βd 的凸组合。用 g 的凸性，减去 g(y) 再除以 α，得到 ψ_d(α) ≤ ψ_d(β)。', math:'y+\\alpha d=\\Big(1-\\frac{\\alpha}{\\beta}\\Big)y+\\frac{\\alpha}{\\beta}(y+\\beta d)'},
+  {text:'所以 inf 等于 α → 0⁺ 的极限，也就是方向导数 G(d) = g′(y; d)。g 在全空间有限且凸，所以这个极限有限。', math:'\\inf_{\\alpha>0}\\psi_d(\\alpha)=\\lim_{\\alpha\\to0^+}\\psi_d(\\alpha)=:G(d)'},
+  {text:'G 是凸的：固定 α，由 y + α(θd₁+(1−θ)d₂) = θ(y+αd₁) + (1−θ)(y+αd₂) 和 g 的凸性得到下式，再令 α → 0⁺。', math:'\\psi_{\\theta d_1+(1-\\theta)d_2}(\\alpha)\\le\\theta\\psi_{d_1}(\\alpha)+(1-\\theta)\\psi_{d_2}(\\alpha)'},
+  {text:'x ↦ Bx 线性，凸函数与仿射映射复合仍凸；再加上线性项 c^Tx 仍凸。', math:'f(x)=c^Tx+G(Bx)\\ \\text{convex on }\\mathbb R^p'},
+]} />
+
+</Reveal>
+
 
 ## 6. 共轭函数 + 真题 2024 Q2
 
@@ -289,6 +469,69 @@ Consider function $g(x)=\inf\{b_1f_1(y_1)+b_2f_2(y_2)+\dots+b_kf_k(y_k)\mid b_1y
 
 完整的英文考场写法见 [真题精讲 2023 · Q2](#/c/pastpaper-2023)。
 
+## 8. 作业题：A1 Q6、A2 Q2(b)(c)
+
+最后两道作业题都和“log / inf”有关：
+
+- **A1 Q6**：log-concave **不等于**凹，要直接证 Hessian $\preceq0$。是作业一最难的一题。
+- **A2 Q2(b)(c)**：“线性函数族的逐点下确界是凹的”。它把 [S1](#/c/path-1) 里做过的 A2 Q2(a)（对偶函数）和凹性证明连了起来。
+
+### A1 Q6（20 分）：log-concave 乘积的凹性
+
+> 设 $\lambda_i>0,\ \kappa_i>0$，
+> $f(x)=\prod_{i=1}^n\big(1-e^{-\kappa_ix_i}\big)^{\lambda_i}$，$\operatorname{dom}f=\{x\in\mathbb{R}^n_+:\sum_i\lambda_ie^{-\kappa_ix_i}\le1\}$。证明 $f$ 在定义域上是凹的。
+> （提示：令 $s_i=\kappa_ix_i$；可用 Cauchy–Schwarz；注意定义域的边界。）
+
+<Intuition title="用本阶段哪个工具">
+
+令 $G=e^L$，$L=\log G$ 可分离。$\nabla^2G=G(\nabla^2L+\nabla L\nabla L^T)$，再用 Cauchy–Schwarz 把 $(a^Tv)^2$ 控制住；定义域条件 $\sum\lambda_ie^{-s_i}\le1$ 正好在这一步用上。
+
+</Intuition>
+
+<Reveal label="A1 Q6 完整解答">
+
+<Steps title="A1 Q6" steps={[
+  {text:'Step 1 换元：s_i = κ_i x_i 是正对角缩放（可逆线性映射），保凹性。只需证 G 在 D 上凹。', math:'G(s)=\\prod_i(1-e^{-s_i})^{\\lambda_i},\\qquad D=\\Big\\{s\\in\\mathbb R^n_+:\\ \\sum_i\\lambda_ie^{-s_i}\\le1\\Big\\}'},
+  {text:'Step 2 D 是凸集：ψ(s) = Σ λ_i e^{−s_i} 是凸函数，D 是它的 1-下水平集与非负象限的交。', math:'D=\\{s\\succeq0\\}\\cap\\{\\psi(s)\\le1\\}'},
+  {text:'Step 3 在内部（s ≻ 0）令 L = log G，z_i = e^{−s_i} ∈ (0,1)。L 可分离，Hessian 是对角阵：', math:'\\partial_iL=\\frac{\\lambda_iz_i}{1-z_i}=:a_i,\\qquad \\partial_i^2L=-\\frac{\\lambda_iz_i}{(1-z_i)^2}=:-b_i,\\qquad \\partial_i\\partial_jL=0\\ (i\\ne j)'},
+  {text:'由 G = e^L 和乘积求导法则 ∂_ij G = G(∂_iL ∂_jL + ∂_ijL)：', math:'\\nabla^2G=G\\big(\\nabla^2L+\\nabla L\\,\\nabla L^T\\big)=G\\big(aa^T-\\operatorname{diag}(b)\\big)'},
+  {text:'Step 4 关键恒等式：a_i² / b_i = λ_i z_i = λ_i e^{−s_i}。用 Cauchy–Schwarz（把 a_i v_i 拆成 (a_i/√b_i)(√b_i v_i)）：', math:'(a^Tv)^2\\le\\Big(\\sum_i\\frac{a_i^2}{b_i}\\Big)\\Big(\\sum_ib_iv_i^2\\Big)=\\Big(\\sum_i\\lambda_ie^{-s_i}\\Big)\\Big(\\sum_ib_iv_i^2\\Big)'},
+  {text:'于是二次型 ≤ 0：因为 G ≥ 0、定义域条件给出 Σλ_i e^{−s_i} − 1 ≤ 0、b_i > 0。', math:'v^T\\nabla^2G\\,v=G\\Big((a^Tv)^2-\\sum_ib_iv_i^2\\Big)\\le G\\Big(\\sum_i\\lambda_ie^{-s_i}-1\\Big)\\Big(\\sum_ib_iv_i^2\\Big)\\le0'},
+  {text:'Step 5 边界：s_i = 0 处不可导。取 s^ε = s + ε𝟏，它严格在内部（见下式）。对 s^ε, t^ε 用内部的凹性，再令 ε → 0，由 G 连续得到 D 上的凹性。', math:'\\sum_i\\lambda_ie^{-s_i-\\varepsilon}=e^{-\\varepsilon}\\sum_i\\lambda_ie^{-s_i}\\le e^{-\\varepsilon}<1'},
+]} />
+
+</Reveal>
+
+### A2 Q2(b)(c)：几何平均的凹性与 AM-GM
+
+题面见 [S1 第 9 节](#/c/path-1) 的 A2 Q2。(a) 已经求出对偶函数，$d^\star=G(x)$。
+
+<Intuition title="用本阶段哪个工具">
+
+(b) 用 (a) 的**弱对偶**给下界，再构造一个可行点取到它。**不要用 AM-GM 证 (b)**，否则 (c) 就循环论证了。(c) 对每个固定的 $v$，$\frac1nv^Tx$ 是 $x$ 的线性函数，线性函数族的逐点 inf 是凹的。
+
+</Intuition>
+
+<Reveal label="A2 Q2(b)(c) 完整解答">
+
+<Steps title="A2 Q2(b)：不借助 AM-GM" steps={[
+  {text:'注意 ∏v_i = 1 ⇔ Σ log v_i = 0，所以 (b) 的 inf 正是 (a) 中问题的最优值 p*。', math:'p^\\star=\\inf\\Big\\{\\tfrac1nx^Tv:\\ v\\succ0,\\ \\textstyle\\sum_i\\log v_i=0\\Big\\}'},
+  {text:'下界（弱对偶）：取 ν̂ = −G(x)/n，由 (a) 得 g(ν̂) = G(x)。对任意可行 v，约束项为 0，所以目标值 = L(v, ν̂) ≥ inf L = g(ν̂)。', math:'\\tfrac1nx^Tv=L(v,\\hat\\nu)\\ \\ge\\ g(\\hat\\nu)=G(x)\\quad\\Rightarrow\\quad p^\\star\\ge G(x)'},
+  {text:'可达：取 v*_i = G(x)/x_i（就是 (a) 中 μ = G/n 时的最小点）。它可行，且目标值恰为 G(x)。', math:'\\prod_iv_i^\\star=\\frac{G(x)^n}{\\prod_ix_i}=1,\\qquad \\tfrac1n\\sum_ix_iv_i^\\star=\\tfrac1n\\sum_iG(x)=G(x)'},
+  {text:'所以 inf = G(x)，且在 v* 处取到。', math:'G(x)=\\min\\Big\\{\\tfrac1nv^Tx:\\ v\\succ0,\\ \\textstyle\\prod_iv_i=1\\Big\\}'},
+]} />
+
+**(c)** 对每个固定的可行 $v$，$x\mapsto\frac1nv^Tx$ 是线性（仿射）函数；由 (b)，$G$ 是这一族线性函数的**逐点下确界**，所以 $G$ 是凹的。取 $v=\mathbf1$（$\prod1=1$，可行），由 (b) 得
+
+$$
+G(x)\le\tfrac1n\mathbf1^Tx\quad\Longleftrightarrow\quad\Big(\prod_ix_i\Big)^{1/n}\le\frac1n\sum_ix_i ,
+$$
+
+这就是 AM-GM。
+
+</Reveal>
+
+
 ## S5 小结与过关检查
 
 <Summary>
@@ -306,7 +549,10 @@ Consider function $g(x)=\inf\{b_1f_1(y_1)+b_2f_2(y_2)+\dots+b_kf_k(y_k)\mid b_1y
   '能用二阶条件证明 x²/y 凸，并能举出 x³ 不凸的反例',
   '能求 ½yᵀQy 和 −log y 的共轭',
   '独立写完 2024 Q2(a)(b)',
-  '能证明“一维可微函数凹 ⇔ 导数单调不增”，并写完 2023 Q2'
+  '能证明“一维可微函数凹 ⇔ 导数单调不增”，并写完 2023 Q2',
+  '独立写完 A1 Q1、Q2、Q3、Q5（集合两题 + 函数两题）',
+  '能说出 A1 Q4(a) 合成一个 sup 的写法、A2 Q2(c) 逐点 inf 保凹的理由',
+  '看懂 A1 Q6 的 Hessian + Cauchy–Schwarz 思路（难题，能复述即可）'
 ]} />
 
 <Quiz q="证明“集合 { c | pₓᵀc ≤ 1 对所有 x ∈ [0,1] }”凸，最直接的理由是？" options={['它是有限个半空间的交', '它是无穷多个半空间的交', '它是一个范数球', '它是透视函数的像']} answer={1} explain="对每个 x 都有一个半空间，x 取遍区间，所以是无穷多个半空间的交。任意多个凸集的交都是凸集。" />

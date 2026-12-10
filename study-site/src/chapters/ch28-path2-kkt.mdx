@@ -16,6 +16,7 @@ import { Ch25DualBound, Ch09KKTGeometry, Ch09CompSlack, Ch09WaterFilling, Ch24So
 6. 写 KKT 的梯度工具箱
 7. 真题 2024 Q4
 8. 灵敏度：$\lambda^\star$ 的含义
+9. 作业题：A2 Q1、Q5、Q4，A3 Q2(a)(b)
 
 ## 1. 矩阵不等式的乘子
 
@@ -329,6 +330,239 @@ $\dfrac{dp^\star}{du}\Big|_{u=0}=-2(1.5)=-3=-\lambda_1^\star$。✓（数值微�
 
 <Ch10Perturb />
 
+## 9. 作业题：A2 Q1、Q5、Q4 与 A3 Q2(a)(b)
+
+本阶段的 4 道作业题，分别对应本阶段的 4 个动作：
+
+| 作业题 | 练的动作 | 对应本阶段 |
+|---|---|---|
+| A2 Q1 | 矩阵约束的乘子 $Z_i\succeq0$、用 $\mathrm{tr}$ 合并、分情况求 $\inf_X$ | 第 1–3 节 |
+| A2 Q5 | 任意对偶可行点都给下界 | 第 3 节 |
+| A2 Q4 | 逐分量求 inf、消去一个乘子、softmax 梯度 | 第 6 节 |
+| A3 Q2(a)(b) | KKT 四条 + 按“贴下界 / 内部 / 贴上界”分情况 | 第 4–5 节 |
+
+### A2 Q1（20 分）：log det 问题的对偶
+
+> $$
+> \begin{aligned}
+> \text{minimize}\quad & \log\det X^{-1}\\
+> \text{subject to}\quad & A_i^TXA_i\preceq B_i,\quad i=1,\dots,m,
+> \end{aligned}
+> $$
+>
+> 变量 $X\in\mathbb{S}^n_{++}$，$A_i\in\mathbb{R}^{n\times k_i}$，$B_i\in\mathbb{S}^{k_i}_{++}$，且 $\sum_iA_iA_i^T\succ0$。推导 Lagrange 对偶：给出对偶变量及其取值范围、dual function 及其 effective domain，并证明对偶间隙为零。
+> 提示：$\log\det(X^{-1})=-\log\det X$，$\nabla_X\log\det X=X^{-1}$。
+
+<Intuition title="用本阶段哪个工具">
+
+和 2023 Q4 一样：矩阵约束 $A_i^TXA_i-B_i\preceq0$ 配**矩阵**乘子 $Z_i\succeq0$，Lagrangian 加 $\mathrm{tr}\bigl(Z_i(A_i^TXA_i-B_i)\bigr)$。用循环性质把所有含 $X$ 的项合成 $\mathrm{tr}(XW)$，然后按 $W\succ0$ / $W$ 奇异两种情况求 $\inf_X$。
+
+</Intuition>
+
+<Reveal label="A2 Q1 完整解答">
+
+<Steps title="A2 Q1" steps={[
+  {text:'凸性：目标 −log det X 在 S^n_{++} 上凸；约束函数 X ↦ A_i^TXA_i − B_i 是仿射的。所以这是凸问题。乘子 Z_i ∈ S^{k_i}，要求 Z_i ⪰ 0。', math:'L(X,Z)=-\\log\\det X+\\sum_{i=1}^m\\operatorname{tr}\\big(Z_i(A_i^TXA_i-B_i)\\big)'},
+  {text:'用循环性质 tr(Z_iA_i^TXA_i) = tr(X A_iZ_iA_i^T)，把含 X 的项合并：', math:'L=-\\log\\det X+\\operatorname{tr}(XW)-\\sum_i\\operatorname{tr}(B_iZ_i),\\qquad W=\\sum_{i=1}^mA_iZ_iA_i^T'},
+  {text:'情况 1：W ≻ 0。L 对 X 凸，令梯度 −X^{-1} + W = 0 得 X = W^{-1}，代回：', math:'\\inf_{X\\succ0}L=\\log\\det W+n-\\sum_i\\operatorname{tr}(B_iZ_i)'},
+  {text:'情况 2：W 不是正定（Z_i ⪰ 0 时 W ⪰ 0，所以此时 W 奇异）。取单位向量 v 使 Wv = 0，令 X_t = I + t vv^T。则 tr(X_tW) = tr W 不变，而 −log det X_t = −log(1+t) → −∞。', math:'\\inf_{X\\succ0}L=-\\infty'},
+  {text:'dual function：', math:'g(Z)=\\begin{cases}n+\\log\\det\\Big(\\sum_iA_iZ_iA_i^T\\Big)-\\sum_i\\operatorname{tr}(B_iZ_i), & \\sum_iA_iZ_iA_i^T\\succ0\\\\ -\\infty, & \\text{otherwise}\\end{cases}'},
+  {text:'dual problem（effective domain：Z_i ⪰ 0 且 Σ A_iZ_iA_i^T ≻ 0）：', math:'\\max_{Z_i\\succeq0}\\ \\ n+\\log\\det\\Big(\\sum_{i=1}^mA_iZ_iA_i^T\\Big)-\\sum_{i=1}^m\\operatorname{tr}(B_iZ_i)'},
+  {text:'零间隙之一（Slater）：取 X̂ = εI。因为 B_i ≻ 0，ε 足够小时 εA_i^TA_i ≺ B_i 对所有 i 成立，严格可行点存在。', math:'A_i^T(\\varepsilon I)A_i=\\varepsilon A_i^TA_i\\prec B_i'},
+  {text:'零间隙之二（p* 有限）：题设 ΣA_iA_i^T ≻ 0 说明 Z_i = I 在 effective domain 里，由弱对偶 p* ≥ g(I) > −∞；而 X̂ 可行所以 p* < +∞。凸 + Slater + p* 有限 ⇒ 强对偶，且对偶最优可达。', math:'p^\\star=d^\\star'},
+]} />
+
+最优性条件（选读）：$X^\star=\big(\sum_iA_iZ_i^\star A_i^T\big)^{-1}$，互补松弛 $\operatorname{tr}\big(Z_i^\star(B_i-A_i^TX^\star A_i)\big)=0$。
+
+</Reveal>
+
+### A2 Q5（20 分）：盒约束与对偶下界
+
+> 凸问题 $\min f_0(x)$ s.t. $f_i(x)\le0\ (i=1..m)$，$l_i\le x_i\le u_i\ (i=1..n)$，$f_0,\dots,f_m$ 凸且可微，$l_i<u_i$。乘子 $\lambda\in\mathbb{R}^m_+$；$\mu,\nu\in\mathbb{R}^n_+$ 分别对应 $x\preceq u$ 和 $l\preceq x$：
+>
+> $$
+> L(x,\lambda,\mu,\nu)=f_0(x)+\sum_{i=1}^m\lambda_if_i(x)+\mu^T(x-u)+\nu^T(l-x).
+> $$
+>
+> (a) 固定 $x\in\mathbb{R}^n$ 和 $\lambda\succeq0$，证明可以选 $\mu,\nu\succeq0$ 使 $x$ 是 $L(\cdot,\lambda,\mu,\nu)$ 的最小点，并给出显式公式。
+> (b) 取 $\bar x=(l+u)/2$、$\lambda=0$，证明 $p^\star\ge f_0(\bar x)-\big(\frac{u-l}{2}\big)^T|\nabla f_0(\bar x)|$。对数值问题 $\min\ \frac12(x_1^2+4x_2^2+x_1x_2)-\mathbf1^Tx$ s.t. $\mathbf1^Tx\le1,\ 0\le x_i\le1$，求 (a) 给出的对偶可行点和对应的下界。
+
+<Intuition title="用本阶段哪个工具">
+
+2023 Q4 的思路：**任意**对偶可行点都给出 $p^\star$ 的下界。这里的技巧是：先固定一个 $x$，反过来**选乘子**让这个 $x$ 恰好是 $L$ 的最小点，那么 $g$ 就等于 $L$ 在这个 $x$ 处的值，不用再求 inf。
+
+</Intuition>
+
+<Reveal label="A2 Q5 完整解答">
+
+<Steps title="A2 Q5(a)" steps={[
+  {text:'L 对 x 凸（凸函数的非负组合 + 仿射项）且可微，所以 x 是最小点 ⇔ 梯度为零。记 h 为下式中的“不含 μ, ν 的部分”：', math:'\\nabla_xL=\\underbrace{\\nabla f_0(x)+\\sum_i\\lambda_i\\nabla f_i(x)}_{h}+\\mu-\\nu=0\\iff\\mu-\\nu=-h'},
+  {text:'取正部和负部（逐分量）：', math:'\\mu_j=\\max\\{0,\\,-h_j\\},\\qquad \\nu_j=\\max\\{0,\\,h_j\\}'},
+  {text:'检验：h_j ≥ 0 时 μ_j − ν_j = 0 − h_j；h_j < 0 时 μ_j − ν_j = −h_j − 0。两种情况都满足，且 μ, ν ⪰ 0。另外：', math:'\\mu_j+\\nu_j=|h_j|'},
+]} />
+
+<Steps title="A2 Q5(b) 一般公式" steps={[
+  {text:'λ = 0，x̄ = (l+u)/2，h = ∇f₀(x̄)，按 (a) 取 μ, ν。则 x̄ 最小化 L，所以 dual function 的值就是 L 在 x̄ 处的值。记 d = (u−l)/2 ⪰ 0：', math:'\\bar x-u=-d,\\qquad l-\\bar x=-d'},
+  {text:'代入：', math:'g(0,\\mu,\\nu)=L(\\bar x,0,\\mu,\\nu)=f_0(\\bar x)-(\\mu+\\nu)^Td=f_0(\\bar x)-d^T|\\nabla f_0(\\bar x)|'},
+  {text:'(0, μ, ν) 是对偶可行的（全都 ⪰ 0），由弱对偶：', math:'p^\\star\\ \\ge\\ f_0(\\bar x)-\\Big(\\frac{u-l}{2}\\Big)^T|\\nabla f_0(\\bar x)|'},
+]} />
+
+<Steps title="A2 Q5(b) 数值" steps={[
+  {text:'这里 l = (0,0)，u = (1,1)，x̄ = (½,½)，d = (½,½)。梯度：', math:'\\nabla f_0(x)=\\Big(x_1+\\tfrac12x_2-1,\\ \\ 4x_2+\\tfrac12x_1-1\\Big)\\ \\Rightarrow\\ \\nabla f_0(\\bar x)=\\Big(-\\tfrac14,\\ \\tfrac54\\Big)'},
+  {text:'目标值：', math:'f_0(\\bar x)=\\tfrac12\\Big(\\tfrac14+1+\\tfrac14\\Big)-1=-\\tfrac14'},
+  {text:'对偶可行点（由 (a)，h = ∇f₀(x̄)）：', math:'\\lambda=0,\\qquad \\mu=\\Big(\\tfrac14,\\ 0\\Big),\\qquad \\nu=\\Big(0,\\ \\tfrac54\\Big)'},
+  {text:'下界：', math:'p^\\star\\ge-\\tfrac14-\\Big(\\tfrac12\\cdot\\tfrac14+\\tfrac12\\cdot\\tfrac54\\Big)=-\\tfrac14-\\tfrac34=-1'},
+]} />
+
+**自己验证一下这个下界有多松**（题目没问）：无约束最优点 $(\tfrac{14}{15},\tfrac{2}{15})$ 违反 $\mathbf1^Tx\le1$，所以该约束是 active 的。由 KKT：$x_1+x_2=1$，$\nabla f_0=-\lambda\mathbf1$ ⇒ $x^\star=(\tfrac78,\tfrac18)$，$\lambda^\star=\tfrac1{16}$，$p^\star=-\tfrac{17}{32}\approx-0.53$。下界 $-1$ 正确但偏松，因为 $\lambda=0$ 完全忽略了 active 的约束。
+
+</Reveal>
+
+### A2 Q4（20 分）：相对熵问题的对偶（softmax）
+
+> $$
+> \begin{aligned}
+> \text{minimize}\quad & f_0(x)=\sum_{k=1}^nx_k\log(x_k/y_k)\\
+> \text{subject to}\quad & Ax=b,\quad \mathbf1^Tx=1,
+> \end{aligned}
+> $$
+>
+> 变量 $x\in\mathbb{R}^n_{++}$，参数 $y\in\mathbb{R}^n_{++}$，$A=[a_1\ \cdots\ a_n]\in\mathbb{R}^{m\times n}$，$b\in\mathbb{R}^m$；假设可行集含 $\mathbb{R}^n_{++}$ 中的点。
+>
+> (a) 推导 Lagrange 对偶；消去 $\mathbf1^Tx=1$ 的乘子后，证明 reduced dual 是 $\max_z\ b^Tz-\log\sum_ky_ke^{a_k^Tz}$。给出完整 dual function 及其 effective domain。若 $z^\star$ 是 reduced dual 的最优解，证明 $x_k^\star=\dfrac{y_ke^{a_k^Tz^\star}}{\sum_jy_je^{a_j^Tz^\star}}$。
+>
+> (b) 记 reduced dual 目标为 $g$，$p(z)_k=\dfrac{y_ke^{a_k^Tz}}{\sum_jy_je^{a_j^Tz}}$。证明 $p(z)\succ0$，$\mathbf1^Tp(z)=1$，且 $\nabla g(z)=b-Ap(z)$，$f_0(p(z))-g(z)=(Ap(z)-b)^Tz$。
+
+
+<Intuition title="用本阶段哪个工具">
+
+这题和 2024 Q4 用的是同一个梯度：$\nabla\log\sum_ky_ke^{a_k^Tz}$ 是 softmax 加权平均（第 6 节）。只有等式约束，所以对偶是无约束的。
+
+</Intuition>
+
+<Reveal label="A2 Q4 完整解答">
+
+<Steps title="A2 Q4(a)" steps={[
+  {text:'Lagrangian：ν ∈ ℝ^m 配 Ax = b，μ ∈ ℝ 配 1^Tx = 1（都是等式，无符号限制）。记 c_k = a_k^Tν + μ，则 L 对 k 可分离：', math:'L=\\sum_k\\Big(x_k\\log\\frac{x_k}{y_k}+c_kx_k\\Big)-b^T\\nu-\\mu'},
+  {text:'对 x_k > 0 求最小：导数 log(x_k/y_k) + 1 + c_k = 0 得 x_k = y_k e^{−1−c_k}；代回，log(x_k/y_k) = −1 − c_k，所以这一项的值是 −x_k：', math:'\\min_{x_k>0}\\Big(x_k\\log\\frac{x_k}{y_k}+c_kx_k\\Big)=-y_ke^{-1-c_k}'},
+  {text:'完整 dual function（对所有 (ν, μ) 有限，effective domain 是 ℝ^m × ℝ）：', math:'g(\\nu,\\mu)=-e^{-1-\\mu}\\sum_{k=1}^ny_ke^{-a_k^T\\nu}-b^T\\nu-\\mu'},
+  {text:'令 z = −ν，S(z) = Σ y_k e^{a_k^Tz} > 0。对 μ 最大化：导数 e^{−1−μ}S − 1 = 0 ⇒ μ* = log S − 1，代回得 −1 − (log S − 1) = −log S：', math:'\\max_\\mu\\ \\Big(b^Tz-e^{-1-\\mu}S(z)-\\mu\\Big)=b^Tz-\\log S(z)'},
+  {text:'reduced dual（无约束）：', math:'\\max_{z\\in\\mathbb R^m}\\ \\ b^Tz-\\log\\sum_{k=1}^ny_ke^{a_k^Tz}'},
+  {text:'恢复原问题解：把 ν = −z*、μ* = log S(z*) − 1 代入 x_k = y_k e^{−1−a_k^Tν−μ}，指数变成 a_k^Tz* − log S(z*)：', math:'x_k^\\star=\\frac{y_ke^{a_k^Tz^\\star}}{\\sum_jy_je^{a_j^Tz^\\star}}=p(z^\\star)_k'},
+  {text:'为什么它真的最优：由 (b)，∇g(z*) = 0 ⇒ Ap(z*) = b，且 1^Tp = 1、p ≻ 0，所以 p(z*) 原可行；再由 (b) 的恒等式，间隙 f₀(p(z*)) − g(z*) = 0。原可行且与对偶值相等 ⇒ 最优。', math:'f_0(p(z^\\star))=g(z^\\star)\\le p^\\star'},
+]} />
+
+强对偶的依据：约束全是仿射的，且存在 $\mathbb{R}^n_{++}$ 中（定义域的内部）的可行点，refined Slater 成立；目标在单纯形上有下界（log-sum 不等式给出 $f_0\ge-\log\sum_ky_k$），所以 $p^\star$ 有限、对偶最优可达。
+
+**(b)**
+
+<Steps title="A2 Q4(b)" steps={[
+  {text:'每个 p(z)_k 是正数相除，所以 p(z) ≻ 0；分子求和恰好等于分母，所以和为 1。', math:'\\mathbf1^Tp(z)=\\frac{\\sum_ky_ke^{a_k^Tz}}{S(z)}=1'},
+  {text:'梯度：log S 的梯度是“以 p 为权重的 a_k 的加权平均”，也就是 Ap(z)。', math:'\\nabla\\log S(z)=\\frac{\\sum_ky_ke^{a_k^Tz}\\,a_k}{S(z)}=\\sum_kp(z)_ka_k=Ap(z)\\ \\Rightarrow\\ \\nabla g(z)=b-Ap(z)'},
+  {text:'值恒等式：log(p_k / y_k) = a_k^Tz − log S。代入 f₀ 并用 1^Tp = 1：', math:'f_0(p(z))=\\sum_kp_k\\big(a_k^Tz-\\log S\\big)=(Ap(z))^Tz-\\log S(z)'},
+  {text:'减去 g(z) = b^Tz − log S(z)：', math:'f_0(p(z))-g(z)=(Ap(z)-b)^Tz'},
+]} />
+
+解读：$p(z)$ 永远满足 $\mathbf1^Tp=1$、$p\succ0$，只差 $Ap=b$；对偶梯度 $\nabla g=b-Ap$ 正好是这个“残差”。当残差为 0 时间隙也为 0。
+
+</Reveal>
+
+### A3 Q2(a)(b)（作业三）：投影到“盒子 ∩ 单纯形”的 KKT
+
+作业三的背景：配方 $x$ 的每个分量夹在 $[\ell_i,u_i]$ 里，且 $\mathbf 1^Tx=1$。可行集
+
+$$\mathcal C=\{x\mid \ell_i\le x_i\le u_i,\ \mathbf 1^Tx=1\},\qquad 0\le\ell_i\lt u_i\le1,\quad \textstyle\sum_i\ell_i\lt1\lt\sum_iu_i .$$
+
+> 对 $v\in\mathbb{R}^n$，定义投影
+>
+> $$
+> P_{\mathcal{C}}(v)=\operatorname*{argmin}_{z\in\mathcal{C}}\ \frac12\|z-v\|_2^2. \tag{1}
+> $$
+>
+> **(a)** 推导投影问题 (1) 的 KKT 条件，并说明为什么它们对 (1) 的最优性是充分且必要的。
+>
+> **(b)** 证明存在某个标量 $\tau$，使得
+>
+> $$
+> \big(P_{\mathcal{C}}(v)\big)_i=\operatorname{clip}(v_i-\tau;\ell_i,u_i):=\min\big\{u_i,\max\{\ell_i,v_i-\tau\}\big\},\qquad i=1,\dots,n, \tag{2}
+> $$
+>
+> 其中
+>
+> $$
+> H(\tau):=\sum_{i=1}^n\operatorname{clip}(v_i-\tau;\ell_i,u_i)=1. \tag{3}
+> $$
+>
+> （$\tau$ 不一定唯一；但由于目标严格凸，投影点是唯一的。）
+
+(c) 小问是二分法，放在 [S3](#/c/path-3) 做。
+
+<Intuition title="用本阶段哪个工具">
+
+和第 5 节的 K2（投影到半空间）、注水是同一类题。写出 KKT 后，对每个 $i$ 按“$z_i$ 在内部 / 贴下界 / 贴上界”三种情况看互补松弛，就能读出 $z_i$ 的形式。等式约束 $\mathbf 1^Tz=1$ 的乘子就是题中的 $\tau$。
+
+</Intuition>
+
+<Reveal label="A3 Q2(a) 完整解答">
+
+**第 1 步：标准形式与乘子**。每类约束配一组乘子（3 分）：
+
+| 约束 | 标准形式 | 乘子 |
+|---|---|---|
+| $z_i\ge\ell_i$ | $\ell_i-z_i\le0$ | $\mu_i\ge0$ |
+| $z_i\le u_i$ | $z_i-u_i\le0$ | $\eta_i\ge0$ |
+| $\mathbf 1^Tz=1$ | $\mathbf 1^Tz-1=0$ | $\tau\in\mathbf R$ |
+
+$$L(z,\mu,\eta,\tau)=\frac12\lVert z-v\rVert_2^2+\sum_i\mu_i(\ell_i-z_i)+\sum_i\eta_i(z_i-u_i)+\tau(\mathbf 1^Tz-1)$$
+
+**第 2 步：四组 KKT 条件。**
+
+- 原始可行：$\ell_i\le z_i\le u_i$，$\mathbf 1^Tz=1$。
+- 对偶可行：$\mu_i\ge0$，$\eta_i\ge0$。
+- 互补松弛：$\mu_i(\ell_i-z_i)=0$，$\eta_i(z_i-u_i)=0$。
+- 驻点：$z_i-v_i-\mu_i+\eta_i+\tau=0$，对每个 $i$。
+
+**第 3 步：为什么充分**。目标 $\frac12\lVert z-v\rVert^2$ 是凸函数（Hessian 为 $I$），约束全是仿射的，所以是凸问题。凸问题中，满足 KKT 的点一定是最优的（L9：KKT 对凸问题充分）。
+
+**第 4 步：为什么必要**。约束全是**仿射**的，refined Slater 条件只需要可行集非空；由假设 $\sum\ell_i\lt1\lt\sum u_i$，$\mathcal C$ 非空（例如 $x=\ell+\theta(u-\ell)$，$\theta=\frac{1-\sum\ell_i}{\sum(u_i-\ell_i)}\in(0,1)$）。所以强对偶成立、对偶最优可达，任何最优点都满足 KKT。
+
+另外，目标严格凸，所以投影点唯一。
+
+</Reveal>
+
+<Reveal label="A3 Q2(b) 完整解答">
+
+**第 1 步：从驻点解出 $z_i$。**
+
+$$z_i=v_i-\tau+\mu_i-\eta_i$$
+
+**第 2 步：对每个 $i$ 分三种情况**（因为 $\ell_i\lt u_i$，$z_i$ 不可能同时贴两边，所以 $\mu_i$、$\eta_i$ 至少一个为 0）：
+
+| 情况 | 互补松弛给出 | 代入驻点 | 结论 |
+|---|---|---|---|
+| $\ell_i\lt z_i\lt u_i$ | $\mu_i=\eta_i=0$ | $z_i=v_i-\tau$ | $v_i-\tau\in(\ell_i,u_i)$，clip 不动 |
+| $z_i=\ell_i$ | $\eta_i=0$，$\mu_i\ge0$ | $\ell_i=v_i-\tau+\mu_i$ | $v_i-\tau\le\ell_i$，clip 得 $\ell_i$ |
+| $z_i=u_i$ | $\mu_i=0$，$\eta_i\ge0$ | $u_i=v_i-\tau-\eta_i$ | $v_i-\tau\ge u_i$，clip 得 $u_i$ |
+
+三种情况都有 $z_i=\mathrm{clip}(v_i-\tau;\ell_i,u_i)$。
+
+**第 3 步：$\tau$ 的存在性**。$\mathcal C$ 非空且有界闭，目标连续，所以投影点 $z^\star$ 存在；由 (a)，KKT 是必要的，所以存在乘子 $(\mu,\eta,\tau)$ 满足 KKT，其中的 $\tau$ 就是所求。再由原始可行 $\mathbf 1^Tz^\star=1$，得 $H(\tau)=1$。
+
+**解读**：$\tau$ 是 $\mathbf 1^Tz=1$ 的乘子，也就是统一的“平移量”：把 $v$ 整体下移 $\tau$，再截断到盒子里，使总和恰好为 1。和注水里的“水位 $1/\lambda$”是同一个角色。
+
+</Reveal>
+
+<Example title="手算检查：作业表 1 的两个例子">
+
+例 1：$\ell=0$，$u=(0.5,0.6,0.8)$，$v=(1.1,0.1,0.1)$。取 $\tau=-0.15$：$v-\tau=(1.25,0.25,0.25)$，clip 后 $(0.5,0.25,0.25)$，和为 1 ✓。
+
+例 2：$\ell=(0.1,0.1,0.1)$，$u=(0.5,0.6,0.8)$，$v=(0.7,-0.2,0.5)$。取 $\tau=0.1$：$v-\tau=(0.6,-0.3,0.4)$，clip 后 $(0.5,0.1,0.4)$，和为 1 ✓。
+
+两例都与作业给出的期望投影一致（用 Python 二分法独立验证过）。
+
+</Example>
+
+
 ## S2 小结与过关检查
 
 <Summary>
@@ -349,7 +583,11 @@ $\dfrac{dp^\star}{du}\Big|_{u=0}=-2(1.5)=-3=-\lambda_1^\star$。✓（数值微�
   '能从强对偶的等式链推出互补松弛和驻点条件',
   '能用猜活跃集的方法解 K3，并用 KKT 练习器连续答对 3 题',
   '能默写 log-sum-exp 和 ‖Cx + d‖₂ 的梯度',
-  '能独立写完 2024 Q4 的四组 KKT 条件'
+  '能独立写完 2024 Q4 的四组 KKT 条件',
+  '独立写完 A2 Q1（矩阵乘子、两种情况、零间隙的两条理由）',
+  '独立写完 A2 Q5 的下界 −1，并说出“先固定 x 再选乘子”的思路',
+  '独立写完 A2 Q4 (a)(b)（逐分量 inf、消去 μ、softmax 梯度）',
+  '独立写完 A3 Q2(a)(b)：KKT 表、充分 / 必要的理由、clip 的三种情况'
 ]} />
 
 <Quiz q="KKT 中，若某条不等式约束在 x* 处不活跃（fᵢ(x*) < 0），则 λᵢ* 必须？" options={['大于 0', '等于 0', '小于 0', '可以是任意值']} answer={1} explain="互补松弛 λᵢ* fᵢ(x*) = 0，而 fᵢ(x*) ≠ 0，所以 λᵢ* = 0。" />
