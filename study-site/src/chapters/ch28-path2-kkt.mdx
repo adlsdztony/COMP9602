@@ -17,6 +17,7 @@ import { Ch25DualBound, Ch09KKTGeometry, Ch09CompSlack, Ch09WaterFilling, Ch24So
 7. 真题 2024 Q4
 8. 灵敏度：$\lambda^\star$ 的含义
 9. 作业题：A2 Q1、Q5、Q4，A3 Q2(a)(b)
+10. 课堂补全：凸问题最优性条件、KKT 的必要 / 充分性、LP 互补松弛、全局灵敏度、广义不等式 KKT、从对偶恢复原解
 
 ## 1. 矩阵不等式的乘子
 
@@ -562,6 +563,158 @@ $$z_i=v_i-\tau+\mu_i-\eta_i$$
 
 </Example>
 
+
+## 10. 课堂补全：最优性条件与 KKT 的其余考点（L4、L9、L10）
+
+两套真题只考了“写 KKT / 用 KKT 解”。下面是课堂讲过、同样可能出成小问的内容。完整讲解见 [第 4 章](#/c/convex-problems)、[第 9 章](#/c/duality-3)、[第 10 章](#/c/duality-4)。
+
+| 考点 | 要会到什么程度 | 本节 |
+|---|---|---|
+| 凸问题的一般最优性条件（L4） | 会写 $\nabla f_0(x)^T(y-x)\ge0$ 及三个特例 | 10.1 |
+| KKT 的必要性 / 充分性分别要什么条件（L9） | 能判断“给定点是不是最优” | 10.2 |
+| LP 的互补松弛（L9） | 用它从原问题解读出对偶解，或验证最优 | 10.3 |
+| 全局灵敏度不等式（L10） | 会写不等式，并解释四种“松 / 紧 × 价格大 / 小”的情形 | 10.4 |
+| 广义不等式下的 KKT 与互补松弛（L10） | 会写 SDP 的互补松弛 $ZF(x)=0$ | 10.5 |
+| 从对偶解恢复原问题解（L9） | 知道条件：$L(x,\lambda^\star,\nu^\star)$ 的最小点唯一且可行 | 10.6 |
+
+### 10.1 凸问题的最优性条件（不需要乘子）
+
+<Thm title="可微凸目标的最优性条件（L4）">
+
+$f_0$ 凸且可微，可行集 $X$ 凸。$x$ 最优 $\iff$ $x\in X$ 且
+
+$$
+\nabla f_0(x)^T(y-x)\ \ge\ 0\qquad\text{对所有 }y\in X .
+$$
+
+几何意义：$-\nabla f_0(x)$ 在 $x$ 处定义了 $X$ 的一个支撑超平面，可行集整个在“上坡”一侧。
+
+</Thm>
+
+| 特例 | 条件 |
+|---|---|
+| 无约束 | $\nabla f_0(x)=0$ |
+| 只有等式 $Ax=b$ | $Ax=b$，且存在 $\nu$ 使 $\nabla f_0(x)+A^T\nu=0$ |
+| 非负象限 $x\succeq0$ | $x\succeq0$，$\nabla f_0(x)\succeq0$，$x_i(\nabla f_0(x))_i=0$ |
+
+<Reveal label="小题 10.1：用非负象限的条件求 min ½‖x − a‖² s.t. x ⪰ 0。">
+
+$\nabla f_0(x)=x-a$。条件：$x_i\ge0$，$x_i-a_i\ge0$，$x_i(x_i-a_i)=0$。
+
+- 若 $x_i>0$，则 $x_i=a_i$，需要 $a_i>0$；
+- 若 $x_i=0$，则需要 $-a_i\ge0$，即 $a_i\le0$。
+
+所以 $x_i^\star=\max(a_i,0)$：投影到非负象限就是把负分量截成 0。和 KKT 的结果一样，非负象限条件里的 $(\nabla f_0)_i$ 就是 $x_i\ge0$ 的乘子。
+
+</Reveal>
+
+### 10.2 KKT：什么时候必要，什么时候充分
+
+| 条件 | 结论 |
+|---|---|
+| 任意问题（可以非凸），强对偶成立，可微 | 任意一对原 / 对偶最优点**必须**满足 KKT（必要） |
+| 凸问题，可微 | 满足 KKT 的点**一定**是原 / 对偶最优，且对偶间隙为 0（充分） |
+| 凸问题 + Slater | KKT **充要**：$x$ 最优 $\iff$ 存在 $(\lambda,\nu)$ 与它一起满足 KKT |
+
+<Example title="常见考法：“Is x̄ = … optimal? Justify.”">
+
+1. 检查原始可行；找出活跃约束。
+2. 非活跃约束的乘子令为 0（互补松弛）。
+3. 解驻点方程求活跃约束的乘子。
+4. 检查乘子 $\ge0$。
+5. 结论：凸问题里，找到了满足 KKT 的乘子 ⇒ 最优；若驻点方程无解或乘子出现负数，且 Slater 成立 ⇒ 不是最优。
+
+</Example>
+
+<Reveal label="小题 10.2：min (x₁ − 2)² + (x₂ − 1)² s.t. x₁ + x₂ ≤ 2，x₁ ≥ 0。x̄ = (1.5, 0.5) 最优吗？">
+
+可行：$1.5+0.5=2$（活跃），$x_1=1.5>0$（不活跃，乘子 0）。
+
+驻点：$\nabla f_0=(2(1.5-2),\ 2(0.5-1))=(-1,-1)$，加上 $\lambda_1(1,1)$：$(-1+\lambda_1,\ -1+\lambda_1)=0$，$\lambda_1=1\ge0$。
+
+凸问题，KKT 成立 ⇒ $\bar x$ 最优，$p^\star=0.25+0.25=0.5$。（它就是 $(2,1)$ 到直线 $x_1+x_2=2$ 的投影。）
+
+</Reveal>
+
+### 10.3 LP 的互补松弛
+
+<Thm title="LP 的互补松弛（L9）">
+
+原问题 $\min c^Tx$ s.t. $Ax\succeq b$，$x\succeq0$；对偶 $\max b^Ty$ s.t. $A^Ty\preceq c$，$y\succeq0$。可行的 $x,y$ 都最优 $\iff$
+
+$$
+y_i\,(a_i^Tx-b_i)=0\ \ \forall i,\qquad x_j\,\big(c_j-(A^Ty)_j\big)=0\ \ \forall j .
+$$
+
+即：对偶变量为正 ⇒ 对应的原约束是紧的；原变量为正 ⇒ 对应的对偶约束是紧的。
+
+</Thm>
+
+<Reveal label="小题 10.3：min 2x₁ + 3x₂ + x₃ s.t. x₁ + x₂ + x₃ ≥ 4，x₁ + 2x₂ ≥ 3，x ⪰ 0。已知 x* = (3, 0, 1)，用互补松弛求对偶解并验证最优。">
+
+对偶：$\max4y_1+3y_2$ s.t. $y_1+y_2\le2$，$y_1+2y_2\le3$，$y_1\le1$，$y\succeq0$。
+
+$x_1=3>0$ ⇒ 第 1 条对偶约束紧：$y_1+y_2=2$。$x_3=1>0$ ⇒ 第 3 条对偶约束紧：$y_1=1$。所以 $y=(1,1)$。
+
+检查：$y\succeq0$ ✓；第 2 条对偶约束 $1+2=3\le3$ ✓；原约束 $3+0+1=4$ 紧、$3+0=3$ 紧，与 $y_i>0$ 一致 ✓。
+
+$c^Tx=6+0+1=7$，$b^Ty=4+3=7$。相等，两者都最优。
+
+</Reveal>
+
+### 10.4 全局灵敏度不等式
+
+<Thm title="全局灵敏度（L10）">
+
+扰动问题 $p^\star(u,v)=\inf\{f_0(x)\mid f_i(x)\le u_i,\ h_j(x)=v_j\}$。若原问题强对偶、$(\lambda^\star,\nu^\star)$ 是未扰动问题的对偶最优，则对**所有** $(u,v)$：
+
+$$
+p^\star(u,v)\ \ge\ p^\star(0,0)-\lambda^{\star T}u-\nu^{\star T}v .
+$$
+
+证明一行：对任意满足扰动约束的 $x$，$p^\star(0,0)=g(\lambda^\star,\nu^\star)\le f_0(x)+\sum_i\lambda_i^\star f_i(x)+\sum_j\nu_j^\star h_j(x)\le f_0(x)+\lambda^{\star T}u+\nu^{\star T}v$，再对 $x$ 取 inf。
+
+</Thm>
+
+| 情形 | 结论（只能从不等式读出“下界”方向） |
+|---|---|
+| $\lambda_i^\star$ 大，**收紧**约束（$u_i$ 小于 0） | $p^\star$ **一定大幅上升** |
+| $\lambda_i^\star$ 小，**放宽**约束（$u_i>0$） | $p^\star$ **不会下降很多** |
+| $\nu_j^\star$ 大且为正，$v_j$ 小于 0 | $p^\star$ 一定大幅上升 |
+| $\lambda_i^\star$ 大，放宽约束 | 不等式**说明不了**什么（可能降很多，也可能不降） |
+
+局部版本（第 8 节）：可微时 $\partial p^\star/\partial u_i=-\lambda_i^\star$，$\partial p^\star/\partial v_j=-\nu_j^\star$。
+
+### 10.5 广义不等式下的 KKT
+
+约束 $f_i(x)\preceq_{K_i}0$ 的乘子 $\lambda_i\in K_i^*$（对偶锥）。KKT：
+
+1. 原始可行：$f_i(x)\preceq_{K_i}0$，$h(x)=0$；
+2. 对偶可行：$\lambda_i\succeq_{K_i^*}0$；
+3. 互补松弛：$\lambda_i^Tf_i(x)=0$；
+4. 驻点：$\nabla f_0(x)+\sum_iDf_i(x)^T\lambda_i+\sum_j\nu_j\nabla h_j(x)=0$。
+
+<Warn title="LMI 的互补松弛比标量的更强">
+
+对约束 $F(x)=\sum_ix_iF_i+G\preceq0$ 与乘子 $Z\succeq0$，互补松弛是 $\mathrm{tr}(ZF(x))=0$。由于 $Z\succeq0$、$-F(x)\succeq0$，迹为 0 推出**矩阵乘积为 0**：$ZF(x)=0$。所以 $Z$ 与 $F(x)$ 的列空间正交，$\mathrm{rank}\,Z+\mathrm{rank}\,F(x)\le k$。标量情形“乘子为正 ⇒ 约束紧”的矩阵版本就是这个。
+
+</Warn>
+
+### 10.6 从对偶解恢复原问题解
+
+强对偶成立且已知对偶最优 $(\lambda^\star,\nu^\star)$ 时，若 $L(x,\lambda^\star,\nu^\star)$ 的最小点**唯一**，那么：它可行 ⇒ 它就是原问题最优解；它不可行 ⇒ 原问题没有最优解（取不到）。凸问题里，$L$ 关于 $x$ 严格凸就保证唯一。
+
+S1+ 的 analytic centering（$x_i^\star=1/(A^T\nu^\star)_i$）、熵最大化、注水都是这样从对偶解读出原问题解的。
+
+<Ch26Checkpoint id="s2-extra" title="S2 课堂补全：过关检查" items={[
+  '能写出凸问题最优性条件 ∇f₀(x)ᵀ(y − x) ≥ 0，以及非负象限上的三条条件',
+  '能说出 KKT 在什么条件下必要、什么条件下充分',
+  '能按五步判断一个给定点是否最优',
+  '能用 LP 互补松弛从原问题解求出对偶解',
+  '能写出全局灵敏度不等式并解释表中的四种情形',
+  '能写出 LMI 约束的互补松弛，并说明为什么推出 ZF(x) = 0',
+  '能说出从对偶解恢复原问题解需要的条件'
+]} />
 
 ## S2 小结与过关检查
 

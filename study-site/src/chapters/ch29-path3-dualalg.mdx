@@ -1,4 +1,4 @@
-import { Ch26DualAscent1D, Ch24L1Dual, Ch20Market, Ch25DualDecomp, Ch26Checkpoint } from '../widgets/lazy.jsx'
+import { Ch26DualAscent1D, Ch24L1Dual, Ch20Market, Ch25DualDecomp, Ch14Subdiff2D, Ch14SubgradMethod, Ch15Ellipsoid, Ch20PrimalMaster, Ch26Checkpoint } from '../widgets/lazy.jsx'
 
 **本阶段目标**：把对偶变成**算法**。学会“对偶投影次梯度法”和“对偶分解”，并完成 **2024 Q5**（15 分）和 **2023 Q5**（22 分）。
 
@@ -16,6 +16,7 @@ import { Ch26DualAscent1D, Ch24L1Dual, Ch20Market, Ch25DualDecomp, Ch26Checkpoin
 6. 把不可分的问题“拉直”：辅助变量
 7. 真题 2023 Q5
 8. 原始投影次梯度法：作业三 Q2(c)、Q3
+9. 课堂补全：次微分、步长与收敛界、Polyak 步长、cutting-plane 与椭球法、原始分解
 
 ## 1. 对偶函数的“梯度”就是约束值
 
@@ -433,6 +434,179 @@ $x_{\rm best}$ 已经非常接近精确最优（LP 改写见 S4）。前两个�
 
 </Warn>
 
+
+## 9. 课堂补全：次梯度理论、定位法与原始分解（L14、L15、L16）
+
+两套真题的算法题都是“对偶 + 投影次梯度”。但 L14–L16 还讲了次梯度的理论、步长规则、两种定位法和原始分解。下面按“考场上要写的东西”整理。完整讲解见 [第 14 章](#/c/subgradient)、[第 15 章](#/c/localization)、[第 16 章](#/c/decomposition)。
+
+| 考点 | 要会到什么程度 | 本节 |
+|---|---|---|
+| 次梯度定义、次微分、运算规则 | 会求 $\lvert x\rvert$、$\lVert x\rVert_1$、$\lVert x\rVert_2$、$\max_if_i$ 的次微分 | 9.1 |
+| 最优性条件 $0\in\partial f(x^\star)$ | 会用它求不可微函数的最小点 | 9.1 |
+| 次梯度法：四种步长、收敛界、停止准则、Polyak 步长 | 会写更新式和收敛界，知道它**不是下降法** | 9.2 |
+| 投影到仿射集 | 会写投影公式 | 9.2 |
+| 定位法：cutting-plane oracle、neutral / deep cut | 会由次梯度构造 cut（含约束问题的可行性 cut） | 9.3 |
+| 椭球法 | 会做一步更新，会写停止准则 | 9.3 |
+| 原始分解（复杂变量、复杂约束） | 会写子问题、主问题和主问题的次梯度；会和对偶分解比较 | 9.4 |
+
+### 9.1 次梯度与次微分
+
+<Def title="次梯度（L14）">
+
+$g$ 是凸函数 $f$ 在 $x$ 处的次梯度，如果对所有 $y$：$f(y)\ge f(x)+g^T(y-x)$。所有次梯度组成的集合叫**次微分** $\partial f(x)$，它是非空闭凸集。可微时 $\partial f(x)=\{\nabla f(x)\}$。
+
+</Def>
+
+| 函数 | 次微分 |
+|---|---|
+| $\lvert x\rvert$ | $x>0$：$\{1\}$；$x$ 小于 0：$\{-1\}$；$x=0$：$[-1,1]$ |
+| $\lVert x\rVert_1$ | 逐分量：$g_i=\mathrm{sign}(x_i)$，$x_i=0$ 时 $g_i\in[-1,1]$ |
+| $\lVert x\rVert_2$ | $x\ne0$：$\{x/\lVert x\rVert_2\}$；$x=0$：单位球 $\{g\mid\lVert g\rVert_2\le1\}$ |
+| $\max_if_i(x)$ | 活跃函数（取到最大值的 $f_i$）的梯度的**凸包** |
+| $\alpha f$（$\alpha\ge0$） | $\alpha\,\partial f$ |
+| $f_1+f_2$ | $\partial f_1+\partial f_2$ |
+| $f(Ax+b)$ | $A^T\partial f(Ax+b)$ |
+
+**最优性条件**：$x^\star$ 最小化凸函数 $f$ $\iff$ $0\in\partial f(x^\star)$。
+
+<Ch14Subdiff2D />
+
+<Reveal label="小题 9.1：用 0 ∈ ∂f 求 f(x) = |x − 1| + |x − 2| + |x − 6| 的最小点。">
+
+$\partial f(x)$ 是三项次微分之和。在 $x=2$ 处：第一项 $\{1\}$，第二项 $[-1,1]$，第三项 $\{-1\}$，和为 $[-1,1]\ni0$。所以 $x^\star=2$（三个点的**中位数**），$f^\star=1+0+4=5$。
+
+在 $x\in(1,2)$ 处：$1-1-1=-1\ne0$；在 $x\in(2,6)$ 处：$1+1-1=1\ne0$。所以最小点唯一。
+
+</Reveal>
+
+### 9.2 次梯度法
+
+更新 $x^{(k+1)}=x^{(k)}-\alpha_kg^{(k)}$，$g^{(k)}\in\partial f(x^{(k)})$。
+
+| 步长规则 | 公式 | 收敛结论 |
+|---|---|---|
+| 常数步长 | $\alpha_k=\alpha$ | $f_{\rm best}\to$ 最优值附近 $G^2\alpha/2$ 范围内 |
+| 常数步距 | $\alpha_k=\gamma/\lVert g^{(k)}\rVert_2$ | $f_{\rm best}\to$ 最优值附近 $G\gamma/2$ 范围内 |
+| 平方可和但不可和 | $\sum\alpha_k^2$ 有限，$\sum\alpha_k=\infty$（例 $a/(b+k)$） | $f_{\rm best}\to f^\star$ |
+| 不可和递减 | $\alpha_k\to0$，$\sum\alpha_k=\infty$（例 $a/\sqrt k$） | $f_{\rm best}\to f^\star$ |
+
+<Thm title="收敛界（L14 p12）">
+
+设 $\lVert g\rVert_2\le G$，$\lVert x^{(1)}-x^\star\rVert_2\le R$，则
+
+$$
+f^{(k)}_{\rm best}-f^\star\ \le\ \frac{R^2+G^2\sum_{i=1}^k\alpha_i^2}{2\sum_{i=1}^k\alpha_i}.
+$$
+
+右边小于 $\epsilon$ 时可以停止。**Polyak 步长**：已知 $f^\star$ 时取 $\alpha_k=\dfrac{f(x^{(k)})-f^\star}{\lVert g^{(k)}\rVert_2^2}$。
+
+</Thm>
+
+<Warn title="次梯度法的三个特点（常考判断题）">
+
+1. **不是下降法**：$f(x^{(k)})$ 可能上升，所以要记录 $f_{\rm best}^{(k)}=\min_{i\le k}f(x^{(i)})$。
+2. 步长**事先定好**，不做线搜索。
+3. 不能用“次梯度接近 0”停止：最优点处的次梯度可能都不接近 0（例如 $\lvert x\rvert$ 在 0 附近的次梯度是 $\pm1$）。
+
+</Warn>
+
+<Reveal label="小题 9.2：f(x) = |x|，x⁽¹⁾ = 1，常数步长 α = 0.3。写出前 6 步。">
+
+$x$：$1\to0.7\to0.4\to0.1\to-0.2\to0.1\to-0.2\to\dots$
+
+$f$：$1,\ 0.7,\ 0.4,\ 0.1,\ 0.2,\ 0.1,\ 0.2,\dots$
+
+$f$ 在第 5 步**上升**了（不是下降法）；之后在 $0.1$ 和 $-0.2$ 之间来回跳，$f_{\rm best}=0.1$，停在离最优值 $G^2\alpha/2=0.15$ 以内。换成递减步长才能收敛到 0。
+
+</Reveal>
+
+**投影次梯度法**：$x^{(k+1)}=P_{\mathcal C}\big(x^{(k)}-\alpha_kg^{(k)}\big)$。到仿射集 $\{x\mid Ax=b\}$（$A$ 行满秩）的投影是
+
+$$
+P(z)=z-A^T(AA^T)^{-1}(Az-b),
+$$
+
+所以从可行点出发时，投影次梯度步可以写成 $x^{(k+1)}=x^{(k)}-\alpha_k\big(I-A^T(AA^T)^{-1}A\big)g^{(k)}$（把次梯度投影到 $A$ 的零空间）。
+
+<Ch14SubgradMethod />
+
+### 9.3 定位法：cutting-plane 与椭球法
+
+<Def title="Cutting-plane oracle（L15）">
+
+查询点 $x$，oracle 要么告诉你 $x$ 已在目标集合里，要么返回一个半空间 $\{z\mid a^Tz\le b\}$（$a\ne0$），保证目标集合在这个半空间里。$a^Tx=b$ 叫 **neutral cut**（切过查询点），$a^Tx>b$ 叫 **deep cut**（把查询点也切掉）。
+
+</Def>
+
+| 情形 | 由次梯度得到的 cut |
+|---|---|
+| 无约束，$g\in\partial f(x)$ | neutral：$g^T(z-x)\le0$（$f(z)\ge f(x)+g^T(z-x)$，比 $x$ 好的点必在这一侧） |
+| 无约束，已知 $f_{\rm best}$ | deep：$g^T(z-x)+f(x)-f_{\rm best}\le0$ |
+| $x$ 不可行，$f_j(x)>0$，$g_j\in\partial f_j(x)$ | 可行性 cut：$g_j^T(z-x)+f_j(x)\le0$（deep cut） |
+| $x$ 可行 | 用目标函数的次梯度做 cut（同第一行） |
+
+通用算法：维护一个包含最优点的集合 $\mathcal P_k$ → 在它的“中心”查询 → 用 cut 切掉一部分 → 重复。中心可以选重心、最大内切椭球中心、Chebyshev 中心、analytic center。一维时就是**二分法**。
+
+<Thm title="椭球法的一步（L15）">
+
+当前椭球 $\mathcal E=\{z\mid(z-x)^TP^{-1}(z-x)\le1\}$，次梯度 $g$。令 $\tilde g=g/\sqrt{g^TPg}$，则包含半椭球 $\mathcal E\cap\{z\mid g^T(z-x)\le0\}$ 的最小体积椭球为
+
+$$
+x^+=x-\frac{1}{n+1}P\tilde g,\qquad P^+=\frac{n^2}{n^2-1}\Big(P-\frac{2}{n+1}P\tilde g\tilde g^TP\Big).
+$$
+
+每一步体积至少缩小到原来的 $e^{-1/(2n)}$。**停止准则**：$\sqrt{g^TPg}\le\epsilon$ 时 $f(x)-f^\star\le\epsilon$。
+
+</Thm>
+
+<Reveal label="小题 9.3：n = 2，从单位圆 P = I、x = 0 出发，g = (1, 0)。做一步椭球更新，并验证 (−1, 0) 和 (0, 1) 在新椭球的边界上。">
+
+$g^TPg=1$，$\tilde g=(1,0)$。
+
+$x^+=-\tfrac13(1,0)=(-\tfrac13,0)$。
+
+$P^+=\tfrac43\big(I-\tfrac23e_1e_1^T\big)=\mathrm{diag}\big(\tfrac43\cdot\tfrac13,\ \tfrac43\big)=\mathrm{diag}\big(\tfrac49,\ \tfrac43\big)$。半轴长 $\tfrac23$ 和 $\tfrac{2}{\sqrt3}$。
+
+验证 $(-1,0)$：$\dfrac{(-1+1/3)^2}{4/9}=1$ ✓。验证 $(0,1)$：$\dfrac{(1/3)^2}{4/9}+\dfrac{1}{4/3}=\tfrac14+\tfrac34=1$ ✓。新椭球恰好贴住左半圆。
+
+面积比 $\sqrt{\det P^+}=\sqrt{\tfrac{16}{27}}\approx0.770$，小于 $e^{-1/4}\approx0.779$ ✓。
+
+</Reveal>
+
+<Ch15Ellipsoid />
+
+### 9.4 原始分解
+
+**复杂变量**：$\min f_1(x_1,y)+f_2(x_2,y)$。固定 $y$，两个子问题各自求 $\phi_i(y)=\min_{x_i}f_i(x_i,y)$；主问题 $\min_y\phi_1(y)+\phi_2(y)$ 是凸的，用次梯度法更新 $y$。主问题的次梯度从子问题的解里读出：$f_i$ 对 $y$ 可微时 $g_i=\nabla_yf_i(x_i^\star,y)\in\partial\phi_i(y)$。
+
+**复杂约束（资源分配）**：$\min f_1(x_1)+f_2(x_2)$ s.t. $h_1(x_1)+h_2(x_2)\preceq0$。把资源分成 $t$ 和 $-t$：子问题 1 是 $\min f_1(x_1)$ s.t. $h_1(x_1)\preceq t$，子问题 2 是 $\min f_2(x_2)$ s.t. $h_2(x_2)\preceq-t$。由灵敏度，$-\lambda_1\in\partial\phi_1(t)$，$\lambda_2\in\partial\phi_2(t)$，所以主问题的更新是
+
+$$
+t:=t-\alpha_k(\lambda_2-\lambda_1).
+$$
+
+大白话：哪个子系统对资源的“影子价格”更高，就把资源往它那边挪。
+
+| | 原始分解 | 对偶分解 |
+|---|---|---|
+| 主问题更新的是 | 耦合变量 $y$ / 资源分配 $t$ | 价格（乘子）$\nu$ / $\lambda$ |
+| 迭代点 | **始终可行**（可以随时停） | 一般不可行，需要构造可行点 |
+| 给出的界 | 上界 $\phi(y)$ | 下界 $g(\nu)$；构造可行点后也有上界 |
+| 子问题 | 带固定 $y$ 或固定资源的原问题 | 带价格项的 Lagrangian 最小化 |
+
+<Ch20PrimalMaster />
+
+<Ch26Checkpoint id="s3-extra" title="S3 课堂补全：过关检查" items={[
+  '能写出次梯度的定义，以及 |x|、‖x‖₁、‖x‖₂、max fᵢ 的次微分',
+  '能用 0 ∈ ∂f(x*) 求分段线性函数的最小点',
+  '能说出四种步长规则和各自的收敛结论，能写出收敛界',
+  '能说出“次梯度法不是下降法”的含义和后果',
+  '能写出 Polyak 步长和到仿射集的投影公式',
+  '能由次梯度写出 neutral cut、deep cut 和可行性 cut',
+  '能做一步椭球更新，能写出停止准则',
+  '能写出资源分配原始分解的子问题和主问题更新 t := t − α(λ₂ − λ₁)',
+  '能列表比较原始分解与对偶分解'
+]} />
 
 ## S3 小结与过关检查
 

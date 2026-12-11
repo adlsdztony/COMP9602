@@ -1,4 +1,4 @@
-import { Ch02Intersection, Ch24SlabSet, Ch25Perspective, Ch03Conjugate, Ch24InfConv, Ch25LogConcave, Ch26Checkpoint } from '../widgets/lazy.jsx'
+import { Ch02Intersection, Ch24SlabSet, Ch25Perspective, Ch03Conjugate, Ch24InfConv, Ch25LogConcave, Ch02Separating, Ch03EpiSublevel, Ch03Composition, Ch26Checkpoint } from '../widgets/lazy.jsx'
 
 **本阶段目标**：学会写**严谨的凸性证明**：证明集合凸 / 不凸、证明函数凸 / 凹、求共轭函数。学完能完成 **2024 Q1**（14 分）、**2023 Q1**（15 分）、**2024 Q2**（20 分）、**2023 Q2**（22 分）。
 
@@ -22,6 +22,7 @@ import { Ch02Intersection, Ch24SlabSet, Ch25Perspective, Ch03Conjugate, Ch24InfC
 6. 共轭函数 + 真题 2024 Q2
 7. log-concave + 真题 2023 Q2
 8. 作业 A1 Q6、A2 Q2(b)(c)
+9. 课堂补全：锥与对偶锥、超平面定理、上境图与 Jensen、复合规则、透视、拟凸、log-concave 运算
 
 ## 1. 凸集：定义与证明三板斧
 
@@ -531,6 +532,186 @@ $$
 
 </Reveal>
 
+
+## 9. 课堂补全：锥、超平面定理与函数的其余性质（L2、L3）
+
+前面 1–8 节围绕“证明凸 / 求共轭 / log-concave”，这是真题考过的形式。L2、L3 还讲了不少概念，可能以定义题、判断题或小证明出现。完整讲解见 [第 2 章](#/c/convex-sets)、[第 3 章](#/c/convex-functions)。
+
+| 考点 | 要会到什么程度 | 本节 |
+|---|---|---|
+| 仿射集、锥、凸锥、proper cone、常见凸集 | 会写定义，会判断 | 9.1 |
+| 广义不等式与对偶锥 | 会求 $\mathbb R^n_+$、$\mathbb S^n_+$、范数锥的对偶锥 | 9.2 |
+| 分离超平面、支撑超平面定理 | 会叙述定理，会给两个具体集合找分离超平面 | 9.3 |
+| 扩展值延拓、限制到直线、上境图与下水平集、Jensen | 会用“限制到直线”证明 $\log\det$ 凹 | 9.4 |
+| 保凸运算：复合规则、逐点 sup、部分最小化、透视 | 会用复合规则四条判断；会举例 | 9.5 |
+| 拟凸函数 | 会写定义、修正的 Jensen、例子；知道和凸的区别 | 9.6 |
+| log-concave 的运算性质 | 知道乘积、积分保持，和不保持 | 9.7 |
+
+### 9.1 仿射集、锥与常见凸集
+
+| 概念 | 定义（$\theta$ 的取值范围是关键） |
+|---|---|
+| 仿射集 | 任意两点的**整条直线**在集合里：$\theta x+(1-\theta)y\in C$，$\theta\in\mathbb R$。例：$\{x\mid Ax=b\}$ |
+| 凸集 | 任意两点的**线段**在集合里：$\theta\in[0,1]$ |
+| 锥 | $x\in C$，$\theta\ge0$ ⇒ $\theta x\in C$ |
+| 凸锥 | 对**锥组合**封闭：$\theta_1x_1+\theta_2x_2\in C$，$\theta_1,\theta_2\ge0$ |
+| proper cone | 凸、闭、内部非空、不含直线（pointed） |
+
+常见凸集：超平面 $\{a^Tx=b\}$、半空间 $\{a^Tx\le b\}$、欧氏球、椭球 $\{x\mid(x-x_c)^TP^{-1}(x-x_c)\le1\}$（$P\succ0$）、范数球、**范数锥** $\{(x,t)\mid\lVert x\rVert\le t\}$、多面体、**半正定锥** $\mathbb S^n_+$（凸锥：$X,Y\succeq0$ ⇒ $\theta_1X+\theta_2Y\succeq0$）。
+
+### 9.2 广义不等式与对偶锥
+
+$x\preceq_Ky\iff y-x\in K$（$K$ 是 proper cone）。$\mathbb R^n_+$ 给出逐分量不等式，$\mathbb S^n_+$ 给出矩阵不等式。
+
+<Def title="对偶锥 dual cone">
+
+$$
+K^*=\{y\mid y^Tx\ge0\ \text{对所有}\ x\in K\}.
+$$
+
+对偶锥总是凸锥（无穷多个半空间 $\{y\mid y^Tx\ge0\}$ 的交）。
+
+</Def>
+
+| $K$ | $K^*$ |
+|---|---|
+| $\mathbb R^n_+$ | $\mathbb R^n_+$（自对偶） |
+| $\mathbb S^n_+$（内积 $\mathrm{tr}(XY)$） | $\mathbb S^n_+$（自对偶） |
+| 范数锥 $\{(x,t)\mid\lVert x\rVert\le t\}$ | 对偶范数锥 $\{(u,v)\mid\lVert u\rVert_*\le v\}$ |
+
+<Reveal label="小题 9.2：证明 ℝⁿ₊ 是自对偶的。">
+
+**$\mathbb R^n_+\subseteq K^*$**：$y\succeq0$、$x\succeq0$ ⇒ $y^Tx=\sum_iy_ix_i\ge0$。
+
+**$K^*\subseteq\mathbb R^n_+$**：若 $y\in K^*$ 但某个 $y_i$ 小于 0，取 $x=e_i\in\mathbb R^n_+$，则 $y^Tx=y_i$ 小于 0，矛盾。所以 $y\succeq0$。
+
+$\mathbb S^n_+$ 同理：若 $Y$ 有负特征值 $\mu$（特征向量 $v$），取 $X=vv^T\succeq0$，$\mathrm{tr}(YX)=v^TYv=\mu$ 小于 0。
+
+</Reveal>
+
+对偶锥在课程里出现在两处：广义不等式约束的 Lagrange 乘子必须在 $K^*$ 里（[S1+ 第 11 节](#/c/dual-casebook)）；多目标的标量化权重 $\lambda\succ_{K^*}0$（[S4 第 8.7 节](#/c/path-4)）。
+
+### 9.3 分离超平面与支撑超平面
+
+<Thm title="两个定理（L2）">
+
+**分离超平面定理**：$C$、$D$ 是不相交的非空凸集，则存在 $a\ne0$ 和 $b$，使 $a^Tx\le b$ 对所有 $x\in C$，$a^Tx\ge b$ 对所有 $x\in D$。
+
+**支撑超平面定理**：$C$ 是非空凸集，$x_0$ 在 $C$ 的边界上，则存在 $a\ne0$，使 $a^Tx\le a^Tx_0$ 对所有 $x\in C$。
+
+</Thm>
+
+用途：几何解释里“强对偶 ⇔ 在 $(0,p^\star)$ 处存在非竖直支撑线”（[S1 第 10.2 节](#/c/path-1)）；最优性条件 $\nabla f_0(x)^T(y-x)\ge0$ 就是“$-\nabla f_0(x)$ 定义了可行集的支撑超平面”。
+
+<Reveal label="小题 9.3：给出分离 C = {x | ‖x‖₂ ≤ 1} 与 D = {x | ‖x − (4, 0)‖₂ ≤ 1} 的超平面。">
+
+两个圆心的连线方向 $a=(4,0)-(0,0)$，取 $a=(1,0)$。$C$ 上 $x_1\le1$，$D$ 上 $x_1\ge3$。取 $b=2$（两者中间）：$x_1\le2$ 对 $C$，$x_1\ge2$ 对 $D$。分离超平面 $\{x\mid x_1=2\}$。
+
+</Reveal>
+
+<Ch02Separating />
+
+### 9.4 凸函数的几个等价刻画
+
+- **扩展值延拓**：在 $\mathrm{dom}f$ 外令 $\tilde f=+\infty$。$f$ 凸 $\iff$ $\tilde f$ 在全空间满足凸性不等式（这样写证明时不用反复说“在定义域内”）。
+- **限制到直线**：$f$ 凸 $\iff$ 对所有 $x\in\mathrm{dom}f$ 和方向 $v$，$g(t)=f(x+tv)$ 是 $t$ 的凸函数。
+- **上境图**：$f$ 凸 $\iff$ $\mathrm{epi}f=\{(x,t)\mid f(x)\le t\}$ 是凸集。
+- **下水平集**：$f$ 凸 ⇒ 每个 $\{x\mid f(x)\le\alpha\}$ 凸。**反过来不成立**（例：$\sqrt{\lvert x\rvert}$），这就是拟凸。
+- **Jensen 不等式**：$f(\mathbb Ez)\le\mathbb Ef(z)$，是凸性定义对任意多个点 / 期望的推广。
+
+<Reveal label="小题 9.4：用“限制到直线”证明 log det X 在 X ≻ 0 上是凹的。">
+
+取 $X\succ0$，对称方向 $V$，令 $g(t)=\log\det(X+tV)$（在 $X+tV\succ0$ 的 $t$ 上）。
+
+$$
+g(t)=\log\det\Big(X^{1/2}\big(I+tX^{-1/2}VX^{-1/2}\big)X^{1/2}\Big)=\log\det X+\sum_{i=1}^n\log(1+t\lambda_i),
+$$
+
+其中 $\lambda_i$ 是 $X^{-1/2}VX^{-1/2}$ 的特征值。$g''(t)=-\sum_i\dfrac{\lambda_i^2}{(1+t\lambda_i)^2}\le0$，所以 $g$ 凹。对所有 $X$、$V$ 成立，故 $\log\det$ 凹。
+
+</Reveal>
+
+<Ch03EpiSublevel />
+
+### 9.5 保凸运算补充
+
+**复合规则**（$f(x)=h(g(x))$，$h$ 是一元函数，单调性指扩展值 $\tilde h$ 的单调性）：
+
+| $h$ | $\tilde h$ 单调性 | $g$ | $f$ |
+|---|---|---|---|
+| 凸 | 不减 | 凸 | 凸 |
+| 凸 | 不增 | 凹 | 凸 |
+| 凹 | 不减 | 凹 | 凹 |
+| 凹 | 不增 | 凸 | 凹 |
+
+例：$g$ 凸 ⇒ $e^{g(x)}$ 凸；$g$ 凹且正 ⇒ $\log g(x)$ 凹、$1/g(x)$ 凸；$g$ 凸且非负 ⇒ $g(x)^p$（$p\ge1$）凸。
+
+<Ch03Composition />
+
+| 运算 | 结论 | 例子 |
+|---|---|---|
+| 逐点上确界 | $f(x,y)$ 对每个 $y$ 关于 $x$ 凸 ⇒ $\sup_{y\in\mathcal A}f(x,y)$ 凸 | 支撑函数 $\sup_{y\in C}y^Tx$；到最远点距离 $\sup_{y\in C}\lVert x-y\rVert$；$\lambda_{\max}(X)=\sup_{\lVert y\rVert_2=1}y^TXy$ |
+| 部分最小化 | $f(x,y)$ 关于 $(x,y)$ **联合**凸、$C$ 凸 ⇒ $\inf_{y\in C}f(x,y)$ 凸 | 到凸集的距离 $\mathrm{dist}(x,S)=\inf_{y\in S}\lVert x-y\rVert$ |
+| 透视 | $f$ 凸 ⇒ $g(x,t)=t\,f(x/t)$ 在 $t>0$ 上凸 | $x^Tx/t$；$t\log t-t\log x$（$-\log$ 的透视，相对熵） |
+
+<Warn title="部分最小化要求联合凸">
+
+只对 $x$ 凸、对 $y$ 凸是不够的。2024 Q2 的 inf-卷积能用部分最小化，正是因为 $f(y)+g(z-y)$ 关于 $(y,z)$ 联合凸。
+
+</Warn>
+
+### 9.6 拟凸函数（L3）
+
+<Def title="拟凸 quasiconvex">
+
+$f$ 拟凸，如果 $\mathrm{dom}f$ 凸且所有下水平集 $\{x\mid f(x)\le\alpha\}$ 都凸。等价地（**修正的 Jensen**）：
+
+$$
+f(\theta x+(1-\theta)y)\ \le\ \max\{f(x),f(y)\},\qquad\theta\in[0,1].
+$$
+
+$-f$ 拟凸则 $f$ 拟凹；既拟凸又拟凹叫拟线性。
+
+</Def>
+
+| 例子 | 性质 |
+|---|---|
+| $\sqrt{\lvert x\rvert}$ | 拟凸，不凸 |
+| $\lceil x\rceil$ | 拟线性 |
+| $\log x$（$x>0$） | 拟线性（单调函数都是拟线性） |
+| $x_1x_2$（$x\in\mathbb R^2_{++}$） | 拟凹，既不凸也不凹 |
+| 线性分式 $\dfrac{a^Tx+b}{c^Tx+d}$（$c^Tx+d>0$） | 拟线性 |
+| $\dfrac{\lVert x-a\rVert_2}{\lVert x-b\rVert_2}$ | 在 $\{x\mid\lVert x-a\rVert_2\le\lVert x-b\rVert_2\}$ 上拟凸 |
+
+和凸函数的区别：拟凸函数可以有**不是全局最小的局部最小点**（平台）；两个拟凸函数的和**不一定**拟凸。一阶条件：$f(y)\le f(x)$ ⇒ $\nabla f(x)^T(y-x)\le0$。拟凸问题用二分法求解（[S4 第 8.4 节](#/c/path-4)）。
+
+<Reveal label="小题 9.6：证明 x₁x₂ 在 ℝ²₊₊ 上拟凹，但不凹。">
+
+**拟凹**：上水平集 $\{x\succ0\mid x_1x_2\ge\alpha\}$。$\alpha\le0$ 时是整个 $\mathbb R^2_{++}$，凸。$\alpha>0$ 时等价于 $x_2\ge\alpha/x_1$，而 $\alpha/x_1$ 在 $x_1>0$ 上是凸函数，这是它的上境图，凸。
+
+**不凹**：Hessian $\begin{pmatrix}0&1\\1&0\end{pmatrix}$ 的特征值是 $\pm1$，不是半负定。
+
+</Reveal>
+
+### 9.7 log-concave 的运算性质
+
+- **乘积**保持：$\log(fg)=\log f+\log g$，凹 + 凹 = 凹。
+- **和不保持**：两个 log-concave 函数的和一般不是 log-concave。
+- **积分（边缘化）保持**：$f(x,y)$ 关于 $(x,y)$ log-concave ⇒ $\int f(x,y)\,dy$ log-concave。推论：两个 log-concave 函数的**卷积** log-concave。
+- 常见例子：高斯密度、均匀分布在凸集上的密度、正态分布函数 $\Phi(x)$。
+
+<Ch26Checkpoint id="s5-extra" title="S5 课堂补全：过关检查" items={[
+  '能写出仿射集、锥、凸锥、proper cone 的定义，并说出 θ 的取值范围区别',
+  '能写出对偶锥的定义，并证明 ℝⁿ₊ 自对偶',
+  '能说出范数锥的对偶锥',
+  '能叙述分离超平面、支撑超平面定理，并给两个圆找分离超平面',
+  '能用“限制到直线”证明 log det 凹',
+  '能说出上境图、下水平集与凸性的关系（以及反方向为什么不成立）',
+  '能背出复合规则四条，并举例',
+  '能说出逐点 sup、部分最小化（联合凸）、透视三种运算和例子',
+  '能写出拟凸的定义和修正的 Jensen，举出 3 个例子，说出它和凸的区别',
+  '能说出 log-concave 在乘积、和、积分下是否保持'
+]} />
 
 ## S5 小结与过关检查
 

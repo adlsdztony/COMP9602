@@ -1,4 +1,4 @@
-import { Ch07LagrangianSlider, Ch07ConcaveEnvelope, Ch08LPPair, Ch26LPDualDrill, Ch26Checkpoint } from '../widgets/lazy.jsx'
+import { Ch07LagrangianSlider, Ch07ConcaveEnvelope, Ch08LPPair, Ch08Geometry, Ch08Game, Ch26LPDualDrill, Ch26Checkpoint } from '../widgets/lazy.jsx'
 
 **本阶段目标**：从零学会“推 Lagrange 对偶”。学完之后，任何 LP 你都能在 5 分钟内写出它的对偶，并能完成 **2024 Q3(b)**（13 分）。
 
@@ -17,6 +17,7 @@ import { Ch07LagrangianSlider, Ch07ConcaveEnvelope, Ch08LPPair, Ch26LPDualDrill,
 7. 真题 2024 Q3(b)
 8. 强对偶与 Slater 条件（知道结论即可）
 9. 作业题：A2 Q3、A2 Q2(a)
+10. 课堂补全：LP 强对偶定理、几何解释、鞍点、博弈、对偶的三种用法（L8）
 
 ## 1. 为什么要对偶：找下界
 
@@ -412,6 +413,134 @@ $L$ 对每个 $v_i$ 可分离，每一项是 $\frac{x_i}{n}v_i+\nu\log v_i$。$\
 
 </Warn>
 
+
+## 10. 课堂补全：对偶理论的其余考点（L8）
+
+前面 1–9 节按真题和作业组织。下面补上 **L8 课堂讲过、但两套真题没考过**的内容。它们最可能以“解释 / 证明一小问”的形式出现，每一项都给出**考场上要写的结论**和一道小题。完整讲解在 [第 8 章](#/c/duality-2)。
+
+| 考点 | 要会到什么程度 | 本节 |
+|---|---|---|
+| LP 强对偶定理的四种情况 | 能说出“原 / 对偶可行与否”对应的 $p^\star,d^\star$ | 10.1 |
+| 几何解释：集合 $\mathcal G$、$\mathcal A$ 与支撑线 | 能画图说明 $g(\lambda)$ 是截距、强对偶 = 在 $(0,p^\star)$ 处有非竖直支撑线 | 10.2 |
+| 鞍点解释：inf-sup 与 sup-inf | 能写出 $p^\star=\inf\sup L$、$d^\star=\sup\inf L$，并用 max-min 不等式推出弱对偶 | 10.3 |
+| 博弈解释：二人零和博弈 | 能写出 LP 1，并推出它的对偶就是 LP 2 | 10.4 |
+| 对偶的应用：least-norm、非凸下界、非凸强对偶 | 能用对偶求 least-norm 的解析解 | 10.5 |
+
+### 10.1 LP 强对偶定理
+
+<Thm title="LP 的强对偶（L8）">
+
+只要原问题和对偶问题**至少一个可行**，就有 $p^\star=d^\star$。四种情况：
+
+| 原问题 | 对偶问题 | 结论 |
+|---|---|---|
+| 可行 | 可行 | $p^\star=d^\star$，都有限，且都能取到 |
+| 可行但无下界 | 不可行 | $p^\star=d^\star=-\infty$ |
+| 不可行 | 可行但无上界 | $p^\star=d^\star=+\infty$ |
+| 不可行 | 不可行 | $p^\star=+\infty$，$d^\star=-\infty$（**唯一**有间隙的情况） |
+
+</Thm>
+
+LP 不需要 Slater 条件：约束全是仿射的，Slater 的“严格”对仿射约束不要求，只要可行即可。
+
+### 10.2 几何解释
+
+<Def title="集合 𝒢、𝒜（只有一个不等式约束时可以画在平面上）">
+
+$$
+\mathcal G=\{(f_1(x),\ f_0(x))\mid x\in\mathcal D\},\qquad \mathcal A=\{(u,t)\mid f_1(x)\le u,\ f_0(x)\le t\ \text{对某个}\ x\in\mathcal D\}.
+$$
+
+- $p^\star=\inf\{t\mid(u,t)\in\mathcal G,\ u\le0\}$：$\mathcal G$ 在左半平面的最低点。
+- $g(\lambda)=\inf\{\lambda u+t\mid(u,t)\in\mathcal G\}$：斜率为 $-\lambda$ 的直线 $\lambda u+t=c$ 从下方贴住 $\mathcal G$，它与 $t$ 轴的**截距**就是 $g(\lambda)$。
+- 弱对偶：$\lambda\ge0$ 时这条支撑线在左半平面位于 $\mathcal G$ 下方，所以截距 $\le p^\star$。
+- **凸问题中 $\mathcal A$ 是凸集**。$(0,p^\star)$ 在 $\mathcal A$ 的边界上，由支撑超平面定理存在支撑线；Slater 条件保证它**不是竖直的**，于是截距 $=p^\star$，强对偶成立。
+
+</Def>
+
+<Ch08Geometry />
+
+<Example title="可能的考法">
+
+“Explain geometrically why $g(\lambda)\le p^\star$.” 答：$g(\lambda)$ 是斜率 $-\lambda$ 的直线从下方支撑 $\mathcal G$ 时在 $t$ 轴上的截距；$\lambda\ge0$ 保证这条直线在 $u\le0$ 一侧低于 $\mathcal G$ 中所有可行点，所以截距不超过可行点的最低高度 $p^\star$。
+
+</Example>
+
+### 10.3 鞍点解释
+
+<Steps title="把 p* 和 d* 写成同一个函数的 inf-sup 与 sup-inf" steps={[
+  {text:'对固定的 x，对 λ ⪰ 0 求 sup：x 可行时每个 λᵢfᵢ(x) ≤ 0，取 λ = 0 最大；某个 fᵢ(x) > 0 时令 λᵢ → ∞：', math:'\\sup_{\\lambda\\succeq0}L(x,\\lambda)=\\begin{cases}f_0(x),&f_i(x)\\le0\\ \\forall i\\\\+\\infty,&\\text{otherwise}\\end{cases}'},
+  {text:'所以原问题和对偶问题分别是：', math:'p^\\star=\\inf_x\\sup_{\\lambda\\succeq0}L(x,\\lambda),\\qquad d^\\star=\\sup_{\\lambda\\succeq0}\\inf_xL(x,\\lambda)'},
+  {text:'max-min 不等式对任意函数成立（下一行给出证明），它就是弱对偶：', math:'\\sup_{\\lambda\\succeq0}\\inf_xL(x,\\lambda)\\ \\le\\ \\inf_x\\sup_{\\lambda\\succeq0}L(x,\\lambda)'},
+  {text:'证明：对任意 x′、λ′，inf 不超过任一点的值，sup 不小于任一点的值，所以 inf_x L(x, λ′) ≤ L(x′, λ′) ≤ sup_λ L(x′, λ)。左边只依赖 λ′，右边只依赖 x′，对 λ′ 取 sup、对 x′ 取 inf 即得。', math:'\\inf_xL(x,\\lambda^\\prime)\\le L(x^\\prime,\\lambda^\\prime)\\le\\sup_{\\lambda\\succeq0}L(x^\\prime,\\lambda)'},
+]} />
+
+<Def title="鞍点 saddle point">
+
+$(\tilde x,\tilde\lambda)$（$\tilde\lambda\succeq0$）是 $L$ 的鞍点，如果对所有 $x$ 和所有 $\lambda\succeq0$：
+
+$$
+L(\tilde x,\lambda)\ \le\ L(\tilde x,\tilde\lambda)\ \le\ L(x,\tilde\lambda).
+$$
+
+**结论**：$(x^\star,\lambda^\star)$ 是原 / 对偶最优点且强对偶成立 $\iff$ $(x^\star,\lambda^\star)$ 是 Lagrangian 的鞍点。
+
+</Def>
+
+<Reveal label="小题 10.3：min x² s.t. 1 − x ≤ 0。验证 (x*, λ*) = (1, 2) 是 L 的鞍点。">
+
+$L(x,\lambda)=x^2+\lambda(1-x)$。
+
+- 右边不等式：$L(x,2)=x^2-2x+2=(x-1)^2+1\ge1=L(1,2)$。✓
+- 左边不等式：$L(1,\lambda)=1+\lambda\cdot0=1=L(1,2)$，对所有 $\lambda\ge0$ 都成立（取等号）。✓
+
+所以 $(1,2)$ 是鞍点，$p^\star=d^\star=1$。这和第 4 节例子的结果一致。
+
+</Reveal>
+
+### 10.4 博弈解释：二人零和博弈
+
+设定（L8 p9）：玩家 $x$ 以概率 $u$ 选 $i$，玩家 $y$ 以概率 $v$ 选 $j$；$P_{ij}$ 是 $x$ 付给 $y$ 的钱。期望支付 $u^TPv$，$x$ 想让它小，$y$ 想让它大。
+
+<Steps title="x 先公布策略得到 LP 1；它的对偶就是 y 先公布时的 LP 2" steps={[
+  {text:'u 固定后 y 选 Pᵀu 中最大的分量（单纯形上线性函数的最大值在顶点取到）。x 最小化这个最大值，用上镜图写成 LP 1：', math:'\\min_{u,t}\\ t\\quad\\text{s.t.}\\quad P^Tu\\preceq t\\mathbf1,\\ \\ \\mathbf1^Tu=1,\\ \\ u\\succeq0'},
+  {text:'推对偶：Pᵀu − t1 ⪯ 0 配 v ⪰ 0，1ᵀu = 1 配 ν，u ⪰ 0 留在 inf 里：', math:'L=t\\,(1-\\mathbf1^Tv)+u^T(Pv-\\nu\\mathbf1)+\\nu'},
+  {text:'对 t（自由）：1ᵀv = 1；对 u ⪰ 0：系数 Pv − ν1 ⪰ 0。得到 LP 2，正是 y 先公布策略、x 针对性回应时 y 的问题：', math:'\\max_{v,\\nu}\\ \\nu\\quad\\text{s.t.}\\quad Pv\\succeq\\nu\\mathbf1,\\ \\ \\mathbf1^Tv=1,\\ \\ v\\succeq0'},
+  {text:'两个 LP 都可行，由 LP 强对偶 p₁* = p₂*：先公布策略没有劣势（von Neumann 极小极大定理）。', math:'\\min_u\\max_v\\ u^TPv=\\max_v\\min_u\\ u^TPv'},
+]} />
+
+<Ch08Game />
+
+<Reveal label="小题 10.4：P = [[1, −1], [−1, 1]]（猜硬币）。求博弈值和最优混合策略。">
+
+LP 1：$\min t$ s.t. $u_1-u_2\le t$，$-u_1+u_2\le t$，$u_1+u_2=1$，$u\succeq0$。即 $t\ge\lvert u_1-u_2\rvert$，最小值在 $u=(\tfrac12,\tfrac12)$ 处取 $t=0$。
+
+LP 2：$\max\nu$ s.t. $v_1-v_2\ge\nu$，$-v_1+v_2\ge\nu$，即 $\nu\le-\lvert v_1-v_2\rvert$，最大值在 $v=(\tfrac12,\tfrac12)$ 处取 $0$。
+
+博弈值为 0，双方都以各一半的概率出。
+
+</Reveal>
+
+### 10.5 对偶的三种用法（L8 应用部分）
+
+1. **求解析解**：least-norm 问题 $\min x^Tx$ s.t. $Ax=b$（$A$ 行满秩）。$g(\nu)=-\tfrac14\nu^TAA^T\nu-b^T\nu$，令梯度为 0 得 $\nu^\star=-2(AA^T)^{-1}b$，$d^\star=b^T(AA^T)^{-1}b$。再由 $x^\star=\arg\min_xL(x,\nu^\star)=-\tfrac12A^T\nu^\star$ 得到 $x^\star=A^T(AA^T)^{-1}b$。
+2. **给非凸问题一个下界**：$\pm1$ 变量的二次规划，对偶是 SDP（见 [S1+ 第 8 节](#/c/dual-casebook)）。取 $\nu=-\lambda_{\min}(W)\mathbf1$ 立即得到 $p^\star\ge n\lambda_{\min}(W)$。
+3. **非凸问题也可以强对偶**：$\min x^TAx$ s.t. $x^Tx=1$。对偶 $\max-\nu$ s.t. $A+\nu I\succeq0$，$d^\star=\lambda_{\min}(A)=p^\star$。所以“强对偶”不等于“凸”，凸 + Slater 只是**充分**条件。
+
+<Reveal label="小题 10.5：A = [1 1]，b = 2。用对偶求 min x₁² + x₂² s.t. x₁ + x₂ = 2。">
+
+$AA^T=2$，$\nu^\star=-2\cdot\tfrac12\cdot2=-2$，$d^\star=b^T(AA^T)^{-1}b=4/2=2$。$x^\star=A^T(AA^T)^{-1}b=(1,1)$，$p^\star=2$。✓
+
+</Reveal>
+
+<Ch26Checkpoint id="s1-extra" title="S1 课堂补全：过关检查" items={[
+  '能说出 LP 强对偶定理的四种情况，以及唯一有间隙的那一种',
+  '能画出 𝒢 与斜率 −λ 的支撑线，说明 g(λ) 是截距',
+  '能写出 p* = inf sup L、d* = sup inf L，并证明 max-min 不等式',
+  '能说出鞍点的定义和它与强对偶的关系',
+  '能写出博弈的 LP 1 并推出它的对偶 LP 2',
+  '能用对偶求 least-norm 问题的解析解 x* = Aᵀ(AAᵀ)⁻¹b'
+]} />
 
 ## S1 小结与过关检查
 

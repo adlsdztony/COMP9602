@@ -17,6 +17,37 @@ import { Ch00Gradient, Ch00Quadratic, Ch26Checkpoint } from '../widgets/lazy.jsx
 | [S5](#/c/path-5) | 凸集与凸函数证明 | 2024 Q1、Q2，2023 Q1、Q2 | A1 Q1–Q3★、A1 Q5★、A1 Q4、A1 Q6、A2 Q2(b)(c) | 12-12 – 12-13 | 1.5 天 |
 | [S6](#/c/path-6) | 补充考点（ADMM、Newton、内点法…）+ 全真模拟 | 新编模拟卷 | — | 12-14 | 1 天 |
 
+### 全课程考点在冲刺路线中的位置
+
+考试可以考课堂上讲过的**任何**内容（第 18 讲除外），而不只是往年真题的题型。所以每个阶段的末尾都加了一节“**课堂补全**”，覆盖该阶段相关、但真题没考过的课堂内容。下表把 L1–L17 的每个知识点对到冲刺路线里的位置；如果冲刺路线讲得不够细，就点后面的完整章节。
+
+| 讲 | 知识点 | 冲刺路线中的位置 | 完整讲解 |
+|---|---|---|---|
+| L1 | 优化问题的一般形式、凸规划、网络流、最小二乘、最大似然 | S0 第 6 节；S4 第 8.8 节 | [第 1 章](#/c/intro) |
+| L2 | 凸集、仿射集、凸包、锥、proper cone、PSD 锥、广义不等式 | S5 第 1 节、第 9.1–9.2 节 | [第 2 章](#/c/convex-sets) |
+| L2 | 保凸运算（交、仿射、透视、线性分式）；分离 / 支撑超平面 | S5 第 1 节、第 9.3 节 | [第 2 章](#/c/convex-sets) |
+| L3 | 凸函数定义、一阶 / 二阶条件、常见凸函数 | S5 第 4–5 节 | [第 3 章](#/c/convex-functions) |
+| L3 | 扩展值、限制到直线、上境图、Jensen、复合规则、sup、部分最小化、透视 | S5 第 9.4–9.5 节 | [第 3 章](#/c/convex-functions) |
+| L3 | 共轭、拟凸、log-concave | S5 第 6–7 节、第 9.6–9.7 节；S1+ 第 4 节 | [第 3 章](#/c/convex-functions) |
+| L4 | 标准形式、可行性问题、凸问题、局部即全局最优 | S0 第 6 节；S2 第 10.1 节 | [第 4 章](#/c/convex-problems) |
+| L4 | 凸问题的最优性条件；等价变换 | S2 第 10.1 节；S4 第 8.1 节 | [第 4 章](#/c/convex-problems) |
+| L5 | 拟凸优化与二分法；LP 的形式与例子；Chebyshev 中心；线性分式 | S4 第 8.2–8.4 节 | [第 5 章](#/c/lp) |
+| L6 | ILP 建模；LP 松弛、integrality gap、近似比、全单模 | S4 第 1–6 节、第 8.5 节 | [第 6 章](#/c/problem-zoo) |
+| L6 | QP、QCQP、SOCP、鲁棒 LP、GP、SDP、多目标与 Pareto | S4 第 8.6–8.7 节；S6 第 1.4 节 | [第 6 章](#/c/problem-zoo) |
+| L7 | Lagrangian、对偶函数、下界性质、LP / 共轭 / 二次 / max-cut 的对偶 | S1；S1+ | [第 7 章](#/c/duality-1) |
+| L8 | 对偶问题、弱 / 强对偶、Slater、LP 强对偶定理 | S1 第 3、8 节、第 10.1 节 | [第 8 章](#/c/duality-2) |
+| L8 | 几何解释、鞍点、博弈；least-norm、非凸下界、非凸强对偶 | S1 第 10.2–10.5 节 | [第 8 章](#/c/duality-2) |
+| L9 | 互补松弛、KKT（必要 / 充分）、用 KKT 求解、注水 | S2 第 4–5 节、第 10.2–10.3 节 | [第 9 章](#/c/duality-3) |
+| L10 | 灵敏度（局部 / 全局）、重构、部分松弛、广义不等式的对偶、SDP 对偶 | S2 第 8 节、第 10.4–10.5 节；S1+ 第 11–13 节 | [第 10 章](#/c/duality-4) |
+| L11 | 下降法、线搜索、梯度下降、最速下降、Newton 法 | S6 第 1.2 节、第 5.1–5.4 节 | [第 11 章](#/c/unconstrained) |
+| L12 | 等式约束：KKT 系统、消元法、对偶法、可行 / 不可行起点 Newton | S6 第 5.5 节 | [第 12 章](#/c/equality) |
+| L13 | barrier、central path、对偶间隙 $m/t$、Phase I、原始-对偶内点法 | S6 第 1.3 节、第 5.6–5.7 节；S1+ 第 15 节 | [第 13 章](#/c/interior-point) |
+| L14 | 次梯度、次微分、次梯度法、步长与收敛、投影 / 对偶投影次梯度、Polyak | S3 第 1–2 节、第 8 节、第 9.1–9.2 节 | [第 14 章](#/c/subgradient) |
+| L15 | cutting-plane oracle、定位法、二分法、椭球法 | S3 第 9.3 节 | [第 15 章](#/c/localization) |
+| L16 | 原始分解、对偶分解（复杂变量 / 复杂约束）、速率控制 | S3 第 5–7 节、第 9.4 节；S1+ 第 14 节 | [第 16 章](#/c/decomposition) |
+| L17 | 对偶上升、对偶分解、乘子法、ADMM、consensus、lasso | S6 第 1.1 节、第 5.8 节 | [第 17 章](#/c/admm) |
+| L18 | 非凸方法 | **不考** | [第 18 章](#/c/nonconvex) |
+
 **关于作业题**：加入作业后总量变大。标 ★ 的作业题和真题最像，**必须做**；其余作业题时间不够时可以只看思路（展开答案读懂每一步）。如果你已经落后于建议日期，优先保证 S1–S3 的真题和 ★ 作业题。
 
 <Intuition title="每个阶段的节奏">
@@ -236,6 +267,67 @@ $x\ge1$ 写成 $x-1\le0$，方向反了。正确的是 $1-x\le0$。方向错了�
 (b) $\|Cx+d\|_2-p^Tx-q\le0$（2024 Q4 的写法）。
 
 (c) $G-x_1F_1-x_2F_2\preceq0$，这是一个矩阵不等式（LMI），乘子会是矩阵 $Z\succeq0$（S2 学）。
+
+</Reveal>
+
+## 7. 课堂补全：后面各阶段“课堂补全”要用到的数学
+
+各阶段末尾新增的“课堂补全”小节（覆盖真题没考、但课上讲过的内容）还会用到下面几样。
+
+### 7.1 Hessian 与二阶 Taylor 展开
+
+Hessian $\nabla^2f(x)$ 是二阶偏导组成的对称矩阵，$(\nabla^2f)_{ij}=\partial^2f/\partial x_i\partial x_j$。二阶近似：
+
+$$
+f(x+v)\approx f(x)+\nabla f(x)^Tv+\tfrac12v^T\nabla^2f(x)v .
+$$
+
+| 函数 | Hessian |
+|---|---|
+| $a^Tx+b$ | $0$ |
+| $\tfrac12x^TPx$（$P$ 对称） | $P$ |
+| $\lVert Ax-b\rVert_2^2$ | $2A^TA$ |
+| $-\sum_i\log x_i$ | $\mathrm{diag}(1/x_1^2,\dots,1/x_n^2)$ |
+| $\log\sum_ie^{x_i}$ | $\mathrm{diag}(z)/(\mathbf1^Tz)-zz^T/(\mathbf1^Tz)^2$，$z_i=e^{x_i}$ |
+
+二阶条件 $\nabla^2f\succeq0$ 判凸（S5）；Newton 步 $-\nabla^2f^{-1}\nabla f$ 就是最小化上面的二阶近似（S6）。矩阵变量的两个梯度：$\nabla_X\mathrm{tr}(WX)=W$，$\nabla_X\log\det X=X^{-1}$。
+
+### 7.2 特征值分解与 λ_max
+
+对称矩阵 $X=Q\Lambda Q^T$（$Q$ 正交，$\Lambda$ 对角，对角元是特征值）。两个常用事实：
+
+- $\lambda_{\min}(X)\,\lVert v\rVert_2^2\le v^TXv\le\lambda_{\max}(X)\,\lVert v\rVert_2^2$，所以 $\lambda_{\max}(X)=\max_{\lVert v\rVert_2=1}v^TXv$；
+- $\lambda_{\max}(X)\le t\iff X\preceq tI$（S4 把 $\lambda_{\max}$ 最小化写成 SDP 就靠这一条）。
+
+### 7.3 Schur 补
+
+<Thm title="Schur 补（判断分块矩阵半正定）">
+
+$$
+\begin{bmatrix}A&B\\B^T&C\end{bmatrix}\succeq0\quad\iff\quad C\succ0\ \text{且}\ A-BC^{-1}B^T\succeq0\qquad(\text{在 }C\succ0\text{ 的前提下}).
+$$
+
+</Thm>
+
+用途：
+
+- $\dfrac{x^2}{y}\le t$（$y>0$）$\iff\begin{bmatrix}t&x\\x&y\end{bmatrix}\succeq0$。右边对 $(x,y,t)$ 是 LMI，所以集合凸，$x^2/y$ 的上境图凸，$x^2/y$ 是凸函数。
+- 二阶锥约束 $\lVert u\rVert_2\le t$ 可以写成 LMI $\begin{bmatrix}tI&u\\u^T&t\end{bmatrix}\succeq0$，说明 SOCP 是 SDP 的特例（S4 第 8.6 节的包含关系）。
+- 对二次函数的部分变量求最小得到 Schur 补：$\inf_y\begin{bmatrix}x\\y\end{bmatrix}^T\begin{bmatrix}A&B\\B^T&C\end{bmatrix}\begin{bmatrix}x\\y\end{bmatrix}=x^T(A-BC^{-1}B^T)x$（$C\succ0$）。
+
+### 7.4 对偶范数与 Hölder 不等式
+
+$$
+\lVert y\rVert_*=\sup_{\lVert x\rVert\le1}y^Tx,\qquad\lvert y^Tx\rvert\le\lVert y\rVert_*\lVert x\rVert .
+$$
+
+$\lVert\cdot\rVert_2$ 的对偶是自己（Cauchy–Schwarz），$\lVert\cdot\rVert_1$ 与 $\lVert\cdot\rVert_\infty$ 互为对偶。用在：鲁棒 LP（S6 第 1.4 节）、Chebyshev 中心（S4）、范数的共轭与对偶（S1+）、对偶锥（S5）。
+
+<Reveal label="练习 0.7：用 Schur 补判断 [[2, 1], [1, 1]] 是否半正定，并验证 x = 1，y = 1 时 x²/y ≤ 2。">
+
+$C=1\succ0$，$A-BC^{-1}B^T=2-1=1\ge0$，半正定。
+
+第二问就是同一个矩阵：$t=2$，$x=1$，$y=1$，$\begin{bmatrix}2&1\\1&1\end{bmatrix}\succeq0\iff x^2/y=1\le2$ ✓。
 
 </Reveal>
 

@@ -1,4 +1,4 @@
-import { Ch06VertexCover, Ch24Hypergraph, Ch25Placement, Ch26Checkpoint } from '../widgets/lazy.jsx'
+import { Ch06VertexCover, Ch24Hypergraph, Ch25Placement, Ch05Chebyshev, Ch05Bisection, Ch06Hierarchy, Ch06GP, Ch06Pareto, Ch26Checkpoint } from '../widgets/lazy.jsx'
 
 **本阶段目标**：学会把一段文字描述的问题写成**整数线性规划**（ILP）。建模题是单题分值最高的题（2024 年 20 分 + 后接对偶 13 分，2023 年 23 分），也是往年**平均得分最低**的题。学完能完成 **2024 Q3(a)** 和 **2023 Q3**。
 
@@ -21,6 +21,7 @@ import { Ch06VertexCover, Ch24Hypergraph, Ch25Placement, Ch26Checkpoint } from '
 5. 真题 2023 Q3：任务放置 + 路由
 6. 变式练习
 7. 连续建模：minimax 与绝对值（作业三 Q1）
+8. 课堂补全：等价变换、LP 形式与技巧、Chebyshev 中心、线性分式、拟凸二分、ILP 理论、QP / SOCP / GP / SDP、多目标、经典模型
 
 ## 1. 建模三步走
 
@@ -360,6 +361,213 @@ $$\min_{x,t}\ \mathbf 1^Tt\quad\text{s.t.}\quad -t_j\le a_j^Tx-b_j\le t_j,\ j=1,
 
 </Reveal>
 
+
+## 8. 课堂补全：其余问题类与建模技巧（L1、L4、L5、L6）
+
+两套真题的建模题都是 ILP。但 L1、L4–L6 讲了一整套“问题类 + 等价变换 + 建模技巧”，考试完全可能换成“把下面的问题写成 LP / SOCP / GP / SDP”或“证明 LP 松弛是精确的”。完整讲解见 [第 4 章](#/c/convex-problems)、[第 5 章](#/c/lp)、[第 6 章](#/c/problem-zoo)、[第 1 章](#/c/intro)。
+
+| 考点 | 要会到什么程度 | 本节 |
+|---|---|---|
+| 等价变换：消去 / 引入等式、松弛变量、上境图、部分最小化 | 会用它们把问题改写成标准类 | 8.1 |
+| LP 的三种形式与互相转换 | 会把一般 LP 化成标准形式 | 8.2 |
+| LP 建模技巧：分段线性、$\ell_1$ / $\ell_\infty$ 拟合、Chebyshev 中心、线性分式规划 | 会写出 LP | 8.3 |
+| 拟凸问题与二分法 | 会写可行性子问题和二分步骤 | 8.4 |
+| ILP 理论：LP 松弛、integrality gap、全单模、顶点覆盖 2-近似 | 会证明 2-近似；会用全单模说明松弛精确 | 8.5 |
+| QP、QCQP、SOCP、GP、SDP 的识别与转换 | 会认形式；会做 GP 的 log 变换；会把 $\lambda_{\max}$ 写成 SDP | 8.6 |
+| 多目标优化与 Pareto 最优、标量化 | 会说出最优与 Pareto 最优的区别，会写标量化 | 8.7 |
+| L1 的经典凸问题：网络流、最小二乘、最大似然 | 会写最小二乘的解，会说明高斯噪声下 MLE = 最小二乘 | 8.8 |
+
+### 8.1 等价变换（L4）
+
+| 变换 | 做法 | 用途 |
+|---|---|---|
+| 消去等式约束 | $Ax=b$ 的解写成 $x=Fz+x_0$（$F$ 的列张成 $A$ 的零空间），把 $x$ 换成 $z$ | 变成无约束 / 只有不等式 |
+| 引入等式约束 | $f_0(A_0x+b_0)$ 换成 $f_0(y_0)$，加上 $y_0=A_0x+b_0$ | 推对偶（[S1+ 第 13 节](#/c/dual-casebook)） |
+| 松弛变量 | $a_i^Tx\le b_i$ 换成 $a_i^Tx+s_i=b_i$，$s_i\ge0$ | LP 化成标准形式 |
+| 上境图形式 | $\min f_0(x)$ 换成 $\min t$ s.t. $f_0(x)-t\le0$ | 把复杂目标搬进约束（max、范数） |
+| 部分最小化 | $\min_{x_1,x_2}f_0(x_1,x_2)$ 先对 $x_2$ 求 $\tilde f_0(x_1)=\inf_{x_2}f_0$ | 例：对凸二次函数的一部分变量 $x_2$ 先求最小，得到 Schur 补 $x_1^T(P_{11}-P_{12}P_{22}^{-1}P_{12}^T)x_1$ |
+
+“等价”指：从一个问题的解能**容易地**得到另一个问题的解。凸性在上述变换下保持。
+
+### 8.2 LP 的三种形式（L5）
+
+- **一般形式**：$\min c^Tx+d$ s.t. $Gx\preceq h$，$Ax=b$。
+- **标准形式**：$\min c^Tx$ s.t. $Ax=b$，$x\succeq0$。
+- **规范（不等式）形式**：$\min c^Tx$ s.t. $Ax\preceq b$（有的教材写 $Ax\succeq b$，$x\succeq0$）。
+
+一般形式化成标准形式：不等式加松弛变量 $s\succeq0$（$Gx+s=h$）；自由变量拆成两个非负变量 $x=x^+-x^-$，$x^+,x^-\succeq0$。
+
+LP 的最优解（若存在且可行集有顶点）可以在**顶点**处取到。
+
+### 8.3 LP 建模技巧
+
+<Reveal label="分段线性最小化与 ℓ₁ / ℓ∞ 拟合">
+
+- $\min\max_{i}(a_i^Tx+b_i)$：上境图，$\min t$ s.t. $a_i^Tx+b_i\le t$。
+- $\min\lVert Ax-b\rVert_\infty$：$\min t$ s.t. $-t\mathbf1\preceq Ax-b\preceq t\mathbf1$。
+- $\min\lVert Ax-b\rVert_1$：引入 $s$，$\min\mathbf1^Ts$ s.t. $-s\preceq Ax-b\preceq s$。
+
+这和 [第 7 节](#/c/path-4) A3 Q1 的 minimax 建模是同一个技巧。
+
+</Reveal>
+
+<Thm title="Chebyshev 中心：多面体里最大的球（L5）">
+
+多面体 $\{x\mid a_i^Tx\le b_i\}$，求最大内切球 $\{x_c+u\mid\lVert u\rVert_2\le r\}$。球整个在第 $i$ 个半空间里 $\iff$ $\sup_{\lVert u\rVert_2\le r}a_i^T(x_c+u)=a_i^Tx_c+r\lVert a_i\rVert_2\le b_i$。所以是 LP：
+
+$$
+\max_{x_c,r}\ r\quad\text{s.t.}\quad a_i^Tx_c+r\lVert a_i\rVert_2\le b_i,\ \ i=1..m .
+$$
+
+（$\lVert a_i\rVert_2$ 是常数，约束对 $(x_c,r)$ 是线性的。）
+
+</Thm>
+
+<Reveal label="小题 8.3a：求三角形 x ≥ 0，y ≥ 0，x + y ≤ 2 的 Chebyshev 中心。">
+
+约束：$-x_c+r\le0$，$-y_c+r\le0$，$x_c+y_c+\sqrt2\,r\le2$。对称地取 $x_c=y_c=r$：$2r+\sqrt2r\le2$，$r=\dfrac{2}{2+\sqrt2}=2-\sqrt2\approx0.586$。中心 $(0.586,0.586)$，就是三角形的内心。
+
+</Reveal>
+
+<Ch05Chebyshev />
+
+<Thm title="线性分式规划 → LP（Charnes–Cooper 变换）">
+
+$$
+\min\ \frac{c^Tx+d}{e^Tx+f}\quad\text{s.t.}\quad Gx\preceq h,\ \ Ax=b,\ \ e^Tx+f>0 .
+$$
+
+令 $z=\dfrac{1}{e^Tx+f}$，$y=\dfrac{x}{e^Tx+f}$，得到等价 LP：
+
+$$
+\min\ c^Ty+dz\quad\text{s.t.}\quad Gy\preceq hz,\ \ Ay=bz,\ \ e^Ty+fz=1,\ \ z\ge0 .
+$$
+
+从 LP 的解 $(y,z)$（$z>0$）恢复 $x=y/z$。
+
+</Thm>
+
+### 8.4 拟凸问题与二分法（L5）
+
+$f_0$ 拟凸时，用一族凸函数 $\phi_t$ 表示它的下水平集：$f_0(x)\le t\iff\phi_t(x)\le0$。对固定的 $t$，判断下面的**凸可行性问题**是否可行：
+
+$$
+\text{find }x\quad\text{s.t.}\quad\phi_t(x)\le0,\ \ f_i(x)\le0,\ \ Ax=b .
+$$
+
+**二分法**：已知 $p^\star\in[l,u]$。取 $t=(l+u)/2$，可行 ⇒ $u:=t$（$p^\star\le t$），不可行 ⇒ $l:=t$。重复到 $u-l\le\epsilon$，共 $\lceil\log_2((u-l)/\epsilon)\rceil$ 次。
+
+例：线性分式目标 $f_0=p(x)/q(x)$（$q>0$）时取 $\phi_t(x)=p(x)-t\,q(x)$，它对 $x$ 是线性的，每一步是一个 LP 可行性问题。
+
+<Ch05Bisection />
+
+### 8.5 ILP 理论（L6）
+
+- **LP 松弛**：去掉整数约束。对 min 问题，松弛的最优值 $\mathrm{OPT}_f\le\mathrm{OPT}$（**下界**）。2024 Q3(b) 就是在这个下界上推对偶。
+- **integrality gap**：所有实例上 $\mathrm{OPT}/\mathrm{OPT}_f$ 的上确界。
+- **近似比**：算法给出的解与最优解之比的最坏值。
+
+<Thm title="顶点覆盖的 LP 取整是 2-近似">
+
+ILP：$\min\sum_iw_ix_i$ s.t. $x_u+x_v\ge1$（每条边 $(u,v)$），$x_i\in\{0,1\}$。解 LP 松弛（$0\le x_i\le1$）得到 $\bar x$，令 $\hat x_i=1$ 当 $\bar x_i\ge\tfrac12$，否则 0。
+
+1. **可行**：每条边 $\bar x_u+\bar x_v\ge1$，至少一个 $\ge\tfrac12$，所以这条边被覆盖。
+2. **代价**：$\hat x_i\le2\bar x_i$ 对每个 $i$ 都成立，所以 $\sum w_i\hat x_i\le2\sum w_i\bar x_i=2\,\mathrm{OPT}_f\le2\,\mathrm{OPT}$。
+
+</Thm>
+
+<Def title="全单模矩阵 totally unimodular（TU）">
+
+矩阵 $A$ 的**每个方子矩阵**的行列式都属于 $\{0,1,-1\}$。若 $A$ 是 TU、$b$ 是整数向量，则多面体 $\{x\mid Ax\le b\}$ 的所有顶点都是整数点，于是 LP 松弛**精确**：直接解 LP 就得到 ILP 的最优解。
+
+例：二部图的关联矩阵、有向图（网络流）的关联矩阵是 TU。所以二部图匹配、最小费用流的 LP 松弛自动给出整数解（变式 4.9 的分配问题也是这种情况）。
+
+</Def>
+
+### 8.6 其余问题类（L6）：识别与转换
+
+| 问题类 | 形式 | 识别特征 / 例子 |
+|---|---|---|
+| QP | $\min\tfrac12x^TPx+q^Tx$（$P\succeq0$），线性约束 | 最小二乘；随机代价 LP 的“期望 + 方差”目标 |
+| QCQP | 目标和约束都是凸二次 | 球约束、椭球约束 |
+| SOCP | $\min f^Tx$ s.t. $\lVert A_ix+b_i\rVert_2\le c_i^Tx+d_i$，$Fx=g$ | 鲁棒 LP（[S6 第 1.4 节](#/c/path-6)）；范数约束 |
+| GP | 目标与不等式约束是正项式、等式是单项式 | 盒子体积、电路尺寸；**取 log 变成凸** |
+| SDP | $\min c^Tx$ s.t. $\sum_ix_iF_i+G\preceq0$，$Ax=b$ | 最大特征值最小化；max-cut 的对偶 |
+
+包含关系：$\text{LP}\subset\text{QP}\subset\text{QCQP}\subset\text{SOCP}\subset\text{SDP}$。
+
+<Ch06Hierarchy />
+
+<Def title="GP 的 log 变换">
+
+**单项式** $f(x)=c\,x_1^{a_1}\cdots x_n^{a_n}$（$c>0$，$a_i$ 任意实数，$x\succ0$）；**正项式**是单项式之和。令 $y_i=\log x_i$：
+
+- 单项式变成 $e^{a^Ty+b}$（$b=\log c$），取 log 后是**仿射**函数 $a^Ty+b$；
+- 正项式 $\sum_ke^{a_k^Ty+b_k}$ 取 log 后是 **log-sum-exp**，凸。
+
+所以 $\min f_0$ s.t. $f_i\le1$（正项式）、$h_j=1$（单项式）等价于凸问题 $\min\log f_0(e^y)$ s.t. $\log f_i(e^y)\le0$，$\log h_j(e^y)=0$。
+
+</Def>
+
+<Reveal label="小题 8.6a：把盒子体积问题写成 GP 标准形式。">
+
+$\max hwd$ s.t. $2(hw+hd)\le a$，$wd\le b$，$c\le h/w\le e$，$f\le d/w\le g$。
+
+GP 标准形式（目标改成最小化单项式 $h^{-1}w^{-1}d^{-1}$，约束右边化成 1）：
+
+$$
+\min\ h^{-1}w^{-1}d^{-1}\quad\text{s.t.}\quad \tfrac2ahw+\tfrac2ahd\le1,\ \ \tfrac1bwd\le1,\ \ c\,h^{-1}w\le1,\ \ \tfrac1e hw^{-1}\le1,\ \ f\,d^{-1}w\le1,\ \ \tfrac1g dw^{-1}\le1 .
+$$
+
+每个约束左边都是正项式（或单项式），右边是 1。
+
+</Reveal>
+
+<Ch06GP />
+
+<Reveal label="小题 8.6b：把“最小化 A(x) = A₀ + x₁A₁ + … + xₙAₙ 的最大特征值”写成 SDP。">
+
+$\lambda_{\max}(A(x))\le t\iff A(x)\preceq tI$。所以
+
+$$
+\min_{x,t}\ t\quad\text{s.t.}\quad A_0+\sum_ix_iA_i-tI\preceq0 .
+$$
+
+这是一个 LMI 约束，变量 $(x,t)$，SDP。
+
+</Reveal>
+
+### 8.7 多目标优化与 Pareto 最优（L6）
+
+目标是向量 $f_0(x)=(F_1(x),\dots,F_q(x))$（对锥 $K=\mathbb R^q_+$ 取序）。
+
+- **最优点**：对所有可行 $y$，$f_0(x)\preceq f_0(y)$。所有目标**同时**最好，一般不存在。
+- **Pareto 最优点**：不存在可行 $y$ 使 $f_0(y)\preceq f_0(x)$ 且 $f_0(y)\ne f_0(x)$。即不能在不损害其他目标的前提下改进任何一个目标。通常有很多个。
+- **标量化**：取权重 $\lambda\succ0$，解 $\min\lambda^Tf_0(x)$。它的解一定是 Pareto 最优的。凸问题中，（几乎）所有 Pareto 最优点都能通过改变 $\lambda$ 得到（$\lambda\succeq0$ 时可能得到弱 Pareto 点）。
+- 例：风险–收益组合 $\min-\bar p^Tx+\gamma\,x^T\Sigma x$ s.t. $\mathbf1^Tx=1$，$x\succeq0$，$\gamma>0$ 扫出最优权衡曲线。
+
+<Ch06Pareto />
+
+### 8.8 L1 的经典凸问题
+
+- **网络流**：变量是边上的流 $x_{ij}$；约束是容量 $0\le x_{ij}\le u_{ij}$ 和流量守恒；最大流、最小费用流、最短路都是 LP。
+- **最小二乘**：$\min\lVert Ax-b\rVert_2^2$，令梯度 $2A^T(Ax-b)=0$ 得正规方程 $A^TAx=A^Tb$，$A$ 列满秩时 $x^\star=(A^TA)^{-1}A^Tb$。
+- **最大似然**：$y_i=a_i^Tx+v_i$，噪声 $v_i$ 独立同分布 $\mathcal N(0,\sigma^2)$。对数似然 $=-\tfrac{m}{2}\log(2\pi\sigma^2)-\tfrac{1}{2\sigma^2}\lVert Ax-y\rVert_2^2$，最大化它等价于最小二乘。噪声换成 Laplace 分布时得到 $\ell_1$ 拟合。
+
+<Ch26Checkpoint id="s4-extra" title="S4 课堂补全：过关检查" items={[
+  '能用松弛变量、拆分自由变量把一般 LP 化成标准形式',
+  '能写出上境图形式，并用它把 max、ℓ∞、ℓ₁ 目标写成 LP',
+  '能写出 Chebyshev 中心的 LP，并解释 r‖aᵢ‖₂ 从哪来',
+  '能写出线性分式规划的 Charnes–Cooper 变换',
+  '能写出拟凸问题的二分法（可行性子问题 + 更新规则 + 次数）',
+  '能证明顶点覆盖的 LP 取整是 2-近似',
+  '能说出全单模的定义和它为什么让 LP 松弛精确',
+  '能识别 QP、QCQP、SOCP、GP、SDP，并说出包含关系',
+  '能把一个 GP 写成标准形式，并说明 log 变换后为什么凸',
+  '能把 λ_max 最小化写成 SDP',
+  '能区分最优点与 Pareto 最优点，会写标量化',
+  '能写出最小二乘的解，并说明高斯噪声下 MLE 等价于最小二乘'
+]} />
 
 ## S4 小结与过关检查
 

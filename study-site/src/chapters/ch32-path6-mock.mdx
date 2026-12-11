@@ -1,4 +1,4 @@
-import { Ch21RhoResiduals, Ch11Newton1D, Ch13CentralPath, Ch06Robust, Ch26LPDualDrill, Ch26KKTDrill, Ch26Checkpoint } from '../widgets/lazy.jsx'
+import { Ch21RhoResiduals, Ch11Newton1D, Ch13CentralPath, Ch06Robust, Ch26LPDualDrill, Ch26KKTDrill, Ch11Backtracking, Ch11SteepestNorms, Ch12InfeasibleNewton, Ch13PhaseI, Ch21Consensus, Ch26Checkpoint } from '../widgets/lazy.jsx'
 
 **本阶段目标**：补上两套真题**没考过、但在考纲里**的知识点，然后做一套**限时 2 小时**的全真模拟卷，把 S1–S5 串起来。
 
@@ -24,7 +24,8 @@ import { Ch21RhoResiduals, Ch11Newton1D, Ch13CentralPath, Ch06Robust, Ch26LPDual
 2. 考前热身：两个随机练习器
 3. 模拟卷 C（5 题，100 分，2 小时）
 4. 考场策略与讲义批注清单
-5. 最终过关检查
+5. 课堂补全：线搜索、梯度 / 最速下降、Newton 收敛、等式约束、Phase I、原始-对偶内点法、乘子法与 consensus ADMM
+6. 最终过关检查
 
 ## 1. 补充考点速成
 
@@ -116,7 +117,7 @@ $\lambda^2/2\approx2.89$，离最优还远，需要继续迭代。最优点是 $
 
 <Ch11Newton1D />
 
-### 1.3 内点法 / barrier（L13，[第 13 章](#/c/ipm)）
+### 1.3 内点法 / barrier（L13，[第 13 章](#/c/interior-point)）
 
 <Def title="对数障碍法">
 
@@ -157,7 +158,7 @@ $t\to\infty$ 时 $x^\star(t)\to0=x^\star$。$\lambda=1$ 正是原问题的最优
 
 </Warn>
 
-### 1.4 鲁棒 LP → SOCP（L6，[第 6 章](#/c/zoo)）
+### 1.4 鲁棒 LP → SOCP（L6，[第 6 章](#/c/problem-zoo)）
 
 <Thm title="椭球不确定性下的鲁棒约束">
 
@@ -561,6 +562,202 @@ $$x^\star=x(0.4)=(0.6,\ 0.4,\ 0),\qquad\mathbf 1^Tx^\star=1\ ✓$$
 | 12-13 日 | 收尾 S5（凸性证明 + A1 作业题）；晚上快速重做 ★ 作业题：A2 Q3、A2 Q5、A3 Q1、A3 Q2 |
 | 12-14 一 | 上午：第 1 节补充考点 + 模拟卷 C 限时；下午：订正、按 4.2 批注讲义、补 S1–S5 过关检查里没打勾的项 |
 | 12-15 二（考试当天）早上 | 只看自己的批注和本章 4.1 的拿分纪律，不再做新题 |
+
+## 5. 课堂补全：算法篇的其余考点（L11、L12、L13、L17）
+
+第 1 节只讲到“会算一步”。下面把 L11–L13、L17 中**其余讲过的内容**按考点整理，每个都给出考场要写的结论；能手算的配一道小题。完整讲解见 [第 11 章](#/c/unconstrained)、[第 12 章](#/c/equality)、[第 13 章](#/c/interior-point)、[第 17 章](#/c/admm)。
+
+| 考点 | 要会到什么程度 | 本节 |
+|---|---|---|
+| 下降法框架、下降方向条件、精确 / 回溯线搜索 | 会写回溯的判断条件，会手算一次回溯 | 5.1 |
+| 梯度下降的收敛与条件数 | 知道是线性收敛、条件数大时很慢（zig-zag） | 5.2 |
+| 最速下降法（不同范数） | 会写 $\ell_2$、二次范数、$\ell_1$ 下的方向 | 5.3 |
+| Newton 法的收敛两阶段、仿射不变、代价 | 能说出两个阶段和迭代次数的形式 | 5.4 |
+| 等式约束：KKT 方程组、消元法、对偶法、可行 / 不可行起点 Newton | 会写 KKT 系统并解一个小例子 | 5.5 |
+| Phase I、barrier 外循环次数 | 会写 Phase I 问题并判断可行性 | 5.6 |
+| 原始-对偶内点法 | 会写残差 $r_t$ 和替代对偶间隙 | 5.7 |
+| 乘子法、ADMM 的最优性条件与残差、consensus | 能解释“步长为什么取 $\rho$”，会写 consensus 的三步 | 5.8 |
+
+### 5.1 下降法与线搜索（L11）
+
+更新 $x^+=x+t\Delta x$。$\Delta x$ 是**下降方向** $\iff$ $\nabla f(x)^T\Delta x$ 小于 0。
+
+<Def title="回溯线搜索 backtracking（参数 α ∈ (0, ½)，β ∈ (0, 1)）">
+
+从 $t=1$ 开始，只要
+
+$$
+f(x+t\Delta x)\ >\ f(x)+\alpha\,t\,\nabla f(x)^T\Delta x ,
+$$
+
+就令 $t:=\beta t$。右边是切线“放缓”$\alpha$ 倍的直线；接受的 $t$ 保证足够的下降量。
+
+</Def>
+
+<Reveal label="小题 5.1：f(x) = x²，x = 1，Δx = −∇f = −2，α = 0.25，β = 0.5。回溯得到的步长是多少？">
+
+$\nabla f^T\Delta x=2\cdot(-2)=-4$。
+
+- $t=1$：$f(1-2)=1$，右边 $1+0.25\cdot1\cdot(-4)=0$。$1>0$，缩小。
+- $t=0.5$：$f(0)=0$，右边 $1-0.5=0.5$。$0\le0.5$，接受。
+
+$t=0.5$，$x^+=0$，一步到达最优。
+
+</Reveal>
+
+<Ch11Backtracking />
+
+### 5.2 梯度下降的收敛
+
+$\Delta x=-\nabla f(x)$。在强凸假设 $mI\preceq\nabla^2f\preceq MI$ 下是**线性收敛**：$f(x^{(k)})-p^\star\le c^k\big(f(x^{(0)})-p^\star\big)$，精确线搜索时 $c=1-m/M$。**条件数** $\kappa=M/m$ 越大，$c$ 越接近 1，收敛越慢；等高线是细长椭圆时迭代会来回 zig-zag。课堂（L11 p7）的实验显示，误差的对数近似是一条直线，这就是线性收敛的含义。
+
+### 5.3 最速下降法（L11）
+
+规范化最速下降方向：$\Delta x_{\rm nsd}=\arg\min\{\nabla f(x)^Tv\mid\lVert v\rVert\le1\}$。
+
+| 范数 | 方向 |
+|---|---|
+| $\lVert\cdot\rVert_2$ | $-\nabla f(x)$（梯度下降） |
+| 二次范数 $\lVert z\rVert_P=(z^TPz)^{1/2}$ | $-P^{-1}\nabla f(x)$（相当于换坐标后做梯度下降） |
+| $\lVert\cdot\rVert_1$ | 只沿 $\lvert\partial f/\partial x_i\rvert$ 最大的那个坐标走：$-\dfrac{\partial f}{\partial x_i}e_i$（坐标下降） |
+
+Newton 步就是用 Hessian 范数 $\lVert\cdot\rVert_{\nabla^2f(x)}$ 的最速下降方向。
+
+<Ch11SteepestNorms />
+
+### 5.4 Newton 法的收敛
+
+- **两个阶段**：$\lVert\nabla f\rVert_2$ 较大时是**阻尼阶段**（回溯会取 $t$ 小于 1，每步 $f$ 至少下降一个常数 $\gamma$）；足够小后进入**二次收敛阶段**（全步 $t=1$，误差每步平方，有效数字每步翻倍）。
+- 总迭代次数上界的形式：$\dfrac{f(x^{(0)})-p^\star}{\gamma}+\log_2\log_2(\epsilon_0/\epsilon)$，第二项实际上不超过 5–6。
+- **仿射不变**：对变量做 $x=Ty$ 变换，Newton 迭代不变；梯度下降则受条件数影响。
+- **代价**：每步要形成并求解 $n\times n$ 的 Hessian 方程，$O(n^3)$，所以大规模机器学习很少用。
+
+### 5.5 等式约束优化（L12）
+
+$\min f(x)$ s.t. $Ax=b$。最优条件是 KKT 方程组：$Ax^\star=b$，$\nabla f(x^\star)+A^T\nu^\star=0$。
+
+| 方法 | 做法 |
+|---|---|
+| 消元法 | $x=Fz+\hat x$，变成无约束的 $\min_zf(Fz+\hat x)$ |
+| 对偶法 | 解无约束的对偶 $\max-b^T\nu-f^*(-A^T\nu)$，再由 $L$ 的最小点恢复 $x$ |
+| 可行起点 Newton | 从 $Ax=b$ 的点出发，Newton 步由 KKT 系统给出，保持可行 |
+| 不可行起点 Newton | 起点可以不可行，解原始-对偶 Newton 方程，对残差 $\lVert r\rVert_2$ 做回溯 |
+
+<Thm title="两个 KKT 系统">
+
+可行起点 Newton 步：
+
+$$
+\begin{bmatrix}\nabla^2f(x)&A^T\\A&0\end{bmatrix}\begin{bmatrix}\Delta x_{\rm nt}\\w\end{bmatrix}=\begin{bmatrix}-\nabla f(x)\\0\end{bmatrix}.
+$$
+
+不可行起点（原始-对偶）Newton 步：
+
+$$
+\begin{bmatrix}\nabla^2f(x)&A^T\\A&0\end{bmatrix}\begin{bmatrix}\Delta x_{\rm nt}\\\Delta\nu_{\rm nt}\end{bmatrix}=-\begin{bmatrix}\nabla f(x)+A^T\nu\\Ax-b\end{bmatrix}.
+$$
+
+等式约束二次规划只需解**一次** KKT 系统。
+
+</Thm>
+
+<Reveal label="小题 5.5：min x₁² + x₂² s.t. x₁ + x₂ = 1。(a) 解 KKT 系统；(b) 用消元法；(c) 从 x = (0, 0)、ν = 0 做一步不可行起点 Newton。">
+
+(a) $\begin{bmatrix}2&0&1\\0&2&1\\1&1&0\end{bmatrix}\begin{bmatrix}x_1\\x_2\\\nu\end{bmatrix}=\begin{bmatrix}0\\0\\1\end{bmatrix}$：$2x_1+\nu=0$，$2x_2+\nu=0$，$x_1+x_2=1$ ⇒ $x=(\tfrac12,\tfrac12)$，$\nu=-1$。
+
+(b) $x_2=1-x_1$：$\min x_1^2+(1-x_1)^2$，导数 $4x_1-2=0$，$x_1=\tfrac12$。相同。
+
+(c) 右边 $-\big[(0,0)+0;\ 0-1\big]=(0,0,1)$，同一个矩阵，解得 $\Delta x=(\tfrac12,\tfrac12)$，$\Delta\nu=-1$。全步 $t=1$ 后 $x=(\tfrac12,\tfrac12)$：一步就可行并且最优（目标是二次的）。一般问题中，一旦某步取了全步 $t=1$，之后的迭代都保持可行。
+
+</Reveal>
+
+<Ch12InfeasibleNewton />
+
+### 5.6 Phase I 与 barrier 外循环次数（L13）
+
+barrier 法需要**严格可行**起点。Phase I 问题：
+
+$$
+\min_{x,s}\ s\quad\text{s.t.}\quad f_i(x)\le s,\ \ Ax=b .
+$$
+
+它总是严格可行的（$s$ 取足够大）。最优值 $\bar p^\star$ 小于 0 ⇒ 找到了严格可行点；$\bar p^\star>0$ ⇒ 原问题不可行；$\bar p^\star=0$ ⇒ 可行但没有严格可行点。变体 **sum of infeasibilities**：$\min\mathbf1^Ts$ s.t. $f_i(x)\le s_i$，$s\succeq0$，不可行时能指出哪些约束违反。
+
+外循环次数：从 $t^{(0)}$ 开始每次乘 $\mu$，直到 $m/t\le\epsilon$，共 $\Big\lceil\dfrac{\log\big(m/(\epsilon t^{(0)})\big)}{\log\mu}\Big\rceil$ 次。
+
+<Reveal label="小题 5.6：约束 x ≤ 1 和 x ≥ 2。写出 Phase I 问题并判断可行性。">
+
+约束写成 $x-1\le s$，$2-x\le s$。所以 $s\ge\max(x-1,\ 2-x)$，最小值在 $x=1.5$ 处取 $s=0.5>0$ ⇒ 原问题**不可行**。
+
+</Reveal>
+
+<Ch13PhaseI />
+
+### 5.7 原始-对偶内点法（L13）
+
+不再分内外两层循环，而是直接对修正 KKT 条件（$-\lambda_if_i(x)=1/t$）的残差做 Newton 步：
+
+$$
+r_t(x,\lambda,\nu)=\begin{bmatrix}\nabla f_0(x)+Df(x)^T\lambda+A^T\nu\\-\mathrm{diag}(\lambda)f(x)-(1/t)\mathbf1\\Ax-b\end{bmatrix}=\begin{bmatrix}r_{\rm dual}\\r_{\rm cent}\\r_{\rm pri}\end{bmatrix}.
+$$
+
+- 迭代点不必可行（$r_{\rm pri}$、$r_{\rm dual}$ 不必为 0），所以用**替代对偶间隙** $\hat\eta=-f(x)^T\lambda$，每步取 $t=\mu m/\hat\eta$。
+- 回溯线搜索三步：先保证 $\lambda\succ0$，再保证 $f(x)\prec0$，最后让 $\lVert r_t\rVert_2$ 充分下降。
+- 通常比 barrier 法快，迭代次数对问题规模不敏感。
+
+### 5.8 乘子法与 ADMM 补充（L17）
+
+<Thm title="乘子法：为什么对偶步长取 ρ">
+
+乘子法：$x^{k+1}=\arg\min_xL_\rho(x,y^k)$，$y^{k+1}=y^k+\rho(Ax^{k+1}-b)$。$x^{k+1}$ 的最优条件是
+
+$$
+0=\nabla f(x^{k+1})+A^T\big(y^k+\rho(Ax^{k+1}-b)\big)=\nabla f(x^{k+1})+A^Ty^{k+1}.
+$$
+
+所以步长取 $\rho$ 恰好让每一步的 $(x^{k+1},y^{k+1})$ **对偶可行**；随着迭代，原始残差 $Ax-b\to0$。优点：$f$ 不需要严格凸、收敛条件宽；缺点：二次项破坏可分性，$x$ 步不能并行（这就是 ADMM 的动机）。
+
+</Thm>
+
+**ADMM 的最优性条件与停止准则**：最优时 $Ax+Bz=c$（原始可行），$\nabla f(x)+A^Ty=0$、$\nabla g(z)+B^Ty=0$（对偶可行）。$z$ 步保证第二条对偶可行性自动成立；第一条只渐近成立。所以监控
+
+$$
+r^{k+1}=Ax^{k+1}+Bz^{k+1}-c\ (\text{原始残差}),\qquad s^{k+1}=\rho A^TB\,(z^{k+1}-z^k)\ (\text{对偶残差}),
+$$
+
+两者都小于阈值时停止。
+
+<Thm title="Consensus ADMM（分布式训练）">
+
+$\min\sum_{i=1}^Nf_i(x_i)$ s.t. $x_i-z=0$：
+
+$$
+\begin{aligned}
+x_i^{k+1}&=\arg\min_{x_i}\Big(f_i(x_i)+y_i^{kT}(x_i-z^k)+\tfrac\rho2\lVert x_i-z^k\rVert_2^2\Big)\quad(\text{并行})\\
+z^{k+1}&=\frac1N\sum_{i=1}^N\Big(x_i^{k+1}+\tfrac1\rho y_i^k\Big)\\
+y_i^{k+1}&=y_i^k+\rho\,(x_i^{k+1}-z^{k+1})
+\end{aligned}
+$$
+
+对 $y$ 的更新求和得 $\sum_iy_i^{k+1}=\sum_iy_i^k+\rho\big(\sum_ix_i^{k+1}-Nz^{k+1}\big)=0$（第一步之后）。所以 $z^{k+1}=\bar x^{k+1}$，只需对 $x_i$ 求平均。
+
+</Thm>
+
+<Ch21Consensus />
+
+<Ch26Checkpoint id="s6-extra" title="S6 课堂补全：过关检查" items={[
+  '能写出下降方向条件和回溯线搜索的判断条件，并手算一次回溯',
+  '能说出梯度下降是线性收敛、条件数大时为什么慢',
+  '能写出 ℓ₂、二次范数、ℓ₁ 下的最速下降方向',
+  '能说出 Newton 法的两个收敛阶段、仿射不变性和每步代价',
+  '能写出等式约束的 KKT 方程组和两种 Newton 步的 KKT 系统',
+  '能比较消元法、对偶法、可行 / 不可行起点 Newton',
+  '能写出 Phase I 问题，并根据最优值判断可行性',
+  '能写出 barrier 外循环次数公式',
+  '能写出原始-对偶内点法的残差和替代对偶间隙',
+  '能推出乘子法中“步长取 ρ 使迭代点对偶可行”',
+  '能写出 ADMM 的原始 / 对偶残差，以及 consensus ADMM 的三步'
+]} />
 
 ## S6 小结与最终过关检查
 
