@@ -1,0 +1,951 @@
+import { Ch33InfLab, Ch33TypeQuiz, Ch33DualLab, Ch26Checkpoint } from '../widgets/lazy.jsx'
+
+**本专题目标**：把“求对偶函数”这一项练到**看到任何题都知道第一步写什么**。考试里的对偶题看上去千奇百怪：LP、二次、熵、log det、矩阵不等式、范数、$\pm1$ 变量、分解……但它们全都是同一个定义 $g=\inf_xL$，区别只在三处：
+
+1. 约束长什么样 → 配什么乘子（数、向量、矩阵、对偶锥）；
+2. 对 $x$ 求 inf 时用哪一块“积木”（线性、二次、熵、log、绝对值、log det……）；
+3. 要不要先把题目**改写**一下，对偶才有意义。
+
+本专题把这三处拆开讲透：先给一个通用流程，再给一张 **inf 工具箱**（所有积木的结果和成立条件），然后按**题型**逐个讲：怎么认、怎么做、讲义/作业/真题里的原题，以及可能的变式。最后是综合题和自测。
+
+**前置**：[S1](#/c/path-1) 的四步法（会推 LP 的对偶）。没学过 S1 也能读，但建议先做完 S1 第 4–6 节。
+
+**用时**：约 1 天。上午读第 1–4 节、刷题型识别；下午按题型做例题；晚上做第 15 节的综合题和第 16 节的自测。
+
+**本专题路线**
+
+1. 为什么这类题“千奇百怪”却能一招通吃
+2. 通用流程：六步法（含乘子对照表、考场英文模板）
+3. inf 工具箱：每块积木的最小值与成立条件
+4. 共轭函数速查（题型 5 要用）
+5. 题型地图 + 题型识别练习
+6. 题型 1：LP（线性 Lagrangian）
+7. 题型 2：二次目标 + 线性约束
+8. 题型 3：二次约束、$\pm1$ 变量、球面（矩阵半正定条件）
+9. 题型 4：可分的一元函数（熵、log、指数、绝对值）
+10. 题型 5：仿射约束 + 一般目标（共轭函数公式）
+11. 题型 6：矩阵与锥约束（LMI、log det、SOC、广义不等式）
+12. 题型 7：隐式约束与部分松弛
+13. 题型 8：先重构，再求对偶
+14. 题型 9：可分目标 + 耦合约束（对偶分解）
+15. 题型 10：“给一个非平凡下界”类问题；证明类问题
+16. 综合题：把 2024 Q4 的约束拿来求对偶
+17. 自测与过关检查
+
+## 1. 为什么这类题“千奇百怪”却能一招通吃
+
+<Prof>
+
+- 教授在讲第一个对偶例子时反复说，希望大家对**推导对偶非常熟练**（10-06 课 00:12、00:41）。
+- 最后一课谈期末（11-19 课 01:27）：期末一定有对偶题，“让你推导对偶、写出 KKT 条件”。
+- 考试范围是除第 18 讲（非凸方法）以外的全部内容，所以第 12 讲（等式约束）、第 13 讲（内点法）、第 14 讲（次梯度）、第 16 讲（分解）、第 17 讲（ADMM）里出现的对偶函数也都在范围内。
+
+</Prof>
+
+看一下对偶函数在这门课里出现在哪里：
+
+| 出处 | 题目 | 求对偶函数时的关键一步 |
+|---|---|---|
+| L7 | 标准形 LP、仿射约束 + 共轭、二次例子、max-cut | 系数为 0；共轭；梯度为 0；半正定 |
+| L8 | least-norm、$\pm1$ 二次下界、$x^Tx=1$ 特征值问题、二人零和博弈 | 梯度为 0；半正定 |
+| L9 | LP 互补松弛（canonical form）、water-filling | 系数为 0；可分一元 |
+| L10 | 重构（$y=Ax+b$、隐式盒约束、换目标）、部分松弛（最小费用流）、广义不等式、SDP | 共轭；盒子上求 inf；矩阵乘子 |
+| L12 | 等式约束对偶 $g=-b^T\nu-f^*(-A^T\nu)$；analytic center | 共轭；可分 $-\log$ |
+| L13 | central path 上的对偶点，间隙 $m/t$ | 构造对偶可行点 |
+| L14 | 对偶投影次梯度；盒内二次 $x_i^2\le1$ | 二次 + 二次约束 |
+| L16 | 对偶分解（复杂变量、复杂约束）、速率控制 | 可分 + 共轭 |
+| L17 | dual ascent、augmented Lagrangian | 共轭 |
+| A2 | Q1 log det，Q2(a) 几何平均，Q3 QP，Q4 相对熵，Q5 盒约束下界 | 矩阵；分情况；梯度为 0；可分；构造 |
+| 2023 | Q4 LMI + 等式，Q5 对偶分解 | 矩阵 + 二次；重构 + 可分 |
+| 2024 | Q3(b) 松弛后的 LP，Q5 $\ell_1$ 球投影 | 系数为 0；绝对值 |
+
+题目不同，套路相同。下面先把套路写成固定的六步。
+
+## 2. 通用流程：六步法
+
+<Def title="求 Lagrange 对偶的六步法">
+
+1. **标准化**：所有约束改写成“$\le0$”“$=0$”“$\preceq_K0$”的形式；决定哪些简单约束**留在 inf 的范围里**（不配乘子）。
+2. **配乘子、写 $L$**：不等式配 $\lambda\ge0$，等式配自由的 $\nu$，矩阵不等式配矩阵 $Z\succeq0$；$L$ = 目标 + Σ 乘子 × 约束函数。
+3. **按变量整理**：把 $L$ 中含 $x$ 的项合并，**线性项写成“（系数向量）$^Tx$”**，把不含 $x$ 的常数单独放一边。
+4. **拆块**：看 $L$ 能不能拆成几块之和，每块只含一部分变量（按分量 $x_i$ 拆，或按 $x,y,s$ 等变量组拆）。能拆就分别求 inf。
+5. **逐块求 inf**：每一块对照第 3 节的 **inf 工具箱**，得到“最小值”或“$-\infty$ 的条件”。
+6. **汇总**：$g$ = 各块的 inf 之和 + 常数；写出 **dom $g$**（让 $g>-\infty$ 的条件）；写出对偶问题 $\max g$ s.t. 乘子符号条件 + dom 条件；能消去的乘子消去，能先最大化掉的乘子先最大化掉（reduced dual）。
+
+</Def>
+
+大白话：前三步是“记账”，第 4、5 步是唯一需要思考的地方，第 6 步是“收尾”。**题型的差别几乎全部集中在第 5 步**：所以第 3 节的工具箱是本专题的核心。
+
+### 2.1 约束 → 乘子对照表
+
+| 题目给的约束 | 标准形式 | 乘子 | $L$ 里加的项 |
+|---|---|---|---|
+| $f(x)\le b$ | $f(x)-b\le0$ | $\lambda\ge0$ | $\lambda(f(x)-b)$ |
+| $f(x)\ge b$ | $b-f(x)\le0$ | $\lambda\ge0$ | $\lambda(b-f(x))$ |
+| $Ax\preceq b$ | $Ax-b\preceq0$ | $\lambda\succeq0$（向量） | $\lambda^T(Ax-b)$ |
+| $x\succeq0$ | $-x\preceq0$ | $\mu\succeq0$；或留在 inf 范围里 | $-\mu^Tx$ |
+| $h(x)=b$ | $h(x)-b=0$ | $\nu$ 自由 | $\nu(h(x)-b)$ |
+| $\sum_ix_iF_i+G\preceq0$ | 同左 | $Z\succeq0$（对称矩阵） | $\mathrm{tr}\big(Z(\sum_ix_iF_i+G)\big)$ |
+| $A^TXA\preceq B$（变量是矩阵 $X$） | $A^TXA-B\preceq0$ | $Z\succeq0$ | $\mathrm{tr}\big(Z(A^TXA-B)\big)$ |
+| $X\succeq0$（变量矩阵） | $-X\preceq0$ | $Z\succeq0$；或留在 inf 范围里 | $-\mathrm{tr}(ZX)$ |
+| $\lVert Ax+b\rVert\le c^Tx+d$ | 二阶锥约束 | $(u,t)$，$\lVert u\rVert_*\le t$ | $-u^T(Ax+b)-t(c^Tx+d)$ |
+| $f(x)\preceq_K0$ | 广义不等式 | $\lambda\in K^*$（对偶锥） | $\lambda^Tf(x)$ |
+| $x\in\mathcal C$（盒子、单纯形、球……） | 不改写 | 无 | 无，求 inf 时限制 $x\in\mathcal C$ |
+| **maximize** $f_0(x)$ | 改成 minimize $-f_0(x)$ | — | 目标写 $-f_0$ |
+
+<Warn title="六个最常见的丢分点">
+
+1. 不等式没先改成“$\le0$”就直接乘 $\lambda$：$x\ge1$ 的项是 $\lambda(1-x)$，不是 $\lambda(x-1)$。
+2. 等式乘子也写了 $\nu\ge0$。等式乘子**无符号限制**；$\nu$ 的范围只能从“$g$ 有限”推出来（A2 Q2(a)）。
+3. 求 inf 时把约束也带上了。$g=\inf_xL$ 是在**整个定义域**上取（除非你明确选择了部分松弛）。
+4. 忘了 $-\infty$ 分支，或者没有把“让 $g$ 有限的条件”写进对偶问题。
+5. 原问题是 maximize 却直接套公式。必须先变成 minimize，最后再把符号翻回来。
+6. 常数项丢了：$-b^T\nu$、$\mathrm{tr}(GZ)$、$-\lambda c$ 这些不含 $x$ 的项都属于 $g$。
+
+</Warn>
+
+### 2.2 考场英文模板
+
+<Example title="Derivation template (write this skeleton first, then fill in)">
+
+1. *Introduce Lagrange multipliers* $\lambda\succeq0$ for …, $\nu$ for …, $Z\succeq0$ for …
+2. *The Lagrangian is* $L(x,\lambda,\nu)=\dots=(\text{coefficient})^Tx+(\text{rest})$.
+3. *The dual function is* $g(\lambda,\nu)=\inf_xL(x,\lambda,\nu)$. *Since $L$ is separable in* $x_i$ / *affine in* $x$ / *a strictly convex quadratic in* $x$, …
+4. *Hence* $g(\lambda,\nu)=\begin{cases}\dots,&\text{if }\dots\\-\infty,&\text{otherwise.}\end{cases}$ *(effective domain:* …*)*
+5. *The dual problem is* maximize $g(\lambda,\nu)$ subject to $\lambda\succeq0$ and …
+6. *(If asked) Strong duality holds because the problem is convex and Slater's condition holds:* $x_0=\dots$ *is strictly feasible.*
+
+</Example>
+
+## 3. inf 工具箱：每块积木的最小值与成立条件
+
+这是本专题最重要的一节。第 5 步“逐块求 inf”时，几乎所有题目都落在下面这张表里。**建议把这张表抄到讲义 L7 的空白处带进考场。**
+
+| # | 积木（对 $x$ 求 inf） | inf 的值 | 何时有限 | 在对偶里变成 |
+|---|---|---|---|---|
+| 1 | $c^Tx$，$x\in\mathbb R^n$ | $0$ | $c=0$ | 等式约束 |
+| 2 | $c^Tx$，$x\succeq0$ | $0$ | $c\succeq0$ | 不等式约束 |
+| 3 | $c^Tx$，$l\preceq x\preceq u$ | $\sum_i\min(c_il_i,\ c_iu_i)$ | 总是 | 分段线性项 |
+| 3′ | $c^Tx$，$-\mathbf1\preceq x\preceq\mathbf1$ | $-\lVert c\rVert_1$ | 总是 | $-\ell_1$ 范数 |
+| 4 | $c^Tx$，$\lVert x\rVert\le r$ | $-r\lVert c\rVert_*$ | 总是 | $-$对偶范数 |
+| 5 | $c^Tx$，$x\succeq0,\ \mathbf1^Tx=1$ | $\min_ic_i$ | 总是 | 最小分量 |
+| 6 | $\tfrac12x^TPx+c^Tx$，$P\succ0$ | $-\tfrac12c^TP^{-1}c$ | 总是 | 凹二次项 |
+| 6′ | $x^Tx+c^Tx$ | $-\tfrac14\lVert c\rVert_2^2$ | 总是 | 凹二次项 |
+| 7 | $x^TMx$（$M$ 对称） | $0$ | $M\succeq0$ | 线性矩阵不等式（LMI） |
+| 8 | $x^TMx+c^Tx$ | $M\succ0$ 时 $-\tfrac14c^TM^{-1}c$ | $M\succeq0$ 且 $c\in\mathcal R(M)$ | LMI + 凹项 |
+| 9 | $\sum_ix_i\log x_i+c^Tx$ | $-\sum_ie^{-1-c_i}$ | 总是 | 指数项 |
+| 10 | $\sum_ix_i\log(x_i/y_i)+c^Tx$ | $-\sum_iy_ie^{-1-c_i}$ | 总是 | 指数项 |
+| 11 | $-\sum_i\log x_i+c^Tx$ | $n+\sum_i\log c_i$ | $c\succ0$ | log 项 + 定义域约束 |
+| 12 | $e^{x}+cx$（标量） | $c\log(-c)-c$（$c=0$ 时为 $0$） | $c\le0$ | $c\log(-c)$ 项 |
+| 13 | $\lambda\lVert x\rVert+c^Tx$ | $0$ | $\lVert c\rVert_*\le\lambda$ | 对偶范数约束 |
+| 14 | $(x-a)^2+\lambda\lvert x\rvert$（标量） | $a^2$ 或 $\lambda\lvert a\rvert-\lambda^2/4$ | 总是 | Huber 函数 |
+| 15 | $-\log\det X+\mathrm{tr}(WX)$，$X\succ0$ | $n+\log\det W$ | $W\succ0$ | log det 项 + $W\succ0$ |
+| 16 | $\mathrm{tr}(WX)$，$X\succeq0$ | $0$ | $W\succeq0$ | LMI |
+| 17 | $\mathrm{tr}(WX)$，$X\in\mathbb S^n$ | $0$ | $W=0$ | 矩阵等式 |
+| 18 | $f(x)+c^Tx$（一般） | $-f^*(-c)$ | $-c\in\mathrm{dom}\,f^*$ | 共轭函数 |
+| 19 | $\log\sum_ie^{y_i}-\nu^Ty$ | $-\sum_i\nu_i\log\nu_i$ | $\nu\succeq0,\ \mathbf1^T\nu=1$ | 负熵 + 单纯形 |
+
+表中记号：$\lVert\cdot\rVert_*$ 是对偶范数（$\lVert\cdot\rVert_2$ 的对偶是自己，$\lVert\cdot\rVert_1$ 与 $\lVert\cdot\rVert_\infty$ 互为对偶）；$\mathcal R(M)$ 是 $M$ 的列空间；$0\log0=0$。
+
+<Ch33InfLab />
+
+下面把最常用、也最容易写错的几行推一遍。每一行都只用到“求导令其为 0”或“让 $x$ 往某个方向跑到无穷”这两招。
+
+<MathNote title="第 1、2 行：线性函数的 inf">
+
+- 第 1 行：$c\neq0$ 时取 $x=-tc$，$c^Tx=-t\lVert c\rVert^2\to-\infty$。所以 inf 有限当且仅当 $c=0$。
+- 第 2 行：$x\succeq0$ 时，若某个 $c_i$ 小于 0，让这个 $x_i\to+\infty$ 即得 $-\infty$；若 $c\succeq0$，则 $c^Tx\ge0$，在 $x=0$ 取到 0。
+
+**为什么“消去松弛乘子”等价于“系数 $\ge0$”**：全部松弛时，$x\succeq0$ 配 $\mu\succeq0$，得到条件 $c-\mu=0$，$\mu\succeq0$，即 $c\succeq0$。这和“把 $x\succeq0$ 留在 inf 里、用第 2 行”结果完全相同。所以两种写法都对，后一种更快。
+
+</MathNote>
+
+<MathNote title="第 3、4、5 行：线性函数在简单集合上的 inf">
+
+- 第 3 行逐分量：$c_i\ge0$ 时 $x_i$ 取下界 $l_i$，否则取上界 $u_i$，贡献 $\min(c_il_i,c_iu_i)$。盒子是 $[-1,1]$ 时就是 $-\lvert c_i\rvert$，加起来 $-\lVert c\rVert_1$（L10 p5 的隐式盒约束）。
+- 第 4 行：对偶范数的定义就是 $\lVert c\rVert_*=\sup_{\lVert x\rVert\le1}c^Tx$。所以 $\inf_{\lVert x\rVert\le r}c^Tx=-\sup_{\lVert x\rVert\le r}(-c)^Tx=-r\lVert c\rVert_*$。
+- 第 5 行：单纯形上的线性函数是 $c_i$ 的加权平均（权重 $x_i\ge0$，和为 1），最小值是把全部权重放在最小的 $c_i$ 上。
+
+</MathNote>
+
+<MathNote title="第 6、8 行：二次函数的 inf（配方法）">
+
+$P\succ0$ 时，$\tfrac12x^TPx+c^Tx$ 的梯度 $Px+c=0$ 给出 $x=-P^{-1}c$，代回：$\tfrac12c^TP^{-1}c-c^TP^{-1}c=-\tfrac12c^TP^{-1}c$。
+
+$M$ 只是半正定时要小心：沿 $M$ 的零空间方向 $v$（$Mv=0$）二次项不起作用，函数变成 $t\,c^Tv$。如果 $c^Tv\ne0$，就 $\to-\infty$。所以条件是 $c$ 与零空间正交，即 $c\in\mathcal R(M)$。$M$ 有负特征值时，沿对应特征向量 $x=tv$，$t^2v^TMv\to-\infty$。
+
+</MathNote>
+
+<MathNote title="第 9–12 行：一元函数的 inf（求导 → 检查定义域 → 代回）">
+
+- 第 9 行：$\frac{d}{dx}(x\log x+cx)=\log x+1+c=0\Rightarrow x=e^{-1-c}$；代回 $x(\log x+c)=x\cdot(-1)=-e^{-1-c}$。
+- 第 10 行：同理 $x=ye^{-1-c}$，值 $-ye^{-1-c}$。
+- 第 11 行：$-\log x+cx$，若 $c\le0$，$x\to\infty$ 时 $-\log x\to-\infty$；若 $c>0$，$x=1/c$，值 $\log c+1$。
+- 第 12 行：$e^x+cx$，若 $c>0$，$x\to-\infty$ 时 $cx\to-\infty$；若 $c<0$，$e^x=-c$，$x=\log(-c)$，值 $-c+c\log(-c)$；$c=0$ 时 inf $=0$ 但取不到。
+
+教授求共轭时的套路（09-15 课）同样适用：合并 $x$ 的项 → 看是否凸 → 求导为 0 → **检查解是否在定义域里** → 代回 → 其余情况是 $\pm\infty$。
+
+</MathNote>
+
+<MathNote title="第 13、14 行：范数与绝对值">
+
+- 第 13 行：由对偶范数的定义 $\lvert c^Tx\rvert\le\lVert c\rVert_*\lVert x\rVert$。若 $\lVert c\rVert_*\le\lambda$，则 $\lambda\lVert x\rVert+c^Tx\ge(\lambda-\lVert c\rVert_*)\lVert x\rVert\ge0$，在 $x=0$ 取 0；若 $\lVert c\rVert_*>\lambda$，取 $x$ 使 $c^Tx=-\lVert c\rVert_*\lVert x\rVert$ 并放大，函数 $=(\lambda-\lVert c\rVert_*)\lVert x\rVert\to-\infty$。
+- 第 14 行（[S3](#/c/path-3) 第 3 节）：最小点 $x=\mathrm{sign}(a)\max(\lvert a\rvert-\lambda/2,0)$。若 $\lvert a\rvert\le\lambda/2$，$x=0$，值 $a^2$；否则 $x-a=-\mathrm{sign}(a)\lambda/2$，值 $\lambda^2/4+\lambda(\lvert a\rvert-\lambda/2)=\lambda\lvert a\rvert-\lambda^2/4$。
+
+</MathNote>
+
+<MathNote title="第 15–17 行：矩阵变量">
+
+- 第 15 行（A2 Q1）：$W\succ0$ 时梯度 $-X^{-1}+W=0$，$X=W^{-1}$，值 $\log\det W+\mathrm{tr}(I)=\log\det W+n$。$W$ 奇异时取 $X_t=I+tvv^T$（$Wv=0$），$\mathrm{tr}(WX_t)$ 不变而 $-\log\det X_t=-\log(1+t)\to-\infty$。
+- 第 16 行：$W$ 有负特征值 $\mu$（特征向量 $v$）时取 $X=tvv^T\succeq0$，$\mathrm{tr}(WX)=t\mu\to-\infty$；$W\succeq0$ 时 $\mathrm{tr}(WX)\ge0$。这是“$\mathbb S^n_+$ 自对偶”的直接体现。
+- 第 17 行：$\mathrm{tr}(WX)$ 对 $X$ 线性，与第 1 行同理，要求 $W=0$。
+
+</MathNote>
+
+## 4. 共轭函数速查（题型 5 要用）
+
+第 18 行 $\inf_x\big(f(x)+c^Tx\big)=-f^*(-c)$ 把“求 inf”变成“查共轭”。下面是课程（L3、L7、L10、L16）和课本第 3.3 节里出现过的共轭：
+
+| $f(x)$ | $f^*(y)$ | $\mathrm{dom}\,f^*$ |
+|---|---|---|
+| $a^Tx+b$ | $-b$ | $y=a$ |
+| $\tfrac12x^TQx$（$Q\succ0$） | $\tfrac12y^TQ^{-1}y$ | $\mathbb R^n$ |
+| $-\log x$（$x>0$） | $-1-\log(-y)$ | $y<0$ |
+| $x\log x$（$x>0$） | $e^{y-1}$ | $\mathbb R$ |
+| $e^x$ | $y\log y-y$ | $y\ge0$ |
+| $\lVert x\rVert$ | $0$ | $\lVert y\rVert_*\le1$ |
+| $\tfrac12\lVert x\rVert^2$ | $\tfrac12\lVert y\rVert_*^2$ | $\mathbb R^n$ |
+| $\log\sum_ie^{x_i}$ | $\sum_iy_i\log y_i$ | $y\succeq0,\ \mathbf1^Ty=1$ |
+| $-\log\det X$（$X\succ0$） | $-\log\det(-Y)-n$ | $Y\prec0$ |
+| 集合 $\mathcal C$ 的指示函数 | $\sup_{x\in\mathcal C}y^Tx$（支撑函数） | — |
+
+<MathNote title="三条组合规则">
+
+- **可分**：$f(x)=\sum_if_i(x_i)$ ⇒ $f^*(y)=\sum_if_i^*(y_i)$。
+- **数乘**：$(af)^*(y)=a\,f^*(y/a)$，$a>0$。
+- **加线性项**：$\big(f(x)+a^Tx\big)^*(y)=f^*(y-a)$。
+
+</MathNote>
+
+<Warn title="共轭捷径什么时候不能用">
+
+只有当 $L$ 能整理成“$f_0(x)$ + 线性项”时才能直接套共轭，也就是**所有被松弛的约束都是仿射的**（L7 p6，教授 00:35 特别指出）。有非线性不等式约束时，$L$ 里出现 $\lambda_if_i(x)$，要么用别的积木（二次、可分），要么先重构（题型 8）。
+
+</Warn>
+
+## 5. 题型地图
+
+| 题型 | 识别特征 | 关键动作 | 课程中的原题 |
+|---|---|---|---|
+| 1 LP | 目标和约束都线性 | $L$ 线性 → 系数为 0 | L7 p5、L9 p4、L8 博弈、2024 Q3(b) |
+| 2 二次 + 线性 | 目标是凸二次，约束线性 | 梯度为 0，代回 | L7 p7、L8 p14、A2 Q3、2023 Q4 |
+| 3 二次约束 | 约束含 $x^TPx$、$x_i^2=1$、$x^Tx=1$ | 合并成 $x^TM(\lambda)x$ → 半正定条件 | L7 max-cut、L8 p15–16、L14 盒内 QP |
+| 4 可分一元 | 目标/约束是 $\sum_i\phi(x_i)$ | 逐分量求 inf（工具箱 9–14） | L7 熵、L9 注水、L12、A2 Q2(a)、A2 Q4、2024 Q5 |
+| 5 共轭 | 约束全是仿射，目标复杂 | $g=-f_0^*(-A^T\lambda-C^T\nu)-b^T\lambda-d^T\nu$ | L7 p6、L10、L12、L17 |
+| 6 矩阵/锥 | $\preceq$ 矩阵、$\log\det$、$\lVert\cdot\rVert\le$ 线性 | 矩阵乘子 $Z\succeq0$、迹、对偶锥 | L10 p11–13、A2 Q1、2023 Q4 |
+| 7 部分松弛 | 有盒子、$x\succeq0$、单纯形等简单集合 | 简单集合留在 inf 里 | L10 p5、p8、A3 Q2、注水 |
+| 8 先重构 | 无约束、复合函数、max、绝对值目标 | 引入 $y=Ax+b$、上图变量 $t$、辅助变量 | L10 p4、p10、2023 Q5 |
+| 9 对偶分解 | 目标可分，只有少数耦合约束 | 只松弛耦合约束，$g=\sum g_i$ | L16、L17、2023 Q5 |
+| 10 下界题 | “find a non-trivial lower bound” | 构造一个对偶可行点 | L7 max-cut、L13、A2 Q5、2023 Q4 |
+
+<Ch33TypeQuiz />
+
+## 6. 题型 1：LP（线性 Lagrangian）
+
+**识别**：目标和所有约束都是线性的（也包括整数规划松弛之后的 LP）。
+
+**套路**：$L$ 对 $x$ 是仿射函数 → 用工具箱第 1 行（自由变量）或第 2 行（$x\succeq0$）→ “系数为 0”或“系数 $\ge0$”成为对偶约束，常数项成为对偶目标。
+
+### 6.1 不等式形式 LP
+
+<Steps title="min cᵀx s.t. Ax ⪯ b" steps={[
+  {text:'约束已经是“≤ 0”形式 Ax − b ⪯ 0，配 λ ⪰ 0：', math:'L(x,\\lambda)=c^Tx+\\lambda^T(Ax-b)=(c+A^T\\lambda)^Tx-b^T\\lambda'},
+  {text:'x 是自由的（工具箱第 1 行）：系数为 0 时 inf 有限：', math:'g(\\lambda)=\\begin{cases}-b^T\\lambda,&A^T\\lambda+c=0\\\\-\\infty,&\\text{otherwise}\\end{cases}'},
+  {text:'对偶问题（仍是 LP）：', math:'\\max_\\lambda\\ -b^T\\lambda\\quad\\text{s.t.}\\quad A^T\\lambda+c=0,\\ \\ \\lambda\\succeq0'},
+]} />
+
+标准形式 LP（$\min c^Tx$ s.t. $Ax=b$，$x\succeq0$）的对偶是 $\max -b^T\nu$ s.t. $A^T\nu+c\succeq0$，完整推导见 [第 7 章](#/c/duality-1)。
+
+<Figure src="pages/L07/p05.png" caption="讲义 L7 p05：标准形 LP 的 Lagrangian、对偶函数与对偶问题" />
+
+### 6.2 混合约束的 LP：一张对应表
+
+推多了会发现规律。设原问题是 $\min c^Tx$，约束 $a_i^Tx\ \square\ b_i$，乘子按“$b_i-a_i^Tx$”的方向写成 $y_i$，对偶目标是 $\max b^Ty$：
+
+| 原问题（min） | 对偶问题（max $b^Ty$） |
+|---|---|
+| 约束 $a_i^Tx\ge b_i$ | $y_i\ge0$ |
+| 约束 $a_i^Tx\le b_i$ | $y_i\le0$ |
+| 约束 $a_i^Tx=b_i$ | $y_i$ 自由 |
+| 变量 $x_j\ge0$ | 约束 $(A^Ty)_j\le c_j$ |
+| 变量 $x_j\le0$ | 约束 $(A^Ty)_j\ge c_j$ |
+| 变量 $x_j$ 自由 | 约束 $(A^Ty)_j=c_j$ |
+
+<Reveal label="这张表是怎么来的（不要死背，会推就行）">
+
+$L=c^Tx+\sum_iy_i(b_i-a_i^Tx)=b^Ty+(c-A^Ty)^Tx$。
+
+- $a_i^Tx\ge b_i$ 即 $b_i-a_i^Tx\le0$，乘子 $y_i\ge0$；$a_i^Tx\le b_i$ 即 $a_i^Tx-b_i\le0$，乘子 $\lambda_i\ge0$，而 $\lambda_i(a_i^Tx-b_i)=y_i(b_i-a_i^Tx)$ 的 $y_i=-\lambda_i\le0$。
+- 对 $x_j$ 求 inf 用工具箱：$x_j\ge0$ 要系数 $(c-A^Ty)_j\ge0$；$x_j\le0$ 要系数 $\le0$；$x_j$ 自由要系数 $=0$。
+
+</Reveal>
+
+<Example title="2024 Q3(b)：整数规划松弛后的 LP 对偶">
+
+超图划分的 ILP 把 $x_{im}\in\{0,1\}$ 松弛成 $x_{im}\ge0$ 后，有等式（每个顶点恰好一个分区）、平衡不等式、线性化不等式 $z\ge x_{im}+x_{jm'}-1$、非负约束。做法完全是本节的套路：先列“约束 → 标准形式 → 乘子”表，再**按变量类型**（$z$ 一类、$x$ 一类）收集系数，系数为 0，最后消去非负约束的松弛乘子。完整解答在 [S1 第 7 节](#/c/path-1)。
+
+</Example>
+
+<Warn title="原问题是 maximize 时">
+
+例：$\max c^Tx$ s.t. $Ax\preceq b$，$x\succeq0$。先写成 $\min -c^Tx$。$L=-c^Tx+\lambda^T(Ax-b)$，$x\succeq0$ 留在 inf 里：要求 $A^T\lambda-c\succeq0$，$g=-b^T\lambda$。对偶是 $\max -b^T\lambda$，对应原 max 问题就是 $\min b^T\lambda$ s.t. $A^T\lambda\succeq c$，$\lambda\succeq0$，它给出原 max 问题的**上界**。忘了这一步翻转，符号全错。
+
+</Warn>
+
+## 7. 题型 2：二次目标 + 线性约束
+
+**识别**：目标是凸二次函数 $\tfrac12x^TPx+q^Tx$（或 $\lVert x\rVert^2$、$\lVert x-a\rVert^2$），约束都是线性的。
+
+**套路**：$L$ 是 $x$ 的凸二次函数（二次项不受乘子影响）→ 令梯度为 0（工具箱第 6 行）→ 代回。$g$ 是乘子的**凹二次函数**，通常处处有限；对偶约束只剩 $\lambda\succeq0$。
+
+### 7.1 一般公式
+
+<Steps title="min ½xᵀPx + qᵀx s.t. Ax ⪯ b, Cx = d（P ≻ 0）" steps={[
+  {text:'配 λ ⪰ 0、ν，把线性项合并成 rᵀx，r 依赖于乘子：', math:'L=\\tfrac12x^TPx+r^Tx-b^T\\lambda-d^T\\nu,\\qquad r=q+A^T\\lambda+C^T\\nu'},
+  {text:'严格凸二次，梯度 Px + r = 0：', math:'x(\\lambda,\\nu)=-P^{-1}r'},
+  {text:'代回（工具箱第 6 行）：', math:'g(\\lambda,\\nu)=-\\tfrac12\\,(q+A^T\\lambda+C^T\\nu)^TP^{-1}(q+A^T\\lambda+C^T\\nu)-b^T\\lambda-d^T\\nu'},
+  {text:'对偶问题（凹二次最大化，是凸 QP）：', math:'\\max_{\\lambda\\succeq0,\\ \\nu}\\ g(\\lambda,\\nu)'},
+]} />
+
+所有题型 2 的题都是这个公式的特例：
+
+| 原题 | 代入 | 结果 |
+|---|---|---|
+| L7 p7：$\min x_1^2+x_2^2$，$3x_1+5x_2=7$，$6x_1+4x_2\le9$ | $P=2I$ | $g=-13\lambda^2-8.5\mu^2-19\lambda\mu-9\lambda-7\mu$ |
+| L8 p14：$\min x^Tx$ s.t. $Ax=b$ | $P=2I$，$q=0$ | $g=-\tfrac14\nu^TAA^T\nu-b^T\nu$ |
+| A2 Q3：$\min\tfrac12x^TQx+q^Tx$ s.t. $a^Tx\le b$ | 一条不等式 | $g=-\tfrac12(q+\lambda a)^TQ^{-1}(q+\lambda a)-\lambda b$ |
+| 2023 Q4 去掉 LMI 后 | $P=2I$ | $g=-\tfrac14\lVert A^T\nu\rVert^2-b^T\nu$ |
+| 半平面投影 $\min\tfrac12\lVert x-a\rVert^2$ s.t. $w^Tx\le b$ | $P=I$，$q=-a$ | $g=-\tfrac12\lambda^2\lVert w\rVert^2+\lambda(w^Ta-b)$ |
+
+<Figure src="pages/L07/p07.png" caption="讲义 L7 p07：二次目标 + 一个等式 + 一个不等式的 dual function" />
+
+### 7.2 变式：$P$ 只是半正定（部分变量只出现在线性项里）
+
+<Example title="min x₁² + 2x₂ s.t. x₁ + x₂ ≥ 1，x₂ ≥ 0">
+
+$x_2$ 只出现在线性项里，二次项对它“不起作用”。这时要把 $L$ **按变量拆开**：二次的那部分用梯度为 0，线性的那部分用“系数为 0”。
+
+</Example>
+
+<Steps title="二次块 + 线性块" steps={[
+  {text:'约束写成 1 − x₁ − x₂ ≤ 0（λ ≥ 0）、−x₂ ≤ 0（μ ≥ 0）：', math:'L=x_1^2+2x_2+\\lambda(1-x_1-x_2)-\\mu x_2=\\underbrace{x_1^2-\\lambda x_1}_{x_1\\text{ 块}}+\\underbrace{(2-\\lambda-\\mu)x_2}_{x_2\\text{ 块}}+\\lambda'},
+  {text:'x₁ 块：工具箱第 6′ 行（标量），最小值 −λ²/4；x₂ 块：工具箱第 1 行，系数必须为 0：', math:'g(\\lambda,\\mu)=\\begin{cases}\\lambda-\\tfrac{\\lambda^2}{4},&\\lambda+\\mu=2\\\\-\\infty,&\\text{otherwise}\\end{cases}'},
+  {text:'消去 μ = 2 − λ ≥ 0，对偶问题：', math:'\\max\\ \\lambda-\\tfrac{\\lambda^2}{4}\\quad\\text{s.t.}\\quad0\\le\\lambda\\le2'},
+  {text:'无约束最大点 λ = 2 恰好在边界上：d* = 1。原问题：x₂ 每单位花 2，x₁ 花 x₁²，取 x = (1, 0)，p* = 1 = d*。', math:'\\lambda^\\star=2,\\quad d^\\star=p^\\star=1'},
+]} />
+
+<Ch33DualLab />
+
+上面的实验室里，“二次目标 + 一条线性不等式”就是本题型。多换几题，观察：当无约束最优点本身满足约束时，$g$ 的最高点在 $\lambda=0$ 处（约束不起作用）。
+
+## 8. 题型 3：二次约束、$\pm1$ 变量、球面
+
+**识别**：约束里有二次项：$x^TP_ix+\dots\le0$、$x_i^2\le1$、$x_i\in\{-1,1\}$（写成 $x_i^2=1$）、$x_i\in\{0,1\}$（写成 $x_i^2-x_i=0$）、$x^Tx=1$、$\lVert x\rVert^2\le c$。
+
+**套路**：乘子会进入二次项。把 $L$ 整理成 $x^TM(\lambda)x+2r(\lambda)^Tx+s(\lambda)$，然后分情况（工具箱第 7、8 行）：
+
+$$
+\inf_x\Big(x^TM x+2r^Tx+s\Big)=\begin{cases}s-r^TM^{-1}r,&M\succ0\\ -\infty,&M\ \text{有负特征值}\end{cases}
+$$
+
+于是对偶里出现**矩阵半正定条件** $M(\lambda)\succeq0$，对偶问题常常是 SDP。
+
+### 8.1 只有二次项（没有线性项）：直接得到 LMI
+
+| 原题 | Lagrangian | 对偶 |
+|---|---|---|
+| max-cut：$\min x^TQx$，$x_i^2=1$（L7） | $x^T(Q-\Lambda)x+\mathrm{tr}\,\Lambda$ | $\max\mathrm{tr}\,\Lambda$ s.t. $Q-\Lambda\succeq0$ |
+| $\min x^TWx$，$x_i\in\{\pm1\}$（L8 p15） | $x^T(W+\mathrm{diag}\,\nu)x-\mathbf1^T\nu$ | $\max-\mathbf1^T\nu$ s.t. $W+\mathrm{diag}\,\nu\succeq0$ |
+| 特征值问题：$\min x^TAx$，$x^Tx=1$（L8 p16） | $x^T(A+\nu I)x-\nu$ | $\max-\nu$ s.t. $A+\nu I\succeq0$，$d^\star=\lambda_{\min}(A)=p^\star$ |
+
+<Figure src="pages/L07/p12.png" caption="讲义 L7 p12：max-cut 的对偶是一个 SDP" />
+
+两种乘子写法（L7 用 $-\lambda_i(x_i^2-1)$，L8 用 $+\nu_i(x_i^2-1)$）只差一个符号替换 $\nu=-\lambda$，结果等价。考试时选一种写到底即可。
+
+### 8.2 有线性项：$M\succ0$ 时代回
+
+<Example title="L14 p30：min ½xᵀPx − qᵀx s.t. xᵢ² ≤ 1（P ≻ 0）">
+
+这是对偶投影次梯度法的讲义例子。$\lambda\succeq0$ 使二次项系数矩阵永远正定，所以 $g$ 处处有限。
+
+</Example>
+
+<Steps title="盒内二次规划的对偶函数" steps={[
+  {text:'每个 xᵢ² − 1 ≤ 0 配 λᵢ ≥ 0。Σλᵢxᵢ² = xᵀdiag(λ)x：', math:'L=\\tfrac12x^T\\big(P+2\\,\\mathrm{diag}(\\lambda)\\big)x-q^Tx-\\mathbf1^T\\lambda'},
+  {text:'P ≻ 0、λ ⪰ 0 ⇒ P + 2diag(λ) ≻ 0。梯度为 0：', math:'x(\\lambda)=\\big(P+2\\,\\mathrm{diag}(\\lambda)\\big)^{-1}q'},
+  {text:'代回（工具箱第 6 行，c = −q）：', math:'g(\\lambda)=-\\tfrac12\\,q^T\\big(P+2\\,\\mathrm{diag}(\\lambda)\\big)^{-1}q-\\mathbf1^T\\lambda'},
+  {text:'对偶次梯度法正是用这个 x(λ) 做原变量更新，用约束值 xᵢ(λ)² − 1 做 λ 的更新方向（第 14 章）。', math:'\\lambda_i^{(k+1)}=\\Big(\\lambda_i^{(k)}+\\alpha_k\\big(x_i^{(k)2}-1\\big)\\Big)_+'},
+]} />
+
+<Figure src="pages/L14/p28.png" caption="讲义 L14 p28：对偶投影次梯度法的算法框。每步先在当前 λ 下最小化 Lagrangian，再更新 λ" />
+
+<Example title="球约束投影：min ‖x − a‖² s.t. ‖x‖² ≤ c（S3 练习 3.3 的对偶函数）">
+
+$L=\lVert x-a\rVert^2+\lambda(\lVert x\rVert^2-c)$，梯度 $2(x-a)+2\lambda x=0$ 得 $x=a/(1+\lambda)$。代回：
+
+$$
+g(\lambda)=\frac{\lambda^2}{(1+\lambda)^2}\lVert a\rVert^2+\frac{\lambda}{(1+\lambda)^2}\lVert a\rVert^2-\lambda c=\frac{\lambda}{1+\lambda}\lVert a\rVert^2-\lambda c,\qquad\lambda\ge0 .
+$$
+
+令 $g'(\lambda)=\lVert a\rVert^2/(1+\lambda)^2-c=0$ 得 $\lambda^\star=\lVert a\rVert/\sqrt c-1$（若为负则取 0），与 S3 的结果一致。
+
+</Example>
+
+### 8.3 变式：0-1 变量（布尔 LP 的 Lagrangian 松弛）
+
+这一种讲义没有单独讲，但它把题型 3 和 2024 Q3(b) 的“松弛”联系起来，是很可能出现的变式（课本 Exercise 5.13）。
+
+<Example title="min cᵀx s.t. Ax ⪯ b，xᵢ ∈ {0, 1}">
+
+把 $x_i\in\{0,1\}$ 写成二次等式 $x_i^2-x_i=0$，配 $\nu_i$；$Ax\preceq b$ 配 $\lambda\succeq0$。
+
+</Example>
+
+<Steps title="布尔 LP 的 Lagrange 对偶" steps={[
+  {text:'记 w = c + Aᵀλ − ν。L 按分量可分，每一项是 xᵢ 的一元二次函数：', math:'L=\\sum_i\\big(\\nu_ix_i^2+w_ix_i\\big)-b^T\\lambda'},
+  {text:'一元二次 νᵢxᵢ² + wᵢxᵢ：νᵢ > 0 时最小值 −wᵢ²/(4νᵢ)；νᵢ = 0 时要求 wᵢ = 0；νᵢ < 0 时 −∞：', math:'g(\\lambda,\\nu)=-b^T\\lambda-\\sum_i\\frac{(c+A^T\\lambda-\\nu)_i^2}{4\\nu_i}\\qquad(\\nu\\succ0)'},
+  {text:'ν 只出现在目标里，可以先对 ν 最大化。记 uᵢ = (c + Aᵀλ)ᵢ，对每个 i 求 max over νᵢ > 0 of −(uᵢ − νᵢ)²/(4νᵢ)：uᵢ ≥ 0 时取 νᵢ = uᵢ 得 0；uᵢ 小于 0 时取 νᵢ = −uᵢ 得 uᵢ。', math:'\\max_{\\nu_i>0}\\ -\\frac{(u_i-\\nu_i)^2}{4\\nu_i}=\\min(0,u_i)'},
+  {text:'reduced dual：', math:'\\max_{\\lambda\\succeq0}\\ -b^T\\lambda+\\sum_i\\min\\big(0,\\ (c+A^T\\lambda)_i\\big)'},
+]} />
+
+<Intuition title="它和 LP 松弛给出同一个下界">
+
+把 $x_i\in\{0,1\}$ 松弛成 $0\le x_i\le1$，这个 LP 的对偶（盒子留在 inf 里，工具箱第 3 行，$l=0,u=1$）是 $\max_{\lambda\succeq0}-b^T\lambda+\sum_i\min(0,(c+A^T\lambda)_i)$，和上面完全一样。所以“Lagrangian 松弛”与“LP 松弛”在这里给出的下界相同。这就是 2024 Q3(b) 先松弛再求对偶的合理性。
+
+</Intuition>
+
+## 9. 题型 4：可分的一元函数（熵、log、指数、绝对值）
+
+**识别**：目标是 $\sum_i\phi_i(x_i)$（$x_i\log x_i$、$-\log x_i$、$e^{x_i}$、$\lvert x_i\rvert$、$(x_i-a_i)^2$……），约束是线性的或也可分。
+
+**套路**：把乘子带来的线性项也按分量写开，$L=\sum_i\big(\phi_i(x_i)+c_ix_i\big)+\text{常数}$，其中 $c_i$ 是乘子的线性组合（常见形式 $c=A^T\lambda+C^T\nu$，$c_i=a_i^T\lambda+\dots$，$a_i$ 是 $A$ 的第 $i$ 列）。然后**每个分量单独做一元问题**：工具箱第 9–14 行。
+
+### 9.1 熵最大化（L7 p6）
+
+<Steps title="min Σ xᵢ log xᵢ s.t. Ax ⪯ b，1ᵀx = 1" steps={[
+  {text:'配 λ ⪰ 0、ν。aᵢ 是 A 的第 i 列，cᵢ = aᵢᵀλ + ν：', math:'L=\\sum_{i=1}^n\\big(x_i\\log x_i+(a_i^T\\lambda+\\nu)x_i\\big)-b^T\\lambda-\\nu'},
+  {text:'每个分量用工具箱第 9 行：', math:'\\inf_{x_i>0}\\big(x_i\\log x_i+c_ix_i\\big)=-e^{-1-c_i}'},
+  {text:'对偶函数（处处有限）：', math:'g(\\lambda,\\nu)=-b^T\\lambda-\\nu-e^{-\\nu-1}\\sum_{i=1}^ne^{-a_i^T\\lambda}'},
+  {text:'ν 自由且只出现在目标里，先对 ν 最大化：导数 −1 + e^{−ν−1}S = 0（S = Σe^{−aᵢᵀλ}），得 e^{−ν−1} = 1/S，代回：', math:'\\max_\\nu g=-b^T\\lambda-\\log\\sum_{i=1}^ne^{-a_i^T\\lambda}'},
+  {text:'reduced dual：', math:'\\max_{\\lambda\\succeq0}\\ -b^T\\lambda-\\log\\sum_{i=1}^ne^{-a_i^T\\lambda}'},
+]} />
+
+A2 Q4（相对熵 $\sum x_k\log(x_k/y_k)$）是同一题的变体：用工具箱第 10 行，对 $\mathbf1^Tx=1$ 的乘子同样先最大化掉，得到 softmax 形式的 reduced dual。完整解答在 [S2 第 9 节](#/c/path-2)。
+
+### 9.2 log 目标：analytic centering（L12）与注水（L9）
+
+<Steps title="L12：min −Σ log xᵢ s.t. Ax = b" steps={[
+  {text:'L 按分量可分，cᵢ = (Aᵀν)ᵢ：', math:'L=\\sum_{i=1}^n\\big(-\\log x_i+(A^T\\nu)_ix_i\\big)-b^T\\nu'},
+  {text:'工具箱第 11 行：(Aᵀν)ᵢ > 0 时最小值 1 + log(Aᵀν)ᵢ，否则 −∞：', math:'g(\\nu)=\\begin{cases}-b^T\\nu+n+\\sum_{i=1}^n\\log(A^T\\nu)_i,&A^T\\nu\\succ0\\\\-\\infty,&\\text{otherwise}\\end{cases}'},
+  {text:'对偶问题（讲义 L12 原式）。dom g 的条件 Aᵀν ≻ 0 是对偶问题的隐式约束：', math:'\\max_\\nu\\ -b^T\\nu+n+\\sum_{i=1}^n\\log(A^T\\nu)_i'},
+  {text:'解出 ν* 后恢复原问题解：x* 最小化 L(x, ν*)，即 xᵢ* = 1/(Aᵀν*)ᵢ。', math:'x_i^\\star=\\frac{1}{(A^T\\nu^\\star)_i}'},
+]} />
+
+<Prof>
+
+教授（10-27 课 00:30）：一旦强对偶成立、知道了最优乘子，原问题的最优解就是 $L(x,\nu^\star)$ 的最小点。这个性质对一般满足强对偶的问题都成立，所以**题型 4 的“逐分量最小点公式”同时就是原问题解的公式**。
+
+</Prof>
+
+<Example title="注水（L9 p13）：min −Σ log(αᵢ + xᵢ) s.t. x ⪰ 0，1ᵀx = 1">
+
+把 $x\succeq0$ 留在 inf 里（部分松弛，题型 7），只给 $\mathbf1^Tx=1$ 配 $\nu$：
+
+$$
+g(\nu)=-\nu+\sum_{i=1}^n\inf_{x_i\ge0}\Big(-\log(\alpha_i+x_i)+\nu x_i\Big).
+$$
+
+$\nu\le0$ 时 $x_i\to\infty$ 给出 $-\infty$。$\nu>0$ 时，无约束最小点 $x_i=1/\nu-\alpha_i$；若它 $\ge0$（即 $\nu\le1/\alpha_i$），值为 $\log\nu+1-\nu\alpha_i$；否则最小点在边界 $x_i=0$，值为 $-\log\alpha_i$：
+
+$$
+g(\nu)=-\nu+\sum_{i=1}^n\begin{cases}1+\log\nu-\nu\alpha_i,&\nu\le1/\alpha_i\\-\log\alpha_i,&\nu>1/\alpha_i\end{cases}\qquad(\nu>0).
+$$
+
+最小点 $x_i=\max(0,\,1/\nu-\alpha_i)$ 正是“水位 $1/\nu$”的注水公式。
+
+</Example>
+
+### 9.3 等式约束让 $g$ 分情况（A2 Q2(a)）
+
+$\min\frac1nx^Tv$ s.t. $\sum_i\log v_i=0$（变量 $v\succ0$）。$L=\sum_i\big(\frac{x_i}{n}v_i+\nu\log v_i\big)$：$\log$ 项的系数 $\nu$ 决定 $v_i\to0^+$ 时是否 $\to-\infty$，所以按 $\nu>0$、$\nu=0$、$\nu<0$ 三种情况讨论，得到 effective domain $\nu\le0$。完整解答在 [S1 第 9 节](#/c/path-1)。
+
+**这类题的信号**：$\log$ 项（或 $e^x$ 项）的系数里含乘子。系数的符号决定函数在边界或无穷远处的走向，所以**必须分情况**。
+
+### 9.4 绝对值：$\ell_1$ 球投影（2024 Q5）
+
+<Steps title="min ‖x − a‖₂² s.t. ‖x‖₁ ≤ c 的对偶函数" steps={[
+  {text:'约束 ‖x‖₁ − c ≤ 0 配 λ ≥ 0，L 按分量可分：', math:'L=\\sum_{i=1}^n\\Big[(x_i-a_i)^2+\\lambda\\lvert x_i\\rvert\\Big]-\\lambda c'},
+  {text:'每一项是工具箱第 14 行（soft-thresholding）：', math:'x_i(\\lambda)=\\mathrm{sign}(a_i)\\max\\big(\\lvert a_i\\rvert-\\tfrac{\\lambda}{2},0\\big)'},
+  {text:'把最小值写出来，就是 Huber 函数：', math:'h_\\lambda(a_i)=\\begin{cases}a_i^2,&\\lvert a_i\\rvert\\le\\lambda/2\\\\\\lambda\\lvert a_i\\rvert-\\lambda^2/4,&\\lvert a_i\\rvert>\\lambda/2\\end{cases}'},
+  {text:'对偶函数与对偶问题（S3 只用到了 x(λ) 和超梯度；如果题目要求“write down the dual function”，就要写到这一步）：', math:'g(\\lambda)=\\sum_{i=1}^nh_\\lambda(a_i)-\\lambda c,\\qquad\\max_{\\lambda\\ge0}g(\\lambda)'},
+]} />
+
+验证：$g'(\lambda)=\sum_{\lvert a_i\rvert>\lambda/2}\big(\lvert a_i\rvert-\lambda/2\big)-c=\lVert x(\lambda)\rVert_1-c$，正好是 S3 里说的“超梯度 = 约束值”。
+
+## 10. 题型 5：仿射约束 + 一般目标（共轭函数公式）
+
+**识别**：所有约束都是仿射的（$Ax\preceq b$、$Cx=d$），目标 $f_0$ 是“一个整体”的函数（范数、log-sum-exp、负熵、二次型……），或题目干脆是抽象的 $f_0$。
+
+**套路**：
+
+$$
+g(\lambda,\nu)=-f_0^*\big(-A^T\lambda-C^T\nu\big)-b^T\lambda-d^T\nu .
+$$
+
+只需查第 4 节的共轭表，并写出 $\mathrm{dom}\,f_0^*$ 带来的约束。
+
+<Steps title="推导（L7 p6）" steps={[
+  {text:'Lagrangian，合并线性项：', math:'L=f_0(x)+\\big(A^T\\lambda+C^T\\nu\\big)^Tx-b^T\\lambda-d^T\\nu'},
+  {text:'工具箱第 18 行（inf h = −sup(−h)）：', math:'\\inf_x\\Big(f_0(x)+\\big(A^T\\lambda+C^T\\nu\\big)^Tx\\Big)=-\\sup_x\\Big(\\big(-A^T\\lambda-C^T\\nu\\big)^Tx-f_0(x)\\Big)=-f_0^*\\big(-A^T\\lambda-C^T\\nu\\big)'},
+]} />
+
+### 10.1 常见实例
+
+| 原问题 | 用到的共轭 | 对偶问题 |
+|---|---|---|
+| $\min\lVert x\rVert$ s.t. $Ax=b$ | 范数 → 对偶范数球 | $\max-b^T\nu$ s.t. $\lVert A^T\nu\rVert_*\le1$ |
+| $\min\lVert x\rVert_1$ s.t. $Ax=b$ | $\lVert\cdot\rVert_*=\lVert\cdot\rVert_\infty$ | $\max-b^T\nu$ s.t. $\lVert A^T\nu\rVert_\infty\le1$ |
+| $\min\tfrac12\lVert x\rVert_2^2$ s.t. $Ax=b$ | $\tfrac12\lVert y\rVert^2$ | $\max-\tfrac12\lVert A^T\nu\rVert^2-b^T\nu$ |
+| $\min f(x)$ s.t. $Ax=b$（L12、L17） | 一般 $f^*$ | $\max-b^T\nu-f^*(-A^T\nu)$ |
+| $\min\sum_ix_i\log x_i$ s.t. $Ax\preceq b$, $Cx=d$ | $\sum e^{y_i-1}$ | $\max-\sum_ie^{-(A^T\lambda+C^T\nu)_i-1}-b^T\lambda-d^T\nu$ |
+
+<Example title="min ‖x‖ s.t. Ax = b：两种推法">
+
+**用共轭**：$f_0^*(y)=0$ 当 $\lVert y\rVert_*\le1$，否则 $+\infty$。代入 $y=-A^T\nu$：$g(\nu)=-b^T\nu$，要求 $\lVert A^T\nu\rVert_*\le1$。
+
+**用工具箱第 13 行（$\lambda=1$）**：$\inf_x\lVert x\rVert+(A^T\nu)^Tx$ 有限当且仅当 $\lVert A^T\nu\rVert_*\le1$，此时为 0。结果相同。
+
+</Example>
+
+<Intuition title="只有等式约束时">
+
+只有等式约束时，对偶问题**通常是无约束的**：对偶约束只来自不等式乘子 $\lambda\succeq0$，或来自 $f^*$ 的定义域（L12，[第 12 章](#/c/equality) 第 3 节）。而且 Slater 条件对仿射约束不要求“严格”，所以凸问题只要可行且 $p^\star$ 有限，强对偶就成立。
+
+</Intuition>
+
+## 11. 题型 6：矩阵与锥约束（LMI、log det、SOC、广义不等式）
+
+**识别**：约束里有 $\preceq$ 矩阵（$\sum x_iF_i+G\preceq0$、$A^TXA\preceq B$、$X\succeq0$），目标里有 $\log\det$，或者约束是“范数 $\le$ 线性函数”。
+
+**套路**：
+
+- 矩阵不等式配**同尺寸的对称矩阵** $Z\succeq0$，加 $\mathrm{tr}(Z\cdot(\dots))$；
+- 用迹的线性和循环性：$\mathrm{tr}\big(Z\sum_ix_iF_i\big)=\sum_ix_i\mathrm{tr}(F_iZ)$，$\mathrm{tr}(ZA^TXA)=\mathrm{tr}(XAZA^T)$；
+- 然后对 $x$（或 $X$）求 inf：工具箱第 1、15–17 行。
+
+### 11.1 两种 SDP 形式
+
+<Steps title="不等式形式 SDP（L10 p13）：min cᵀx s.t. Σxᵢ Fᵢ ⪯ G" steps={[
+  {text:'乘子 Z ⪰ 0。L 对 x 线性：', math:'L=c^Tx+\\mathrm{tr}\\Big(Z\\big(\\textstyle\\sum_ix_iF_i-G\\big)\\Big)=\\sum_ix_i\\big(c_i+\\mathrm{tr}(F_iZ)\\big)-\\mathrm{tr}(GZ)'},
+  {text:'系数为 0（工具箱第 1 行）：', math:'g(Z)=\\begin{cases}-\\mathrm{tr}(GZ),&\\mathrm{tr}(F_iZ)+c_i=0,\\ i=1..n\\\\-\\infty,&\\text{otherwise}\\end{cases}'},
+  {text:'对偶问题：', math:'\\max_Z\\ -\\mathrm{tr}(GZ)\\quad\\text{s.t.}\\quad Z\\succeq0,\\ \\ \\mathrm{tr}(F_iZ)+c_i=0'},
+]} />
+
+<Steps title="标准形式 SDP（变量是矩阵）：min tr(CX) s.t. tr(AᵢX) = bᵢ，X ⪰ 0" steps={[
+  {text:'等式配 yᵢ（写成 bᵢ − tr(AᵢX) 方向），X ⪰ 0 留在 inf 里：', math:'L=\\mathrm{tr}(CX)+\\sum_iy_i\\big(b_i-\\mathrm{tr}(A_iX)\\big)=\\mathrm{tr}\\Big(\\big(C-\\textstyle\\sum_iy_iA_i\\big)X\\Big)+b^Ty'},
+  {text:'工具箱第 16 行（tr(WX) 在 X ⪰ 0 上有限 ⇔ W ⪰ 0）：', math:'g(y)=\\begin{cases}b^Ty,&C-\\sum_iy_iA_i\\succeq0\\\\-\\infty,&\\text{otherwise}\\end{cases}'},
+  {text:'对偶问题（不等式形式的 SDP，和上一个互为对偶）：', math:'\\max_y\\ b^Ty\\quad\\text{s.t.}\\quad\\sum_iy_iA_i\\preceq C'},
+]} />
+
+<Figure src="pages/L10/p13.png" caption="讲义 L10 p13：SDP 的 Lagrangian、对偶函数与对偶问题" />
+
+### 11.2 LMI + 二次目标（2023 Q4）与 log det（A2 Q1）
+
+- **2023 Q4**：$\min\lVert x\rVert_2^2$ s.t. LMI、$Ax=b$。$L=x^Tx+(u(Z)+A^T\nu)^Tx+\mathrm{tr}(GZ)-b^T\nu$，$u(Z)_i=\mathrm{tr}(F_iZ)$。二次 + 线性（工具箱第 6′ 行）：$g=-\tfrac14\lVert u(Z)+A^T\nu\rVert^2+\mathrm{tr}(GZ)-b^T\nu$。完整解答在 [S2 第 3 节](#/c/path-2)。
+- **A2 Q1**：$\min-\log\det X$ s.t. $A_i^TXA_i\preceq B_i$。循环性质把含 $X$ 的项合成 $\mathrm{tr}(XW)$，$W=\sum_iA_iZ_iA_i^T$，工具箱第 15 行：$g=n+\log\det W-\sum_i\mathrm{tr}(B_iZ_i)$，要求 $W\succ0$。完整解答在 [S2 第 9 节](#/c/path-2)。
+
+<Example title="变式：min −log det X s.t. tr(AᵢX) ≤ bᵢ，i = 1..m">
+
+$L=-\log\det X+\sum_i\lambda_i\big(\mathrm{tr}(A_iX)-b_i\big)=-\log\det X+\mathrm{tr}(WX)-b^T\lambda$，$W=\sum_i\lambda_iA_i$。工具箱第 15 行：
+
+$$
+g(\lambda)=\begin{cases}n+\log\det\Big(\sum_i\lambda_iA_i\Big)-b^T\lambda,&\sum_i\lambda_iA_i\succ0\\-\infty,&\text{otherwise}\end{cases}
+$$
+
+</Example>
+
+### 11.3 二阶锥（SOC）约束
+
+<Example title="min fᵀx s.t. ‖Aᵢx + bᵢ‖₂ ≤ cᵢᵀx + dᵢ，i = 1..m">
+
+约束函数 $\lVert A_ix+b_i\rVert-c_i^Tx-d_i$ 不是仿射的，直接配标量 $\lambda_i$ 后 $L$ 里有范数项，不能直接用“系数为 0”。两种做法结果相同。
+
+</Example>
+
+<Steps title="做法 A：先引入 yᵢ = Aᵢx + bᵢ（题型 8 的重构）" steps={[
+  {text:'等价问题：min fᵀx s.t. ‖yᵢ‖ ≤ cᵢᵀx + dᵢ（λᵢ ≥ 0），yᵢ = Aᵢx + bᵢ（乘子 uᵢ）：', math:'L=f^Tx+\\sum_i\\lambda_i\\big(\\lVert y_i\\rVert-c_i^Tx-d_i\\big)+\\sum_iu_i^T\\big(A_ix+b_i-y_i\\big)'},
+  {text:'对 yᵢ：λᵢ‖yᵢ‖ − uᵢᵀyᵢ 用工具箱第 13 行，有限 ⇔ ‖uᵢ‖₂ ≤ λᵢ；对 x：系数为 0：', math:'f-\\sum_i\\big(\\lambda_ic_i-A_i^Tu_i\\big)=0'},
+  {text:'把 uᵢ 换成 −uᵢ（让结果更整齐），对偶问题：', math:'\\max\\ -\\sum_i\\big(b_i^Tu_i+d_i\\lambda_i\\big)\\quad\\text{s.t.}\\quad\\sum_i\\big(A_i^Tu_i+c_i\\lambda_i\\big)=f,\\ \\ \\lVert u_i\\rVert_2\\le\\lambda_i'},
+]} />
+
+**做法 B：广义不等式**。约束就是 $(A_ix+b_i,\ c_i^Tx+d_i)\in\mathcal K$，$\mathcal K=\{(w,s):\lVert w\rVert_2\le s\}$ 是二阶锥，它自对偶。乘子 $(u_i,\lambda_i)\in\mathcal K^*$，即 $\lVert u_i\rVert_2\le\lambda_i$，$L$ 里加 $-u_i^T(A_ix+b_i)-\lambda_i(c_i^Tx+d_i)$。对 $x$ 系数为 0，得到同一个对偶问题。
+
+### 11.4 对偶锥速查
+
+| 锥 $K$ | 对偶锥 $K^*$ | 乘子条件 |
+|---|---|---|
+| $\mathbb R^k_+$ | $\mathbb R^k_+$ | $\lambda\succeq0$ |
+| $\mathbb S^k_+$ | $\mathbb S^k_+$ | $Z\succeq0$ |
+| $\{(w,s):\lVert w\rVert_2\le s\}$ | 自身 | $\lVert u\rVert_2\le t$ |
+| $\{(w,s):\lVert w\rVert_\infty\le s\}$ | $\{(u,t):\lVert u\rVert_1\le t\}$ | $\lVert u\rVert_1\le t$ |
+| $\{(w,s):\lVert w\rVert_1\le s\}$ | $\{(u,t):\lVert u\rVert_\infty\le t\}$ | $\lVert u\rVert_\infty\le t$ |
+| 一般范数锥 $\{(w,s):\lVert w\rVert\le s\}$ | $\{(u,t):\lVert u\rVert_*\le t\}$ | $\lVert u\rVert_*\le t$ |
+
+乘子必须在对偶锥里，是为了保证在可行点上惩罚项 $\le0$，从而弱对偶成立（[第 10 章](#/c/duality-4) 第 5 节）。
+
+## 12. 题型 7：隐式约束与部分松弛
+
+**识别**：约束中有“简单集合”：盒子 $l\preceq x\preceq u$、$x\succeq0$、单纯形、球、每个子系统自己的集合 $\mathcal C_i$；或者某组约束在 inf 里留下后，内层问题是有专门算法的经典问题（最小费用流）。
+
+**套路**：只松弛“难”的约束，“简单”的约束留在 inf 的范围里，用工具箱第 2–5 行在集合上求 inf。两种写法的对偶最优值相同（部分松弛保持强对偶，L10 p7），但留在 inf 里通常让对偶**更简单、约束更少**。
+
+### 12.1 盒约束 LP（L10 p5）
+
+| 写法 | 对偶问题 |
+|---|---|
+| 盒子显式（全部松弛） | $\max-b^T\nu-\mathbf1^T\lambda_1-\mathbf1^T\lambda_2$ s.t. $c+A^T\nu+\lambda_1-\lambda_2=0$，$\lambda_1,\lambda_2\succeq0$ |
+| 盒子隐式（留在 inf 里） | $\max-b^T\nu-\lVert A^T\nu+c\rVert_1$（**无约束**） |
+
+<Figure src="pages/L10/p05.png" caption="讲义 L10 p05：把盒约束放进定义域后，对偶变成无约束问题" />
+
+两种结果其实一样：在第一种写法里对 $\lambda_1,\lambda_2$ 先最大化，最优时 $\lambda_{1,i}+\lambda_{2,i}=\lvert(c+A^T\nu)_i\rvert$，就得到第二种。
+
+### 12.2 投影到“盒子 ∩ 单纯形”（A3 Q2 的对偶视角）
+
+A3 要求用 KKT 推出 $P_{\mathcal C}(v)_i=\mathrm{clip}(v_i-\tau;\ell_i,u_i)$。用部分松弛看同一件事更直接：
+
+<Steps title="min ½‖z − v‖² s.t. ℓ ⪯ z ⪯ u，1ᵀz = 1" steps={[
+  {text:'只松弛 1ᵀz = 1（乘子 τ），盒子留在 inf 里，L 按分量可分：', math:'g(\\tau)=\\sum_{i=1}^n\\ \\min_{\\ell_i\\le z_i\\le u_i}\\Big(\\tfrac12(z_i-v_i)^2+\\tau z_i\\Big)-\\tau'},
+  {text:'一元凸二次在区间上的最小点 = 无约束最小点 vᵢ − τ 截断到区间：', math:'z_i(\\tau)=\\mathrm{clip}(v_i-\\tau;\\ \\ell_i,u_i)=\\min\\{u_i,\\max\\{\\ell_i,v_i-\\tau\\}\\}'},
+  {text:'g 是凹的一元函数，导数（超梯度）就是约束值。对偶最优 ⇔ 导数为 0 ⇔ A3 的方程 H(τ) = 1：', math:'g^{\\prime}(\\tau)=\\sum_iz_i(\\tau)-1=H(\\tau)-1'},
+  {text:'所以 A3 Q2(c) 的二分法，本质上就是在对偶问题上找 g 的最大点。', math:'\\tau^\\star:\\ H(\\tau^\\star)=1,\\qquad P_{\\mathcal C}(v)=z(\\tau^\\star)'},
+]} />
+
+### 12.3 最小费用流（L10 p8）
+
+只松弛节点容量约束（乘子 $\lambda_i,\mu_i\ge0$），流量守恒和边容量留在 inf 里：
+
+$$
+\tilde g(\lambda,\mu)=\min_{x\ \text{满足 (1)(2)}}\ \sum_{(i,j)\in E}\big(c_{ij}+\lambda_i+\mu_j\big)x_{ij}-\sum_{i\in V}\big(\lambda_iO_i+\mu_iI_i\big).
+$$
+
+每计算一次 $\tilde g$，就是解一个费用为 $c_{ij}+\lambda_i+\mu_j$ 的普通最小费用流问题。**部分松弛的对偶函数不一定有闭式解**，题目通常只要求写成“$\min$ over 保留的约束”的形式，并说明内层问题是什么。
+
+<Figure src="pages/L10/p08.png" caption="讲义 L10 p08：部分 Lagrangian 松弛的例子（带节点容量的最小费用流）" />
+
+## 13. 题型 8：先重构，再求对偶
+
+**识别**：
+
+- 原问题**无约束**（直接求对偶得到 $g\equiv p^\star$，毫无用处，L10 p4）；
+- 目标是复合函数 $f_0(Ax+b)$、$\lVert Ax-b\rVert$、$\log\sum e^{a_i^Tx+b_i}$；
+- 目标是 $\max_i(\cdot)$ 或 $\max_i\lvert\cdot\rvert$（不可微的最大值）；
+- 目标或约束把本该分开的变量绑在一起（2023 Q5）。
+
+**套路**：引入新变量 + 等式约束，或引入上图变量 $t$，让每个约束/目标都变成第 3 节工具箱能处理的“积木”。
+
+### 13.1 引入 $y=Ax+b$（L10 p4）
+
+<Steps title="min f₀(Ax + b) ⇒ min f₀(y) s.t. Ax + b − y = 0" steps={[
+  {text:'配 ν：', math:'L=f_0(y)+\\nu^T(Ax+b-y)'},
+  {text:'对 x：系数 Aᵀν 必须为 0。对 y：工具箱第 18 行：', math:'\\inf_y\\big(f_0(y)-\\nu^Ty\\big)=-f_0^*(\\nu)'},
+  {text:'对偶问题：', math:'\\max_\\nu\\ b^T\\nu-f_0^*(\\nu)\\quad\\text{s.t.}\\quad A^T\\nu=0'},
+]} />
+
+<Figure src="pages/L10/p04.png" caption="讲义 L10 p04：引入新变量与等式约束后的对偶" />
+
+| 原问题 | 重构 | 对偶 |
+|---|---|---|
+| $\min\lVert Ax-b\rVert$（L10） | $y=Ax-b$ | $\max b^T\nu$ s.t. $A^T\nu=0$，$\lVert\nu\rVert_*\le1$ |
+| $\min\lVert Ax-b\rVert_1$ | 同上，$\lVert\cdot\rVert_*=\lVert\cdot\rVert_\infty$ | $\max b^T\nu$ s.t. $A^T\nu=0$，$\lVert\nu\rVert_\infty\le1$ |
+| $\min\tfrac12\lVert Ax-b\rVert_2^2$（L10 p10，换目标） | 同上 | $\max b^T\nu-\tfrac12\lVert\nu\rVert_2^2$ s.t. $A^T\nu=0$ |
+| $\min\log\sum_ie^{a_i^Tx+b_i}$ | $y=Ax+b$ | $\max b^T\nu-\sum_i\nu_i\log\nu_i$ s.t. $\mathbf1^T\nu=1$，$\nu\succeq0$，$A^T\nu=0$ |
+
+<Reveal label="log-sum-exp 那一行的推导">
+
+$L=\log\sum_ie^{y_i}+\nu^T(Ax+b-y)$。对 $x$：$A^T\nu=0$。对 $y$：工具箱第 19 行（log-sum-exp 的共轭是单纯形上的负熵），$\inf_y\big(\log\sum e^{y_i}-\nu^Ty\big)=-\sum_i\nu_i\log\nu_i$，要求 $\nu\succeq0$，$\mathbf1^T\nu=1$。常数项 $b^T\nu$。
+
+</Reveal>
+
+### 13.2 上图形式：$\max$ 型目标
+
+<Steps title="min maxᵢ (aᵢᵀx + bᵢ)：引入 t" steps={[
+  {text:'等价问题：min t s.t. aᵢᵀx + bᵢ − t ≤ 0（λᵢ ≥ 0）：', math:'L=t+\\sum_i\\lambda_i\\big(a_i^Tx+b_i-t\\big)=t\\big(1-\\mathbf1^T\\lambda\\big)+\\big(A^T\\lambda\\big)^Tx+b^T\\lambda'},
+  {text:'对 t 和 x 都是线性的：两个系数都要为 0：', math:'g(\\lambda)=\\begin{cases}b^T\\lambda,&\\mathbf1^T\\lambda=1,\\ A^T\\lambda=0\\\\-\\infty,&\\text{otherwise}\\end{cases}'},
+  {text:'对偶问题（λ 是一个概率分布）：', math:'\\max_\\lambda\\ b^T\\lambda\\quad\\text{s.t.}\\quad A^T\\lambda=0,\\ \\ \\mathbf1^T\\lambda=1,\\ \\ \\lambda\\succeq0'},
+]} />
+
+### 13.3 A3 的问题：$\min_{x\in\mathcal C}\max_j\lvert a_j^Tx-b_j\rvert$ 的对偶
+
+A3 用原问题的投影次梯度法求解。如果考试换个问法，“derive the Lagrange dual”，就是**上图形式 + 部分松弛**的组合：
+
+<Steps title="min_{ℓ ⪯ x ⪯ u, 1ᵀx = 1} ‖Ax − b‖∞" steps={[
+  {text:'上图形式：min t s.t. Ax − b − t1 ⪯ 0（α ⪰ 0），−Ax + b − t1 ⪯ 0（β ⪰ 0），1ᵀx = 1（ν），盒子留在 inf 里：', math:'L=t\\big(1-\\mathbf1^T\\alpha-\\mathbf1^T\\beta\\big)+\\big(A^T(\\alpha-\\beta)+\\nu\\mathbf1\\big)^Tx-b^T(\\alpha-\\beta)-\\nu'},
+  {text:'对 t（自由）：1ᵀ(α + β) = 1。对盒子里的 x：工具箱第 3 行。记 y = α − β，w = Aᵀy + ν1：', math:'\\inf_{\\ell\\preceq x\\preceq u}w^Tx=\\sum_i\\min(\\ell_iw_i,\\ u_iw_i)'},
+  {text:'对偶函数：', math:'g(\\alpha,\\beta,\\nu)=-b^Ty-\\nu+\\sum_i\\min\\big(\\ell_iw_i,\\ u_iw_i\\big)\\quad\\text{当 }\\mathbf1^T(\\alpha+\\beta)=1'},
+  {text:'g 只通过 y = α − β 依赖 α, β；而“α, β ⪰ 0，1ᵀ(α + β) = 1”能凑出的 y 恰好是 ‖y‖₁ ≤ 1 的全部（α + β 比 |y| 多出的部分在两边加同样的量即可）。化简后的对偶：', math:'\\max_{y,\\nu}\\ -b^Ty-\\nu+\\sum_i\\min\\big(\\ell_i(A^Ty+\\nu\\mathbf1)_i,\\ u_i(A^Ty+\\nu\\mathbf1)_i\\big)\\quad\\text{s.t.}\\quad\\lVert y\\rVert_1\\le1'},
+]} />
+
+检查：去掉盒子和 $\mathbf1^Tx=1$（$x$ 自由）时，$x$ 的系数必须为 0，$A^Ty=0$，对偶变成 $\max-b^Ty$ s.t. $A^Ty=0$，$\lVert y\rVert_1\le1$。令 $\nu=-y$，就是 13.1 表里 $\min\lVert Ax-b\rVert_\infty$ 的对偶（$\infty$-范数的对偶范数是 1-范数）。
+
+### 13.4 辅助变量消除耦合（2023 Q5）
+
+$\min h(x^Tx+y^Ty)$ s.t. $\lVert x-y\rVert^2\le c$，$Ax+By\preceq d$：引入 $s\ge x^Tx+y^Ty$（$h$ 递增）和 $z=x-y$，再对三条耦合约束配乘子，$L$ 就变成 $x$、$y$、$z$、$s$ 四块之和。详见 [S3 第 6–7 节](#/c/path-3)。
+
+<Prof>
+
+教授（10-20 课 01:50）谈重构：等价的原问题可以导出非常不同的对偶问题。重构的目的是挑一个能让对偶**有意义、有用**的写法。用严格递增的 $\phi$ 换目标时，最优**解**不变，但最优**值**变成 $\phi(p^\star)$。
+
+</Prof>
+
+## 14. 题型 9：可分目标 + 耦合约束（对偶分解）
+
+**识别**：目标是 $\sum_if_i(x_i)$，大多数约束只涉及单个 $x_i$，只有少数约束把多个 $x_i$ 绑在一起；题目说“design a dual decomposition method”或“distributed algorithm”。
+
+**套路**：只松弛耦合约束（题型 7 的部分松弛），$L$ 拆成各块之和，$g=\sum_ig_i(\lambda)$，每个 $g_i$ 是一个独立的子问题。
+
+### 14.1 复杂约束（L16）
+
+$$
+g(\lambda)=\sum_i g_i(\lambda),\qquad g_i(\lambda)=\min_{x_i\in\mathcal C_i}\Big(f_i(x_i)+\lambda^Th_i(x_i)\Big),\qquad\text{耦合约束 }\sum_ih_i(x_i)\preceq0 .
+$$
+
+### 14.2 复杂变量（L16，局部副本）
+
+$\min f_1(x_1,y)+f_2(x_2,y)$：引入副本 $y_1,y_2$ 和一致性约束 $y_1=y_2$（乘子 $\nu$）：
+
+$$
+g(\nu)=\underbrace{\inf_{x_1,y_1}\big(f_1(x_1,y_1)+\nu^Ty_1\big)}_{g_1(\nu)=-f_1^*(0,-\nu)}+\underbrace{\inf_{x_2,y_2}\big(f_2(x_2,y_2)-\nu^Ty_2\big)}_{g_2(\nu)=-f_2^*(0,\nu)} .
+$$
+
+### 14.3 速率控制（L16 p23）：写成闭式
+
+<Steps title="max Σⱼ log fⱼ s.t. Rf ⪯ c（对数效用）" steps={[
+  {text:'先改成 minimize −Σ log fⱼ。链路容量约束配 λ ⪰ 0，rⱼ 是 R 的第 j 列：', math:'L=\\sum_{j}\\Big(-\\log f_j+(r_j^T\\lambda)f_j\\Big)-\\lambda^Tc'},
+  {text:'每个流单独求 inf：工具箱第 11 行，要求 rⱼᵀλ > 0：', math:'\\inf_{f_j>0}\\Big(-\\log f_j+(r_j^T\\lambda)f_j\\Big)=1+\\log(r_j^T\\lambda)'},
+  {text:'对偶函数（一般效用 Uⱼ 时是 −λᵀc − Σ(−Uⱼ)*(−rⱼᵀλ)，讲义原式）：', math:'g(\\lambda)=-\\lambda^Tc+\\sum_j\\Big(1+\\log(r_j^T\\lambda)\\Big),\\qquad r_j^T\\lambda>0'},
+  {text:'子问题的解 fⱼ = 1/(rⱼᵀλ)：路径越“贵”（经过的链路价格之和越大），速率越低。', math:'f_j(\\lambda)=\\frac{1}{r_j^T\\lambda}'},
+]} />
+
+### 14.4 dual ascent 与 augmented Lagrangian（L17）
+
+- 等式约束 $\min f(x)$ s.t. $Ax=b$：$g(y)=-f^*(-A^Ty)-b^Ty$（题型 5），$f$ 可分时 $x$ 的最小化拆成 $N$ 个并行子问题。
+- augmented Lagrangian $L_\rho=f(x)+y^T(Ax-b)+\frac\rho2\lVert Ax-b\rVert^2$ 是等价问题 $\min f(x)+\frac\rho2\lVert Ax-b\rVert^2$ s.t. $Ax=b$ 的普通 Lagrangian。它的“对偶函数” $\inf_xL_\rho$ 更光滑，但二次罚项破坏了可分性，这就是 ADMM 要交替更新的原因。
+
+<Figure src="pages/L17/p06.png" caption="讲义 L17 p06：对偶分解。散发 y、并行更新 xᵢ、收集 Aᵢxᵢ" />
+
+## 15. 题型 10：“给一个非平凡下界”类问题；证明类问题
+
+### 15.1 下界题
+
+**识别**：“find a non-trivial lower bound of the primal optimal value”、“show that $p^\star\ge\dots$”。
+
+**原理**：弱对偶对**任意**对偶可行点成立，所以不必解对偶问题，只需**挑一个好算的对偶可行点**，算出 $g$ 的值。
+
+| 技巧 | 做法 | 原题 |
+|---|---|---|
+| 把难的乘子设为 0 | 剩下的部分是熟悉的题型 | 2023 Q4：$Z=0$ ⇒ $p^\star\ge b^T(AA^T)^{-1}b$ |
+| 先选 $x$，再选乘子使它成为 $L$ 的最小点 | 则 $g=L(\bar x,\dots)$，不用求 inf | A2 Q5：$p^\star\ge f_0(\bar x)-\big(\frac{u-l}{2}\big)^T\lvert\nabla f_0(\bar x)\rvert$ |
+| 用特征值构造半正定 | $Q-\lambda_{\min}(Q)I\succeq0$ | max-cut：$p^\star\ge n\lambda_{\min}(Q)$ |
+| central path 上的点（L13） | $\lambda_i=-\frac{1}{tf_i(x^\star(t))}$，$\nu=w/t$ | $p^\star\ge f_0(x^\star(t))-m/t$ |
+
+<Reveal label="L13：为什么 central path 上的点给出对偶可行点">
+
+$x^\star(t)$ 最小化 $tf_0(x)-\sum_i\log(-f_i(x))$ s.t. $Ax=b$，最优性条件是 $t\nabla f_0+\sum_i\frac{1}{-f_i}\nabla f_i+A^Tw=0$。两边除以 $t$，令 $\lambda_i=\frac{1}{-tf_i(x^\star(t))}>0$，$\nu=w/t$：
+
+$$
+\nabla f_0(x^\star)+\sum_i\lambda_i\nabla f_i(x^\star)+A^T\nu=0 .
+$$
+
+$L(\cdot,\lambda,\nu)$ 是凸函数，梯度为 0 的点就是最小点，所以
+
+$$
+g(\lambda,\nu)=L(x^\star(t),\lambda,\nu)=f_0(x^\star)+\sum_i\lambda_if_i(x^\star)+\nu^T(Ax^\star-b)=f_0(x^\star)-\frac mt .
+$$
+
+（每个 $\lambda_if_i=-1/t$，共 $m$ 个。）这和 A2 Q5 是同一个技巧：**让给定的 $x$ 成为 $L$ 的最小点**。
+
+</Reveal>
+
+<Warn title="“非平凡”要说明">
+
+题目说 non-trivial，就要说明这个下界比显然的下界好。例如目标是 $\lVert x\rVert^2$ 时显然 $p^\star\ge0$，你给出的界要在一般情况下严格大于 0（2023 Q4：$b\neq0$ 时 $b^T(AA^T)^{-1}b>0$）。
+
+</Warn>
+
+### 15.2 证明类问题（三句话模板）
+
+| 要证明的 | 关键句 |
+|---|---|
+| $g$ 是凹函数 | 对每个固定 $x$，$L$ 是 $(\lambda,\nu)$ 的仿射函数；$g$ 是一族仿射函数的逐点下确界，所以凹。**不需要原问题凸。** |
+| $g(\lambda,\nu)\le p^\star$（$\lambda\succeq0$） | 可行 $x$ 上 $\lambda_if_i(x)\le0$，$\nu_ih_i(x)=0$，所以 $f_0(x)\ge L(x,\lambda,\nu)\ge\inf_{x'}L=g$；再对可行 $x$ 取 inf。 |
+| 广义不等式下 $g\le p^\star$ | 同上，关键是 $\lambda\in K^*$ 且 $-f_i(x)\in K$ ⇒ $\lambda^Tf_i(x)\le0$。 |
+| 对偶间隙为 0 | 凸问题 + Slater（找一个严格可行点，写出来验证）；仿射约束只需可行；还要说明 $p^\star$ 有限（A2 Q1）。 |
+
+完整证明在 [第 7 章](#/c/duality-1)（性质 1、2）和 [第 10 章](#/c/duality-4)（广义不等式）。
+
+## 16. 综合题：把 2024 Q4 的约束拿来求对偶
+
+2024 Q4 原题要求写 KKT 条件。它的约束集合同时有 LMI、$\infty$-范数锥、log-sum-exp 目标，恰好是“千奇百怪”的样本。下面换一种问法：**derive the Lagrange dual**。这一题用到题型 5、6、8。
+
+<Example title="改编题">
+
+$$
+\begin{aligned}
+\min_x\quad&\log\Big(\sum_{m=1}^Me^{a_m^Tx+b_m}\Big)\\
+\text{s.t.}\quad&x_1F_1+\dots+x_nF_n+G\preceq0\\
+&\lVert Cx+d\rVert_\infty\le p^Tx+q
+\end{aligned}
+$$
+
+$x\in\mathbb R^n$，$a_m\in\mathbb R^n$，$F_i,G\in\mathbb S^k$，$C\in\mathbb R^{r\times n}$，$d\in\mathbb R^r$，$p\in\mathbb R^n$，$q\in\mathbb R$。记 $A$ 的第 $m$ 行为 $a_m^T$。
+
+</Example>
+
+<Intuition title="先做题型识别">
+
+- 目标是 log-sum-exp 复合仿射函数 → 题型 8：引入 $y=Ax+b$，之后对 $y$ 用工具箱第 19 行；
+- LMI → 题型 6：矩阵乘子 $Z\succeq0$、迹；
+- $\lVert\cdot\rVert_\infty\le$ 线性 → 题型 6 的范数锥：乘子 $(u,t)$，$\lVert u\rVert_1\le t$（对偶锥表第 4 行）；
+- 剩下对 $x$ 是线性的 → 系数为 0。
+
+</Intuition>
+
+<Steps title="综合题推导" steps={[
+  {text:'重构：min log Σ e^{yₘ} s.t. y = Ax + b，以及原来的两条约束。乘子：ν ∈ ℝᴹ 配 Ax + b − y = 0；Z ∈ 𝕊ᵏ, Z ⪰ 0 配 LMI；(u, t) 配锥约束，‖u‖₁ ≤ t：', math:'L=\\log\\sum_me^{y_m}+\\nu^T(Ax+b-y)+\\mathrm{tr}\\Big(Z\\big(\\textstyle\\sum_ix_iF_i+G\\big)\\Big)-u^T(Cx+d)-t\\,(p^Tx+q)'},
+  {text:'按变量整理。记 w(Z) = (tr(F₁Z), …, tr(FₙZ))ᵀ：', math:'L=\\underbrace{\\log\\sum_me^{y_m}-\\nu^Ty}_{y\\text{ 块}}+\\underbrace{\\big(A^T\\nu+w(Z)-C^Tu-t\\,p\\big)^Tx}_{x\\text{ 块}}+b^T\\nu+\\mathrm{tr}(GZ)-d^Tu-qt'},
+  {text:'y 块：工具箱第 19 行。x 块：工具箱第 1 行：', math:'\\inf_y=\\begin{cases}-\\sum_m\\nu_m\\log\\nu_m,&\\nu\\succeq0,\\ \\mathbf1^T\\nu=1\\\\-\\infty,&\\text{otherwise}\\end{cases}\\qquad\\inf_x=\\begin{cases}0,&A^T\\nu+w(Z)-C^Tu-tp=0\\\\-\\infty,&\\text{otherwise}\\end{cases}'},
+  {text:'对偶函数（括号外是 −∞）：', math:'g(\\nu,Z,u,t)=b^T\\nu-\\sum_m\\nu_m\\log\\nu_m+\\mathrm{tr}(GZ)-d^Tu-qt'},
+  {text:'对偶问题：', math:'\\begin{aligned}\\max\\ &b^T\\nu-\\sum_{m=1}^M\\nu_m\\log\\nu_m+\\mathrm{tr}(GZ)-d^Tu-qt\\\\\\text{s.t.}\\ &A^T\\nu+\\big(\\mathrm{tr}(F_iZ)\\big)_{i=1}^n-C^Tu-t\\,p=0,\\\\&\\nu\\succeq0,\\ \\ \\mathbf1^T\\nu=1,\\ \\ Z\\succeq0,\\ \\ \\lVert u\\rVert_1\\le t\\end{aligned}'},
+]} />
+
+<Reveal label="为什么锥约束的乘子要满足 ‖u‖₁ ≤ t（不想用对偶锥也能这样写）">
+
+**直接验证弱对偶需要的不等式**：设 $x$ 可行，$w=Cx+d$，$s=p^Tx+q\ge\lVert w\rVert_\infty\ge0$。若 $\lVert u\rVert_1\le t$，则
+
+$$
+u^Tw+ts\ \ge\ -\lVert u\rVert_1\lVert w\rVert_\infty+ts\ \ge\ -\lVert u\rVert_1\,s+ts=s\,(t-\lVert u\rVert_1)\ \ge\ 0,
+$$
+
+所以 $L$ 里的 $-u^Tw-ts\le0$，可行点上惩罚项非正，下界性质成立。
+
+**另一种写法**：把 $\lVert Cx+d\rVert_\infty\le p^Tx+q$ 拆成 $2r$ 条线性不等式 $\pm(Cx+d)_j-(p^Tx+q)\le0$，配 $\alpha,\beta\succeq0$。加到 $L$ 里的是 $(\alpha-\beta)^T(Cx+d)-\mathbf1^T(\alpha+\beta)(p^Tx+q)$。令 $u=\beta-\alpha$，$t=\mathbf1^T(\alpha+\beta)$，就回到上面的形式，并且自动满足 $\lVert u\rVert_1\le t$。考场上用这种“拆成线性不等式”的写法最稳。
+
+</Reveal>
+
+<Example title="考场写法（英文）">
+
+Introduce $y=Ax+b$. Multipliers: $\nu\in\mathbf R^M$ for $Ax+b-y=0$; $Z\in\mathbf S^k$, $Z\succeq0$ for the LMI; for the norm-cone constraint, $(u,t)$ in the dual cone, i.e. $\lVert u\rVert_1\le t$ (equivalently, split it into $2r$ linear inequalities with multipliers $\alpha,\beta\succeq0$, $u=\beta-\alpha$, $t=\mathbf1^T(\alpha+\beta)$).
+
+$L=\big[\log\sum_me^{y_m}-\nu^Ty\big]+\big(A^T\nu+w(Z)-C^Tu-tp\big)^Tx+b^T\nu+\mathrm{tr}(GZ)-d^Tu-qt$, where $w_i(Z)=\mathrm{tr}(F_iZ)$.
+
+The infimum over $y$ is $-\sum_m\nu_m\log\nu_m$ if $\nu\succeq0$, $\mathbf1^T\nu=1$ (conjugate of log-sum-exp), and $-\infty$ otherwise. The infimum over $x$ is $0$ if $A^T\nu+w(Z)-C^Tu-tp=0$, and $-\infty$ otherwise. Hence the dual problem is: maximize $b^T\nu-\sum_m\nu_m\log\nu_m+\mathrm{tr}(GZ)-d^Tu-qt$ subject to the conditions above.
+
+</Example>
+
+## 17. 自测与过关检查
+
+先自己在纸上写，写完再展开对照。每题都先说出题型。
+
+<Reveal label="练习 1：min x₁ + x₂ s.t. x₁² + x₂² ≤ 2">
+
+题型 3（二次约束）。$L=\mathbf1^Tx+\lambda(\lVert x\rVert^2-2)$。$\lambda>0$ 时用工具箱第 8 行（$M=\lambda I$）：$x=-\frac{1}{2\lambda}\mathbf1$，最小值 $-\frac{\lVert\mathbf1\rVert^2}{4\lambda}=-\frac{1}{2\lambda}$；$\lambda=0$ 时 $L$ 线性且系数非零，$-\infty$。
+
+$g(\lambda)=-\frac{1}{2\lambda}-2\lambda$（$\lambda>0$）。$g'=\frac{1}{2\lambda^2}-2=0$ ⇒ $\lambda^\star=\tfrac12$，$d^\star=-1-1=-2$。原问题 $x^\star=(-1,-1)$，$p^\star=-2$。
+
+</Reveal>
+
+<Reveal label="练习 2：min e^{x₁} + e^{x₂} s.t. x₁ + x₂ = 0">
+
+题型 4（可分一元）。$L=(e^{x_1}+\nu x_1)+(e^{x_2}+\nu x_2)$。工具箱第 12 行：$\nu<0$ 时每项最小值 $\nu\log(-\nu)-\nu$；$\nu=0$ 时为 0；$\nu>0$ 时 $-\infty$。
+
+$g(\nu)=2\big(\nu\log(-\nu)-\nu\big)$（$\nu<0$），$g(0)=0$。$g'(\nu)=2\log(-\nu)=0$ ⇒ $\nu^\star=-1$，$d^\star=2$。原问题 $x=0$，$p^\star=2$。
+
+</Reveal>
+
+<Reveal label="练习 3：min ‖x‖₁ s.t. Ax = b">
+
+题型 5（共轭）或工具箱第 13 行。$g(\nu)=-b^T\nu$，要求 $\lVert A^T\nu\rVert_\infty\le1$。对偶：$\max-b^T\nu$ s.t. $\lVert A^T\nu\rVert_\infty\le1$。
+
+数值：$\min\lvert x_1\rvert+\lvert x_2\rvert$ s.t. $x_1+2x_2=3$。约束 $\lvert\nu\rvert\le1$、$\lvert2\nu\rvert\le1$ ⇒ $\nu\in[-\tfrac12,\tfrac12]$，$\max-3\nu$ 在 $\nu=-\tfrac12$ 取 $\tfrac32$。原问题把“预算”放在系数大的 $x_2$ 上：$x=(0,\tfrac32)$，$p^\star=\tfrac32$。
+
+</Reveal>
+
+<Reveal label="练习 4：min cᵀx s.t. x ⪰ 0，1ᵀx = 1">
+
+题型 7（单纯形）或题型 1。只松弛 $\mathbf1^Tx=1$，$x\succeq0$ 留在 inf 里：$g(\nu)=\inf_{x\succeq0}(c+\nu\mathbf1)^Tx-\nu=-\nu$，要求 $c+\nu\mathbf1\succeq0$，即 $\nu\ge-\min_ic_i$。$\max-\nu$ ⇒ $d^\star=\min_ic_i$。与工具箱第 5 行一致。
+
+</Reveal>
+
+<Reveal label="练习 5：min ½‖x‖² s.t. x ⪰ b（逐分量 xᵢ ≥ bᵢ）">
+
+题型 2。约束写成 $b-x\preceq0$，配 $\lambda\succeq0$：$L=\tfrac12\lVert x\rVert^2+\lambda^T(b-x)$，梯度 $x-\lambda=0$，$g(\lambda)=-\tfrac12\lVert\lambda\rVert^2+b^T\lambda$。逐分量最大化并截断到 $\lambda_i\ge0$：$\lambda_i^\star=\max(b_i,0)$，$d^\star=\tfrac12\sum_i\max(b_i,0)^2$。原问题 $x_i^\star=\max(b_i,0)$，相同。
+
+</Reveal>
+
+<Reveal label="练习 6：min −Σ log xᵢ s.t. 1ᵀx = 1">
+
+题型 4（L12 的特例，$A=\mathbf1^T$）。$g(\nu)=-\nu+n+n\log\nu$（$\nu>0$）。$g'=-1+n/\nu=0$ ⇒ $\nu^\star=n$，$d^\star=n\log n$。原问题 $x_i=1/n$，$p^\star=-n\log(1/n)=n\log n$。
+
+</Reveal>
+
+<Reveal label="练习 7：min −log det X s.t. tr X ≤ n（变量 X ≻ 0）">
+
+题型 6。$L=-\log\det X+\lambda(\mathrm{tr}X-n)=-\log\det X+\mathrm{tr}(\lambda IX)-\lambda n$。工具箱第 15 行（$W=\lambda I$，要求 $\lambda>0$）：$g(\lambda)=n+n\log\lambda-\lambda n$。$g'=n/\lambda-n=0$ ⇒ $\lambda^\star=1$，$d^\star=0$。原问题 $X=I$，$p^\star=0$。
+
+</Reveal>
+
+<Reveal label="练习 8：min x₁² + x₂² s.t. x₁x₂ ≥ 1（非凸！）">
+
+题型 3。约束写成 $1-x_1x_2\le0$，$x_1x_2=\tfrac12x^T\begin{pmatrix}0&1\\1&0\end{pmatrix}x$。
+
+$L=x_1^2+x_2^2-\lambda x_1x_2+\lambda=x^TM x+\lambda$，$M=\begin{pmatrix}1&-\lambda/2\\-\lambda/2&1\end{pmatrix}$。$M\succeq0$ ⇔ $1-\lambda^2/4\ge0$ ⇔ $\lambda\le2$（$\lambda\ge0$）。
+
+$g(\lambda)=\lambda$（$0\le\lambda\le2$），否则 $-\infty$。$d^\star=2$。原问题：$x_1^2+x_2^2\ge2x_1x_2\ge2$，在 $x=(1,1)$ 取等，$p^\star=2$。又一个非凸但强对偶的例子。
+
+</Reveal>
+
+<Ch26Checkpoint id="dual-casebook" title="对偶函数专题：过关检查" items={[
+  '能默写六步法，并说出第 5 步（逐块求 inf）为什么是唯一需要思考的地方',
+  '能写出 inf 工具箱第 1–8 行的结果和成立条件，不看表',
+  '能写出 x log x、−log x、eˣ、λ|x|、(x − a)² + λ|x| 这五块的 inf（工具箱第 9–14 行）',
+  '能写出 −log det X + tr(WX) 和 tr(WX)（X ⪰ 0）的 inf，并说出 −∞ 时的反例方向',
+  '题型识别练习连续 8 题全对',
+  '能推出不等式 LP、二次 + 线性、SDP（两种形式）的对偶，各 5 分钟内',
+  '能推出 max-cut / ±1 / xᵀx = 1 的对偶，并解释半正定条件从哪来',
+  '能推出 2024 Q5 的完整对偶函数（Huber 形式）',
+  '能用“引入 y = Ax + b”推出 min ‖Ax − b‖ 和 log-sum-exp 的对偶',
+  '能推出 min max (aᵢᵀx + bᵢ) 的对偶（上图形式）',
+  '能用部分松弛写出 A3 投影问题的对偶函数，并说出它和 H(τ) = 1 的关系',
+  '能独立写完第 16 节综合题（含 ‖u‖₁ ≤ t 的理由）',
+  '自测练习 1–8 全部独立做对'
+]} />
+
+<Summary>
+
+- **一个定义**：$g=\inf_xL$；**六步法**：标准化 → 配乘子写 $L$ → 按变量整理 → 拆块 → 逐块查工具箱 → 汇总写 dom 和对偶问题。
+- **一张表**：inf 工具箱 19 行。线性 → 系数条件；二次 → 配方；矩阵二次型 → 半正定；一元函数 → 求导并检查定义域；范数 → 对偶范数；一般函数 → 共轭。
+- **十个题型**：LP、二次 + 线性、二次约束、可分一元、共轭、矩阵/锥、部分松弛、重构、对偶分解、下界构造。考场先认题型，再动笔。
+- **三个提醒**：等式乘子自由；maximize 先变 minimize；常数项别丢。
+
+</Summary>
+
+<Quiz q="对 min f₀(x) s.t. Ax = b，哪种情况下不能直接套 g(ν) = −bᵀν − f₀*(−Aᵀν)？" options={['f₀ 非凸', '还有非线性的不等式约束 fᵢ(x) ≤ 0 也被松弛', 'A 不是方阵', 'b = 0']} answer={1} explain="共轭公式要求 L 能写成“f₀(x) + 线性项”。f₀ 非凸也可以用（共轭照样有定义）；但若松弛了非线性约束，L 里有 λᵢfᵢ(x)，就不是这个形式了。" />
+
+<Quiz q="L = x₁² + (3 − λ)x₂ + λ，x ∈ ℝ²，λ ≥ 0。g(λ) 是？" options={['λ（对所有 λ ≥ 0）', 'λ 当 λ = 3，否则 −∞', '3 − λ', '−∞（对所有 λ）']} answer={1} explain="x₁ 块的最小值是 0；x₂ 块是线性的，系数 3 − λ 必须为 0，否则 −∞。所以 g 只在 λ = 3 处有限，值为 3。" />
+
+<Quiz q="约束 ‖Cx + d‖₂ ≤ pᵀx + q 的乘子 (u, t) 应满足？" options={['u ⪰ 0，t ≥ 0', '‖u‖₂ ≤ t', '‖u‖₁ ≤ t', 'u 自由，t ≥ 0']} answer={1} explain="这是二阶锥约束，二阶锥自对偶，乘子要在对偶锥里：‖u‖₂ ≤ t。若是 ∞-范数，则对偶锥用 1-范数：‖u‖₁ ≤ t。" />
+
+<Quiz q="min x₁² + x₂² s.t. x₁x₂ ≥ 1 的对偶函数在 λ = 3 处的值是？" options={['3', '−∞', '0', '1']} answer={1} explain="M = [[1, −λ/2], [−λ/2, 1]] 在 λ = 3 时行列式 1 − 9/4 小于 0，有负特征值，二次型无下界，g(3) = −∞。dom g 是 0 ≤ λ ≤ 2。" />
+
+下一站：[S2 矩阵乘子、下界与 KKT](#/c/path-2)。
